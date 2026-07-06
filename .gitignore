@@ -1,0 +1,15 @@
+node_modules/
+*.log
+*.db
+*.db-journal
+.env
+.DS_Store
+Thumbs.db
+public-url.txt
+server.log
+keepalive.log
+*.bat
+*.ps1
+.workbuddy/
+automations/
+rentention/

@@ -1,0 +1,964 @@
+/* ============ 棋盘样式 ============ */
+
+.game-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 1px;
+  background: #1a1a1a;
+  border: 3px solid #000;
+  border-top-color: #4a4a4a;
+  border-left-color: #4a4a4a;
+  border-bottom-color: #2a2a2a;
+  border-right-color: #2a2a2a;
+  position: relative;
+  image-rendering: pixelated;
+}
+
+.board-cell {
+  width: 50px;
+  height: 50px;
+  position: relative;
+  cursor: pointer;
+  transition: filter 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+}
+
+.board-cell:hover {
+  filter: brightness(1.2);
+}
+
+/* 地形样式 */
+.board-cell.plain {
+  background: linear-gradient(135deg, #5a8a3a 0%, #4a7a2a 50%, #5a8a3a 100%);
+  background-image: 
+    repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.05) 2px, rgba(0,0,0,0.05) 4px),
+    linear-gradient(135deg, #5a8a3a 0%, #4a7a2a 50%, #5a8a3a 100%);
+}
+
+.board-cell.lava {
+  background: linear-gradient(135deg, #e85020 0%, #c03010 50%, #e85020 100%);
+  animation: lavaGlow 2s ease-in-out infinite;
+}
+
+@keyframes lavaGlow {
+  0%, 100% { box-shadow: inset 0 0 10px rgba(255, 200, 0, 0.3); }
+  50% { box-shadow: inset 0 0 20px rgba(255, 200, 0, 0.6); }
+}
+
+.board-cell.lava::after {
+  content: '🔥';
+  font-size: 20px;
+  position: absolute;
+  opacity: 0.6;
+}
+
+.board-cell.mountain {
+  background: linear-gradient(135deg, #888888 0%, #666666 50%, #888888 100%);
+  cursor: not-allowed;
+}
+
+.board-cell.mountain::after {
+  content: '⛰️';
+  font-size: 24px;
+  position: absolute;
+}
+
+.board-cell.mountain:hover {
+  filter: none;
+}
+
+.board-cell.water {
+  background: linear-gradient(135deg, #3060c0 0%, #2050a0 50%, #3060c0 100%);
+  animation: waterShimmer 3s ease-in-out infinite;
+}
+
+@keyframes waterShimmer {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.15); }
+}
+
+.board-cell.water::after {
+  content: '🌊';
+  font-size: 20px;
+  position: absolute;
+  opacity: 0.5;
+}
+
+.board-cell.forest {
+  background: linear-gradient(135deg, #2a5a1a 0%, #1a4a0a 50%, #2a5a1a 100%);
+}
+
+.board-cell.forest::after {
+  content: '🌲';
+  font-size: 20px;
+  position: absolute;
+  opacity: 0.7;
+}
+
+.board-cell.sand {
+  background: linear-gradient(135deg, #d4b860 0%, #c4a850 50%, #d4b860 100%);
+}
+
+/* 迷雾地形 */
+.board-cell.fog {
+  background: linear-gradient(135deg, #9a8ec4 0%, #7a6ea4 50%, #8a7eb4 100%);
+  position: relative;
+}
+
+.board-cell.fog::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 40%, rgba(200,190,230,0.5) 0%, transparent 50%),
+              radial-gradient(circle at 70% 60%, rgba(180,170,210,0.4) 0%, transparent 50%);
+  animation: fogDrift 4s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes fogDrift {
+  0% { transform: translateX(-2px) translateY(0); opacity: 0.7; }
+  100% { transform: translateX(2px) translateY(-1px); opacity: 1; }
+}
+
+/* 移动范围高亮 */
+.board-cell.move-range {
+  box-shadow: inset 0 0 0 3px rgba(58, 202, 232, 0.6);
+  cursor: pointer;
+  animation: moveRangePulse 1.5s infinite;
+}
+
+@keyframes moveRangePulse {
+  0%, 100% { box-shadow: inset 0 0 0 3px rgba(58, 202, 232, 0.4); }
+  50% { box-shadow: inset 0 0 0 3px rgba(58, 202, 232, 0.8); }
+}
+
+/* 攻击范围高亮 */
+.board-cell.attack-range {
+  box-shadow: inset 0 0 0 3px rgba(232, 80, 32, 0.6);
+}
+
+/* 卡牌范围高亮 */
+.board-cell.card-range {
+  box-shadow: inset 0 0 0 3px rgba(232, 184, 48, 0.6);
+  cursor: pointer;
+  animation: cardRangePulse 1.5s infinite;
+}
+
+@keyframes cardRangePulse {
+  0%, 100% { box-shadow: inset 0 0 0 3px rgba(232, 184, 48, 0.4); }
+  50% { box-shadow: inset 0 0 0 3px rgba(232, 184, 48, 0.8); }
+}
+
+/* 技能范围高亮 */
+.board-cell.skill-range {
+  box-shadow: inset 0 0 0 3px rgba(200, 64, 233, 0.6);
+  cursor: pointer;
+  animation: skillRangePulse 1.5s infinite;
+}
+
+.board-cell.skill-range-danger {
+  box-shadow: inset 0 0 0 3px rgba(255, 80, 80, 0.7);
+  cursor: pointer;
+  animation: skillRangePulse 1.5s infinite;
+}
+
+@keyframes skillRangePulse {
+  0%, 100% { box-shadow: inset 0 0 0 3px rgba(200, 64, 233, 0.4); }
+  50% { box-shadow: inset 0 0 0 3px rgba(200, 64, 233, 0.9); }
+}
+
+/* 选中格子 */
+.board-cell.selected-cell {
+  box-shadow: inset 0 0 0 3px rgba(232, 184, 48, 1);
+}
+
+/* ============ 棋子样式 ============ */
+.pieces-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.piece {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease-out;
+  z-index: 5;
+}
+
+.piece-body {
+  width: 36px;
+  height: 36px;
+  border: 2px solid #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  position: relative;
+  box-shadow: 2px 2px 4px rgba(0, 0,0,0.5);
+  image-rendering: pixelated;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.piece.team-0 .piece-body {
+  background: #3a5a8a;
+  border-color: #1a3a6a;
+}
+
+.piece.team-1 .piece-body {
+  background: #8a3a3a;
+  border-color: #6a1a1a;
+}
+
+.piece.team-2 .piece-body {
+  background: #3a8a3a;
+  border-color: #1a6a1a;
+}
+
+.piece.team-3 .piece-body {
+  background: #8a8a3a;
+  border-color: #6a6a1a;
+}
+
+.piece.current .piece-body {
+  box-shadow: 0 0 12px rgba(232, 184, 48, 0.8);
+  border-color: var(--mc-gold);
+}
+
+.piece.targetable {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.piece.targetable .piece-body {
+  animation: targetPulse2 1s infinite;
+  cursor: crosshair;
+}
+
+@keyframes targetPulse2 {
+  0%, 100% { box-shadow: 0 0 4px rgba(232, 80, 32, 0.6); }
+  50% { box-shadow: 0 0 16px rgba(232, 80, 32, 1); }
+}
+
+.piece.highlight .piece-body {
+  box-shadow: 0 0 12px rgba(232, 184, 48, 0.8);
+  border-color: var(--mc-gold);
+}
+
+.piece.dead {
+  opacity: 0;
+  transform: scale(0) rotate(180deg);
+  transition: all 0.5s;
+}
+
+.piece-nickname {
+  position: absolute;
+  bottom: -14px;
+  font-size: 9px;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
+  white-space: nowrap;
+  max-width: 50px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+.piece-char-name {
+  position: absolute;
+  bottom: -24px;
+  font-size: 7px;
+  color: #aaa;
+  text-shadow: 1px 1px 0 #000;
+  white-space: nowrap;
+  max-width: 50px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+.piece-hp-bar {
+  position: absolute;
+  top: -8px;
+  width: 36px;
+  height: 5px;
+  background: #300;
+  border: 1px solid #000;
+}
+
+.piece-shield-bar {
+  position: absolute;
+  top: -2px;
+  width: 36px;
+  height: 5px;
+  background: #1a3a5c;
+  border: 1px solid #000;
+  overflow: hidden;
+}
+
+.piece-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #e85020, #e8b830);
+  transition: width 0.3s;
+}
+
+.piece-charge {
+  position: absolute;
+  top: -12px;
+  right: -4px;
+  width: 14px;
+  height: 14px;
+  background: var(--mc-gold);
+  border: 1px solid #000;
+  border-radius: 50%;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 8px;
+}
+
+.piece-charge.active {
+  display: flex;
+}
+
+/* 护盾条 */
+.piece-shield-bar {
+  position: absolute;
+  top: -2px;
+  width: 36px;
+  height: 8px;
+  background: #0a1a2c;
+  border: 2px solid #4a9eda;
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: 0 0 4px rgba(74, 158, 218, 0.6);
+}
+
+.piece-shield-fill {
+  height: 100%;
+  background: linear-gradient(180deg, #80d0ff 0%, #4a9eda 50%, #2a7aba 100%);
+  transition: width 0.3s;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.3);
+}
+
+.piece-shield-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 9px;
+  color: #fff;
+  text-shadow: 0 0 3px #4a9eda, 1px 1px 0 #000;
+  font-weight: bold;
+  pointer-events: none;
+  font-family: 'Minecraft', monospace;
+}
+
+/* ============ 特效层 ============ */
+.effects-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* 粒子特效 */
+.particle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+@keyframes particleExplode {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+}
+
+.particle.fire { background: #ff6600; box-shadow: 0 0 6px #ff6600; }
+.particle.ice { background: #66ccff; box-shadow: 0 0 6px #66ccff; }
+.particle.thunder { background: #ffff00; box-shadow: 0 0 6px #ffff00; }
+.particle.heal { background: #66ff66; box-shadow: 0 0 6px #66ff66; }
+.particle.physical { background: #ffffff; box-shadow: 0 0 6px #ffffff; }
+.particle.poison { background: #99ff33; box-shadow: 0 0 6px #99ff33; }
+
+/* 攻击线特效 */
+.attack-beam {
+  position: absolute;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #ff6600, transparent);
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 8;
+  animation: beamFlash 0.4s forwards;
+}
+
+@keyframes beamFlash {
+  0% { opacity: 0; transform-origin: left center; transform: scaleX(0); }
+  30% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+/* ============ 技能光束特效 ============ */
+.skill-beam {
+  position: absolute;
+  height: 4px;
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 9;
+  animation: skillBeamFlash 0.6s forwards;
+  border-radius: 2px;
+}
+
+@keyframes skillBeamFlash {
+  0% { opacity: 0; transform-origin: left center; transform: scaleX(0); }
+  20% { opacity: 1; transform: scaleX(1); }
+  70% { opacity: 1; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+
+/* 不同技能类型的光束颜色 */
+.skill-beam.damage { background: linear-gradient(90deg, #ff4400, #ff8800, #ffcc00); }
+.skill-beam.aoe { background: linear-gradient(90deg, #ff6600, #ffaa00, #ffdd00); box-shadow: 0 0 10px rgba(255,100,0,0.6); }
+.skill-beam.heal { background: linear-gradient(90deg, #66ff66, #88ff88, #aaffaa); }
+.skill-beam.shield { background: linear-gradient(90deg, #4488ff, #66aaff, #88ccff); }
+.skill-beam.stun { background: linear-gradient(90deg, #888888, #aaaaaa, #cccccc); }
+.skill-beam.teleport { background: linear-gradient(90deg, #aa44ff, #cc66ff, #ee88ff); }
+.skill-beam.ultimate { background: linear-gradient(90deg, #ffaa00, #ffdd00, #ffee44); box-shadow: 0 0 16px rgba(255,200,0,0.8); height: 6px; }
+
+/* ============ 技能AOE爆发特效 ============ */
+.skill-aoe-burst {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 8;
+  animation: aoeBurst 0.7s forwards;
+}
+
+.skill-aoe-burst.damage {
+  background: radial-gradient(circle, rgba(255,80,0,0.6) 0%, rgba(255,100,0,0.3) 50%, transparent 70%);
+}
+
+.skill-aoe-burst.stun {
+  background: radial-gradient(circle, rgba(200,200,200,0.5) 0%, rgba(150,150,150,0.2) 50%, transparent 70%);
+}
+
+.skill-aoe-burst.ultimate {
+  background: radial-gradient(circle, rgba(255,200,0,0.7) 0%, rgba(255,150,0,0.4) 50%, transparent 70%);
+}
+
+@keyframes aoeBurst {
+  0% { transform: scale(0.2); opacity: 1; }
+  50% { transform: scale(1.5); opacity: 0.7; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+
+/* ============ 技能图标弹出动画 ============ */
+.skill-icon-popup {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  pointer-events: none;
+  z-index: 15;
+  animation: skillIconShow 0.9s forwards;
+}
+
+@keyframes skillIconShow {
+  0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+  30% { transform: scale(1.6) rotate(10deg); opacity: 1; }
+  50% { transform: scale(1.2) rotate(-5deg); opacity: 1; }
+  70% { transform: scale(1.0) rotate(0deg); opacity: 0.8; }
+  100% { transform: scale(0.3) rotate(10deg); opacity: 0; }
+}
+
+/* ============ 护盾特效 ============ */
+.shield-effect {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 3px solid rgba(68, 136, 255, 0.8);
+  pointer-events: none;
+  z-index: 6;
+  animation: shieldPulse 1s forwards;
+}
+
+@keyframes shieldPulse {
+  0% { transform: scale(0.5); opacity: 0; border-width: 8px; }
+  30% { transform: scale(1.3); opacity: 1; border-width: 3px; }
+  60% { transform: scale(1.0); opacity: 0.8; }
+  100% { transform: scale(1.0); opacity: 0; }
+}
+
+/* ============ 治疗特效 ============ */
+.heal-effect {
+  position: absolute;
+  pointer-events: none;
+  z-index: 14;
+  animation: healRise 1s forwards;
+  font-size: 28px;
+}
+
+@keyframes healRise {
+  0% { transform: translateY(0) scale(0.5); opacity: 0; }
+  30% { transform: translateY(-10px) scale(1.3); opacity: 1; }
+  100% { transform: translateY(-50px) scale(0.8); opacity: 0; }
+}
+
+/* ============ 传送粒子特效 ============ */
+.teleport-particles {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  pointer-events: none;
+  z-index: 12;
+  animation: teleportGather 0.5s forwards;
+}
+
+.teleport-particles.depart {
+  animation: teleportScatter 0.4s forwards;
+}
+
+@keyframes teleportScatter {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(2); opacity: 0; }
+}
+
+@keyframes teleportGather {
+  0% { transform: scale(2); opacity: 0; }
+  100% { transform: scale(1); opacity: 0.6; }
+}
+
+.teleport-spark {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #aa44ff;
+  border-radius: 50%;
+  box-shadow: 0 0 6px #cc66ff;
+  animation: sparkFly 0.5s forwards;
+}
+
+@keyframes sparkFly {
+  0% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)); opacity: 0; }
+}
+
+/* ============ 矿车冲刺轨迹 ============ */
+.minecart-trail {
+  position: absolute;
+  pointer-events: none;
+  z-index: 7;
+  animation: trailFade 0.8s forwards;
+}
+
+.minecart-trail::before {
+  content: '🛒';
+  position: absolute;
+  font-size: 24px;
+  top: -12px;
+  left: -12px;
+  animation: trailBounce 0.5s ease-in-out infinite;
+}
+
+@keyframes trailFade {
+  0% { opacity: 1; }
+  70% { opacity: 0.8; }
+  100% { opacity: 0; }
+}
+
+@keyframes trailBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* 技能伤害跳字增强 */
+.float-text.skill-damage {
+  color: #ff6600;
+  font-size: 24px;
+  animation: skillFloat 1.4s forwards;
+}
+
+.float-text.skill-aoe {
+  color: #ff8800;
+  font-size: 20px;
+  animation: skillFloat 1.2s forwards;
+}
+
+.float-text.skill-ultimate {
+  color: #ffdd00;
+  font-size: 32px;
+  text-shadow: 0 0 12px rgba(255,200,0,0.8), 2px 2px 0 #000;
+  animation: ultimateFloat 1.6s forwards;
+}
+
+.float-text.skill-stun {
+  color: #aaaacc;
+  font-size: 20px;
+}
+
+.float-text.skill-shield-value {
+  color: #4488ff;
+  font-size: 20px;
+}
+
+@keyframes skillFloat {
+  0% { transform: translate(-50%, 0) scale(0.5); opacity: 1; }
+  25% { transform: translate(-50%, -5px) scale(1.2); opacity: 1; }
+  100% { transform: translate(-50%, -60px) scale(0.8); opacity: 0; }
+}
+
+@keyframes ultimateFloat {
+  0% { transform: translate(-50%, 0) scale(0.3); opacity: 1; }
+  15% { transform: translate(-50%, -8px) scale(1.8); opacity: 1; }
+  30% { transform: translate(-50%, -12px) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -80px) scale(0.9); opacity: 0; }
+}
+
+/* ============ 飘字层 ============ */
+.float-text-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.float-text {
+  position: absolute;
+  font-size: 20px;
+  font-weight: bold;
+  text-shadow: 2px 2px 0 #000;
+  animation: floatUp 1.2s forwards;
+  white-space: nowrap;
+}
+
+.float-text.damage { color: #ff4444; }
+.float-text.heal { color: #44ff44; }
+.float-text.crit { 
+  color: #ffaa00; 
+  font-size: 28px;
+  animation: critFloat 1.5s forwards;
+}
+.float-text.shield { color: #44aaff; }
+.float-text.miss { color: #aaaaaa; }
+
+@keyframes floatUp {
+  0% { transform: translate(-50%, 0); opacity: 1; }
+  50% { transform: translate(-50%, -30px); opacity: 1; }
+  100% { transform: translate(-50%, -60px); opacity: 0; }
+}
+
+@keyframes critFloat {
+  0% { transform: translate(-50%, 0) scale(0.5); opacity: 1; }
+  20% { transform: translate(-50%, -10px) scale(1.5); opacity: 1; }
+  40% { transform: translate(-50%, -15px) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -70px) scale(1); opacity: 0; }
+}
+
+/* 卡牌使用动画 - 在目标位置显示 */
+.card-use-effect {
+  position: absolute;
+  width: 60px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  animation: cardEffectShow 0.8s forwards;
+  pointer-events: none;
+  z-index: 15;
+}
+
+@keyframes cardEffectShow {
+  0% { transform: scale(0) rotate(0deg); opacity: 0; }
+  30% { transform: scale(1.5) rotate(10deg); opacity: 1; }
+  60% { transform: scale(1) rotate(0deg); opacity: 1; }
+  100% { transform: scale(0.5) rotate(-10deg); opacity: 0; }
+}
+
+/* 回合切换闪光 */
+.turn-flash {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(232, 184, 48, 0.2);
+  pointer-events: none;
+  z-index: 50;
+  animation: turnFlash 0.5s forwards;
+}
+
+@keyframes turnFlash {
+  0% { opacity: 0; }
+  50% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ============ 手机端棋盘调整 ============ */
+@media (max-width: 768px) {
+  .board-cell {
+    width: 38px;
+    height: 38px;
+  }
+  
+  .piece {
+    width: 38px;
+    height: 38px;
+  }
+  
+  .piece-body {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+  
+  .piece-nickname {
+    font-size: 7px;
+    max-width: 38px;
+    bottom: -10px;
+  }
+  
+  .piece-hp-bar {
+    width: 28px;
+  }
+  
+  .float-text {
+    font-size: 16px;
+  }
+  
+  .float-text.crit {
+    font-size: 22px;
+  }
+}
+
+@media (max-width: 480px) {
+  .board-cell {
+    width: 32px;
+    height: 32px;
+  }
+  
+  .piece {
+    width: 32px;
+    height: 32px;
+  }
+  
+  .piece-body {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+  
+  .piece-nickname {
+    font-size: 6px;
+    max-width: 32px;
+  }
+  
+  .piece-hp-bar {
+    width: 24px;
+  }
+}
+
+/* ============ 棋子皮肤样式 ============ */
+
+/* --- 史蒂夫 默认皮肤 --- */
+.piece.char-steve .piece-body,
+.piece.skin-default .piece-body {
+  background: linear-gradient(180deg, #f4a460 0%, #f4a460 38%, #3a5a8a 38%, #3a5a8a 72%, #2a7a3a 72%, #2a7a3a 100%);
+  border-color: #1a2a4a;
+}
+
+.piece.char-steve .piece-body::before,
+.piece.skin-default .piece-body::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 18px;
+  height: 10px;
+  background: #f4a460;
+  border: 2px solid #000;
+  border-radius: 2px 2px 0 0;
+  z-index: 1;
+}
+
+/* --- 史蒂夫 钻石皮肤 --- */
+.piece.skin-steve-diamond .piece-body {
+  background: linear-gradient(180deg, #f4a460 0%, #f4a460 38%, #38d4d4 38%, #38d4d4 72%, #2a7a3a 72%, #2a7a3a 100%);
+  border-color: #189a9a;
+  box-shadow: 0 0 8px rgba(56, 212, 212, 0.5), 2px 2px 4px rgba(0,0,0,0.5);
+}
+
+.piece.skin-steve-diamond .piece-body::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -50%;
+  width: 200%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.25) 50%, transparent 100%);
+  animation: skinShimmer 2s ease-in-out infinite;
+  z-index: 2;
+}
+
+/* --- 金契傀儡 默认皮肤 --- */
+.piece.char-golem_golden .piece-body,
+.piece.skin-golem-golden .piece-body {
+  background: linear-gradient(135deg, #d4a520 0%, #b89018 50%, #d4a520 100%);
+  border-color: #8a6010;
+  border-width: 3px;
+}
+
+.piece.char-golem_golden .piece-body::after,
+.piece.skin-golem-golden .piece-body::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 4px;
+  background: #ff6600;
+  border-radius: 2px;
+  box-shadow: 0 0 6px #ff6600;
+}
+
+/* --- 金契傀儡 附魔皮肤 --- */
+.piece.skin-golem-enchanted .piece-body {
+  background: linear-gradient(135deg, #d4a520 0%, #b89018 50%, #d4a520 100%);
+  border-color: #8a6010;
+  border-width: 3px;
+  box-shadow: 0 0 10px rgba(255, 200, 0, 0.6), 0 0 20px rgba(255, 150, 0, 0.3);
+}
+
+.piece.skin-golem-enchanted .piece-body::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -50%;
+  width: 200%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.35) 50%, transparent 100%);
+  animation: skinShimmer 1.8s ease-in-out infinite;
+  z-index: 2;
+}
+
+/* --- 僵尸皮肤 --- */
+.piece.skin-zombie .piece-body {
+  background: linear-gradient(180deg, #6a8a4a 0%, #6a8a4a 38%, #3a5a3a 38%, #3a5a3a 72%, #2a3a1a 72%, #2a3a1a 100%);
+  border-color: #1a3a0a;
+}
+
+.piece.skin-zombie .piece-body::before {
+  content: '🧟';
+  font-size: 14px;
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* --- 骷髅皮肤 --- */
+.piece.skin-skeleton .piece-body {
+  background: linear-gradient(180deg, #d4d4d4 0%, #d4d4d4 38%, #a0a0a0 38%, #a0a0a0 72%, #707070 72%, #707070 100%);
+  border-color: #505050;
+}
+
+.piece.skin-skeleton .piece-body::before {
+  content: '💀';
+  font-size: 12px;
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* --- 附魔闪光动画 --- */
+@keyframes skinShimmer {
+  0% { transform: translateX(-100%); }
+  50% { transform: translateX(100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* ============ 棋子呼吸动画（当前回合） ============ */
+.piece.current .piece-body {
+  animation: pieceBreath 1.5s ease-in-out infinite;
+}
+
+@keyframes pieceBreath {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+/* ============ 棋子受伤闪烁 ============ */
+.piece.hit-flash .piece-body {
+  animation: hitFlash 0.3s ease-out;
+}
+
+@keyframes hitFlash {
+  0% { background-color: #ff0000; filter: brightness(2); }
+  100% { filter: brightness(1); }
+}
+
+/* ============ 迷雾隐藏棋子 ============ */
+.piece.fog-hidden {
+  opacity: 0.45;
+  filter: blur(1px);
+}
+
+.piece.fog-hidden .piece-hp-bar,
+.piece.fog-hidden .piece-charge,
+.piece.fog-hidden .piece-nickname,
+.piece.fog-hidden .piece-char-name {
+  display: none !important;
+}
+
+.piece-fog-cloud {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  opacity: 0.5;
+  animation: fogCloudPulse 3s ease-in-out infinite;
+}
+
+@keyframes fogCloudPulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.9); }
+  50% { opacity: 0.6; transform: scale(1.1); }
+}
+
+/* 迷雾中的敌人面板 */
+.player-panel.fog-hidden-panel {
+  opacity: 0.5;
+  filter: grayscale(0.5);
+}
+
+.player-panel.fog-hidden-panel .charge-indicator {
+  display: none;
+}

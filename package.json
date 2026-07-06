@@ -1,0 +1,21 @@
+{
+  "name": "mc-card-battle",
+  "version": "1.0.0",
+  "description": "Minecraft风格卡牌棋类对战游戏 - 公网永久地址版",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "tunnel": "lt --port 3456 --subdomain mc-pocket-forever",
+    "server": "node server.js",
+    "keepalive": "node keepalive.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "localtunnel": "^2.0.2",
+    "sqlite3": "^6.0.1",
+    "ws": "^8.16.0"
+  }
+}

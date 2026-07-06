@@ -1,0 +1,755 @@
+/* pages/game/game.wxss - 游戏对战页面样式 */
+
+.game-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #0d0d1a;
+  padding: 10rpx;
+  padding-top: env(safe-area-inset-top);
+}
+
+/* ============ 顶部信息栏 ============ */
+.game-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10rpx 20rpx;
+  background: rgba(0,0,0,0.5);
+  border-bottom: 2rpx solid #333;
+}
+
+.turn-info {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  font-size: 24rpx;
+}
+
+.turn-number {
+  color: #aaa;
+}
+
+.current-turn-name {
+  font-weight: bold;
+}
+
+.current-turn-name.my-turn {
+  color: #4aff4a;
+}
+
+.current-turn-name.enemy-turn {
+  color: #ff4a4a;
+}
+
+.turn-timer {
+  padding: 4rpx 12rpx;
+  background: #333;
+  border-radius: 4rpx;
+  color: #ffd700;
+  font-size: 22rpx;
+}
+
+.turn-timer.timer-urgent {
+  background: #aa3a3a;
+  color: #fff;
+  animation: timerPulse 0.5s infinite;
+}
+
+@keyframes timerPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.game-actions {
+  display: flex;
+  gap: 10rpx;
+}
+
+/* ============ 玩家信息栏 ============ */
+.players-bar {
+  display: flex;
+  white-space: nowrap;
+  padding: 10rpx;
+  gap: 10rpx;
+}
+
+.player-panel {
+  display: inline-flex;
+  align-items: center;
+  padding: 10rpx 16rpx;
+  background: rgba(0,0,0,0.4);
+  border: 2rpx solid #333;
+  border-radius: 8rpx;
+  gap: 10rpx;
+  min-width: 200rpx;
+  margin-right: 10rpx;
+}
+
+.player-panel.current {
+  border-color: #ffd700;
+  box-shadow: 0 0 10rpx rgba(255,215,0,0.3);
+}
+
+.player-panel.dead {
+  opacity: 0.4;
+}
+
+.player-avatar {
+  font-size: 40rpx;
+}
+
+.player-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.player-name {
+  font-size: 22rpx;
+  color: #ddd;
+  white-space: nowrap;
+}
+
+.hp-bar {
+  position: relative;
+  width: 140rpx;
+  height: 24rpx;
+  background: #1a1a1a;
+  border: 2rpx solid #000;
+  overflow: hidden;
+}
+
+.hp-fill {
+  height: 100%;
+  transition: width 0.3s;
+}
+
+.hp-text {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  text-align: center;
+  font-size: 18rpx;
+  color: #fff;
+  text-shadow: 1rpx 1rpx 0 #000;
+  line-height: 24rpx;
+}
+
+.player-extra {
+  display: flex;
+  gap: 8rpx;
+  font-size: 18rpx;
+}
+
+/* ============ 棋盘 ============ */
+.board-container {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  margin: 10rpx 0;
+}
+
+.board-wrapper {
+  position: relative;
+  overflow: hidden;
+  background: #2a2a2a;
+  border: 4rpx solid #1a1a1a;
+}
+
+.board-grid {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.board-cell {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1rpx solid rgba(0,0,0,0.3);
+}
+
+.terrain-normal { background: #5a8a3a; }
+.terrain-lava { background: #e85020; }
+.terrain-mountain { background: #888; }
+.terrain-water { background: #3060c0; }
+.terrain-forest { background: #2a6a2a; }
+.terrain-sand { background: #c8b070; }
+
+.terrain-icon {
+  font-size: 28rpx;
+  opacity: 0.6;
+}
+
+.cell-coord {
+  font-size: 16rpx;
+  color: rgba(255,255,255,0.3);
+}
+
+/* 范围高亮 */
+.board-cell.move-range {
+  box-shadow: inset 0 0 0 4rpx rgba(74,154,234,0.6);
+  animation: rangePulse 1.5s infinite;
+}
+
+.board-cell.attack-range {
+  box-shadow: inset 0 0 0 4rpx rgba(234,74,74,0.6);
+  animation: rangePulse 1.5s infinite;
+}
+
+.board-cell.card-range {
+  box-shadow: inset 0 0 0 4rpx rgba(232,184,48,0.6);
+  animation: rangePulse 1.5s infinite;
+}
+
+.board-cell.skill-range {
+  box-shadow: inset 0 0 0 4rpx rgba(170,74,255,0.6);
+  animation: rangePulse 1.5s infinite;
+}
+
+.board-cell.selected-cell {
+  box-shadow: inset 0 0 0 4rpx rgba(255,215,0,1);
+}
+
+@keyframes rangePulse {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
+}
+
+/* ============ 棋子 ============ */
+.pieces-layer {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+}
+
+.piece {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+.piece-body {
+  width: 60%;
+  height: 60%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.piece-head {
+  width: 60%;
+  height: 30%;
+  background: #f0c090;
+  border: 2rpx solid #000;
+}
+
+.piece-body-main {
+  width: 80%;
+  height: 50%;
+  background: #3a6aaa;
+  border: 2rpx solid #000;
+  margin-top: -2rpx;
+}
+
+.piece.team-0 .piece-body-main { background: #3a6aaa; }
+.piece.team-1 .piece-body-main { background: #aa3a3a; }
+.piece.team-2 .piece-body-main { background: #3aaa3a; }
+.piece.team-3 .piece-body-main { background: #aa6a3a; }
+
+.piece.current {
+  animation: pieceBreath 1s infinite;
+}
+
+@keyframes pieceBreath {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.piece.dead {
+  opacity: 0.2;
+  filter: grayscale(1);
+}
+
+.piece.targetable {
+  animation: targetPulse 0.5s infinite;
+}
+
+@keyframes targetPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.5); }
+}
+
+.piece-icon {
+  position: absolute;
+  font-size: 32rpx;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.piece-name {
+  font-size: 16rpx;
+  color: #fff;
+  text-shadow: 1rpx 1rpx 0 #000;
+  position: absolute;
+  bottom: 2rpx;
+  white-space: nowrap;
+}
+
+.piece-hp-bar {
+  position: absolute;
+  top: 2rpx;
+  width: 70%;
+  height: 8rpx;
+  background: #1a1a1a;
+  border: 1rpx solid #000;
+}
+
+.piece-hp-fill {
+  height: 100%;
+  background: #4a9a3a;
+  transition: width 0.3s;
+}
+
+.piece-effects {
+  position: absolute;
+  top: -16rpx;
+  display: flex;
+  gap: 4rpx;
+}
+
+.effect-icon {
+  font-size: 18rpx;
+}
+
+/* ============ 飘字 ============ */
+.float-text-layer {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.float-text {
+  position: absolute;
+  font-size: 32rpx;
+  font-weight: bold;
+  text-shadow: 2rpx 2rpx 0 #000;
+  animation: floatUp 1.5s ease-out forwards;
+}
+
+.float-text.damage { color: #ff4444; }
+.float-text.crit { color: #ffd700; font-size: 40rpx; }
+.float-text.heal { color: #44ff44; }
+.float-text.shield { color: #4488ff; }
+.float-text.miss { color: #aaaaaa; }
+
+@keyframes floatUp {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-60rpx); }
+}
+
+/* ============ 操作提示 ============ */
+.action-hint {
+  text-align: center;
+  padding: 8rpx;
+  font-size: 22rpx;
+  color: #888;
+}
+
+/* ============ 行动按钮 ============ */
+.action-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10rpx;
+  padding: 10rpx;
+}
+
+.action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12rpx 24rpx;
+  background: linear-gradient(180deg, #3a3a5a 0%, #2a2a4a 100%);
+  border: 4rpx solid #1a1a2a;
+  border-radius: 8rpx;
+  min-width: 140rpx;
+}
+
+.action-btn::after { border: none; }
+
+.action-btn.active {
+  background: linear-gradient(180deg, #5a5a7a 0%, #4a4a6a 100%);
+  border-color: #ffd700;
+  box-shadow: 0 0 10rpx rgba(255,215,0,0.3);
+}
+
+.action-btn:disabled {
+  opacity: 0.4;
+}
+
+.action-icon {
+  font-size: 36rpx;
+}
+
+.action-label {
+  font-size: 22rpx;
+  color: #ccc;
+  margin-top: 4rpx;
+}
+
+/* ============ 手牌 ============ */
+.hand-area {
+  padding: 10rpx;
+  max-height: 180rpx;
+}
+
+.hand-cards {
+  display: flex;
+  gap: 10rpx;
+  padding: 4rpx;
+}
+
+.hand-card {
+  flex-shrink: 0;
+  width: 180rpx;
+  padding: 12rpx;
+  background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
+  border: 3rpx solid #333;
+  border-radius: 8rpx;
+  text-align: center;
+}
+
+.hand-card.selected {
+  border-color: #ffd700;
+  box-shadow: 0 0 10rpx rgba(255,215,0,0.3);
+  transform: translateY(-10rpx);
+}
+
+.card-name {
+  font-size: 22rpx;
+  color: #ffd700;
+  font-weight: bold;
+}
+
+.card-cost {
+  font-size: 20rpx;
+  color: #6abaff;
+  margin: 4rpx 0;
+}
+
+.card-desc {
+  font-size: 18rpx;
+  color: #888;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============ 技能栏 ============ */
+.skills-bar {
+  display: flex;
+  justify-content: center;
+  gap: 10rpx;
+  padding: 10rpx;
+}
+
+.skill-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10rpx 20rpx;
+  background: linear-gradient(180deg, #3a2a4a 0%, #2a1a3a 100%);
+  border: 3rpx solid #333;
+  border-radius: 8rpx;
+  min-width: 120rpx;
+}
+
+.skill-btn.selected {
+  border-color: #aa4aff;
+  box-shadow: 0 0 10rpx rgba(170,74,255,0.3);
+}
+
+.skill-btn.cooldown {
+  opacity: 0.5;
+}
+
+.skill-icon {
+  font-size: 32rpx;
+}
+
+.skill-name {
+  font-size: 20rpx;
+  color: #c46aff;
+  margin: 4rpx 0;
+}
+
+.skill-cd {
+  font-size: 18rpx;
+  color: #888;
+}
+
+.skill-cd.ready {
+  color: #4aff4a;
+}
+
+/* ============ 技能确认栏 ============ */
+.skill-confirm-bar {
+  display: flex;
+  justify-content: center;
+  gap: 20rpx;
+  padding: 10rpx;
+}
+
+/* ============ 回合切换 ============ */
+.turn-transition {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 500;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.turn-transition.show {
+  opacity: 1;
+}
+
+.turn-transition-text {
+  font-size: 60rpx;
+  font-weight: bold;
+  color: #ffd700;
+  text-shadow: 4rpx 4rpx 0 #000;
+  text-align: center;
+}
+
+/* ============ AI 提示 ============ */
+.ai-thinking {
+  position: fixed;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 16rpx 30rpx;
+  background: rgba(0,0,0,0.8);
+  border: 3rpx solid #ffd700;
+  border-radius: 8rpx;
+  font-size: 26rpx;
+  color: #ffd700;
+  z-index: 400;
+  animation: aiThinkPulse 1s infinite;
+}
+
+@keyframes aiThinkPulse {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
+}
+
+/* ============ AI出牌弹出 ============ */
+.ai-card-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 500;
+}
+
+.ai-card-content {
+  padding: 40rpx;
+  background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
+  border: 4rpx solid #ffd700;
+  border-radius: 12rpx;
+  text-align: center;
+  box-shadow: 0 0 30rpx rgba(255,215,0,0.3);
+}
+
+.ai-card-title {
+  font-size: 24rpx;
+  color: #888;
+}
+
+.ai-card-name {
+  font-size: 36rpx;
+  color: #ffd700;
+  font-weight: bold;
+  margin: 10rpx 0;
+}
+
+.ai-card-icon {
+  font-size: 60rpx;
+  margin: 10rpx 0;
+}
+
+.ai-card-desc {
+  font-size: 22rpx;
+  color: #aaa;
+}
+
+/* ============ 战斗日志 ============ */
+.battle-log {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-height: 60vh;
+  background: rgba(0,0,0,0.9);
+  border-top: 4rpx solid #333;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+}
+
+.log-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16rpx 20rpx;
+  border-bottom: 2rpx solid #333;
+  font-size: 28rpx;
+  color: #ffd700;
+}
+
+.close-log {
+  color: #a44;
+  padding: 4rpx 12rpx;
+}
+
+.log-content {
+  flex: 1;
+  padding: 10rpx 20rpx;
+  max-height: 50vh;
+}
+
+.log-entry {
+  font-size: 22rpx;
+  color: #aaa;
+  padding: 4rpx 0;
+  border-bottom: 1rpx solid #222;
+}
+
+/* ============ 死亡覆盖层 ============ */
+.dead-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 600;
+}
+
+.dead-container {
+  text-align: center;
+  padding: 60rpx;
+}
+
+.dead-skull {
+  font-size: 100rpx;
+  margin-bottom: 20rpx;
+}
+
+.dead-title {
+  font-size: 48rpx;
+  color: #ff4444;
+  font-weight: bold;
+  margin-bottom: 10rpx;
+}
+
+.dead-killer {
+  font-size: 24rpx;
+  color: #888;
+  margin-bottom: 20rpx;
+}
+
+.dead-hint {
+  font-size: 22rpx;
+  color: #666;
+  margin-bottom: 30rpx;
+}
+
+/* ============ 游戏结束 ============ */
+.game-over-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 700;
+}
+
+.game-over-container {
+  text-align: center;
+  padding: 60rpx;
+  width: 90%;
+  max-width: 600rpx;
+}
+
+.game-over-title {
+  font-size: 64rpx;
+  font-weight: bold;
+  margin-bottom: 30rpx;
+  text-shadow: 4rpx 4rpx 0 #000;
+}
+
+.game-over-title.victory {
+  color: #ffd700;
+}
+
+.game-over-title.defeat {
+  color: #ff4444;
+}
+
+.game-over-stats {
+  margin: 20rpx 0;
+  padding: 20rpx;
+  background: rgba(255,255,255,0.05);
+  border-radius: 8rpx;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 26rpx;
+  color: #aaa;
+  padding: 6rpx 0;
+}
+
+.game-over-rewards {
+  margin: 20rpx 0;
+  padding: 20rpx;
+  background: rgba(255,215,0,0.1);
+  border: 2rpx solid #ffd700;
+  border-radius: 8rpx;
+}
+
+.reward-title {
+  font-size: 28rpx;
+  color: #ffd700;
+  margin-bottom: 10rpx;
+}
+
+.reward-gems {
+  font-size: 36rpx;
+  color: #ffd700;
+  font-weight: bold;
+}
+
+.game-over-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+  margin-top: 20rpx;
+}
