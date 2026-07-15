@@ -88,8 +88,15 @@
       LoadingScreen.show();
     }
 
-    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${location.host}`;
+    // 支持 ?ws= 参数指定WebSocket服务器地址（用于前端和服务器分离部署）
+    const wsParam = new URLSearchParams(location.search).get('ws');
+    let wsUrl;
+    if (wsParam) {
+      wsUrl = wsParam.startsWith('ws') ? wsParam : `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${wsParam}`;
+    } else {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      wsUrl = `${protocol}//${location.host}`;
+    }
 
     // 关闭旧WebSocket（防止引用泄露）
     if (State.ws) {
