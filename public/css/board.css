@@ -962,3 +962,68 @@
 .player-panel.fog-hidden-panel .charge-indicator {
   display: none;
 }
+
+/* ============ 尖牙幽灵投影效果 ============ */
+.piece.fang-ghost {
+  position: absolute;
+  pointer-events: auto;
+  opacity: 0.75;
+  filter: drop-shadow(0 0 6px #ff6600) drop-shadow(0 0 12px #ff3300);
+  animation: fangFloat 1.5s ease-in-out infinite;
+  transition: left 0.3s ease, top 0.3s ease;
+}
+
+.piece.fang-ghost .fang-icon {
+  animation: fangGlow 1s ease-in-out infinite alternate;
+  text-shadow: 0 0 8px #ff6600, 0 0 16px #ff3300;
+}
+
+@keyframes fangFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes fangGlow {
+  0% { filter: brightness(1); }
+  100% { filter: brightness(1.4); }
+}
+
+/* ============ 恼鬼独立血条 ============ */
+.piece.vex-unit {
+  position: absolute;
+  pointer-events: auto;
+  transition: left 0.3s ease, top 0.3s ease;
+}
+
+.vex-hp-bar {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 42px;
+  height: 8px;
+  background: #300;
+  border: 1.5px solid #000;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.vex-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #40e040, #80ff80);
+  transition: width 0.4s ease;
+  border-radius: 1px;
+}
+
+.vex-hp-text {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 7px;
+  color: #fff;
+  font-weight: bold;
+  text-shadow: 0 0 2px #000, 0 0 4px #000;
+  z-index: 2;
+  pointer-events: none;
+}

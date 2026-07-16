@@ -528,9 +528,9 @@ const CHARACTER_DEFINITIONS = {
   ],
   ultimate: { id: 'firework_rocket', name: '烟花火箭', cd: 6, description: '对1个角色造成10伤害，以此角色为中心的3格内的敌人受到5点爆炸伤害', icon: '🎆' } },
   'evoker': { id: 'evoker', name: '唤魔者', rarity: 'epic', icon: '🔮', class: '法师', image: '/public/images/evoker.jpg', hp: 32, maxHp: 32, attack: 3, chargedAttack: 4, attackRange: 3, moveRange: 2, skill: '尖牙', passive: '不死图腾', description: '神秘的林地府邸法师。被动：不死图腾 - 血量低于1时自动恢复10血、+3攻击、+9护盾并刷新技能CD', abilities: [
-    { id: 'fangs', name: '尖牙', cd: 3, description: '选择方向召唤尖牙，每回合向前移动1格，对路径上的角色造成7伤害，最远5格', icon: '🦷' },
-    { id: 'vexes', name: '恼鬼', cd: 6, description: '在左右格子召唤两只恼鬼，可单独控制，攻击2，血量10', icon: '👻' },
-    { id: 'empower', name: '强化', cd: 7, description: '强化召唤：下次尖牙召唤3根向不同方向移动，恼鬼攻击力+2', icon: '⚡' }
+    { id: 'fangs', name: '尖牙', cd: 3, description: '选择方向召唤尖牙，每回合向前移动1格（不占格子），对路径上的角色造成7伤害，最远5格', icon: '🦷' },
+    { id: 'vexes', name: '恼鬼', cd: 6, description: '在左右格子召唤两只恼鬼，攻击5，血量10，1格内自动攻击敌人', icon: '👻' },
+    { id: 'empower', name: '强化', cd: 7, description: '强化召唤：下次尖牙召唤3根向不同方向移动，恼鬼攻击力+2(共7)', icon: '⚡' }
   ],
   ultimate: { id: 'totem', name: '不死图腾', cd: 0, description: '血量低于1时自动触发，立即恢复10血、+3攻击、+9护盾并刷新所有技能CD', icon: '🏴' } }
 };
@@ -1350,8 +1350,8 @@ function handleMove(room, player, data) {
     return;
   }
   
-  // 检查是否有召唤物占据
-  const summonOccupied = state.summons && state.summons.some(s => s.position.x === x && s.position.y === y);
+  // 检查是否有召唤物占据（尖牙不占格子，只有恼鬼占格子）
+  const summonOccupied = state.summons && state.summons.some(s => s.position.x === x && s.position.y === y && !s.ghost);
   if (summonOccupied) {
     send(player.ws || getWs(room, player.id), 'error', { message: '该位置已被召唤物占据' });
     return;
@@ -2723,11 +2723,12 @@ function handleUseSkill(room, player, data) {
             position: { x: sx, y: sy },
             hp: 1,
             maxHp: 1,
-            attack: 0,
+            attack: 7,
             direction: { x: dir.x, y: dir.y },
             range: 0,
             movesLeft: 5,
             trail: [],
+            ghost: true,
             isCurrentTurn: false
           });
           fangSummoned++;
@@ -2762,13 +2763,13 @@ function handleUseSkill(room, player, data) {
       ];
       
       var vexSummoned = 0;
-      var vexAttack = 2 + (player.empowerActive ? 2 : 0);
+      var vexAttack = 5 + (player.empowerActive ? 2 : 0);
       // 强化对恼鬼是永久增益，不消耗强化标记（尖牙才会消耗）
       
       vexPositions.forEach((pos, idx) => {
         if (pos.x < 0 || pos.x >= 8) return;
         var occupied = state.players.some(p => p.alive && p.position.x === pos.x && p.position.y === pos.y);
-        var summonOccupied = state.summons.some(s => s.position.x === pos.x && s.position.y === pos.y);
+        var summonOccupied = state.summons.some(s => s.position.x === pos.x && s.position.y === pos.y && !s.ghost);
         if (occupied || summonOccupied) return;
         
         state.summons.push({
@@ -2807,7 +2808,7 @@ function handleUseSkill(room, player, data) {
         }
       });
       targets.push({ id: player.id, damage: 0 });
-      addLog(state, `${player.name} 使用【强化】！下次尖牙召唤3根，恼鬼攻击+2`);
+      addLog(state, `${player.name} 使用【强化】！下次尖牙召唤3根，恼鬼攻击+2(共7)`);
       success = true;
       break;
       
@@ -2927,7 +2928,7 @@ function processSummonsAtTurnStart(room, state, player) {
             if (!canMoveTo(state.board, pos.x, pos.y)) continue;
             // 不能踩到其他角色或召唤物
             const occupied = state.players.some(p => p.alive && p.position.x === pos.x && p.position.y === pos.y);
-            const summonOccupied = state.summons.some(s => s.id !== summon.id && s.position.x === pos.x && s.position.y === pos.y);
+            const summonOccupied = state.summons.some(s => s.id !== summon.id && s.position.x === pos.x && s.position.y === pos.y && !s.ghost);
             if (occupied || summonOccupied) continue;
 
             // 移动
@@ -3882,7 +3883,7 @@ function findBestMove(board, aiPlayer, enemy, state) {
   // 检查格子是否被占据（玩家或召唤物）
   function isOccupied(x, y) {
     if (state.players.some(p => p.alive && p.id !== aiPlayer.id && p.position.x === x && p.position.y === y)) return true;
-    if (state.summons && state.summons.some(s => s.position.x === x && s.position.y === y)) return true;
+    if (state.summons && state.summons.some(s => s.position.x === x && s.position.y === y && !s.ghost)) return true;
     return false;
   }
 
@@ -4063,6 +4064,7 @@ function broadcastGameState(room, event) {
             direction: s.direction,
             range: s.range,
             movesLeft: s.movesLeft || 0,
+            ghost: s.ghost || false,
             isCurrentTurn: s.isCurrentTurn || false
           })) : []
         }
@@ -4078,7 +4080,7 @@ function getShopCharacters(player) {
     { id: 'steve', name: '史蒂夫', rarity: 'common', icon: '⚔️', price: 0, owned: player.ownedCharacters.includes('steve'), class: '战士', hp: 50, attack: 3, attackRange: 3, description: '多技能战士：门板/末影珍珠/矿车/下界合金剑（大招9伤害）' },
     { id: 'golem_golden', name: '金契傀儡', rarity: 'epic', icon: '🗿', price: 700, owned: player.ownedCharacters.includes('golem_golden'), class: '坦克', hp: 75, attack: 3, attackRange: 1, description: '坦克型，能控能辅，多技能' },
     { id: 'alex', name: '艾利克斯', rarity: 'epic', icon: '🏹', price: 700, owned: player.ownedCharacters.includes('alex'), class: '射手', hp: 38, attack: 3, attackRange: 4, description: '远程射手：三叉戟/散射/盾击/烟花火箭（大招单体10+范围5）' },
-    { id: 'evoker', name: '唤魔者', rarity: 'epic', icon: '🔮', price: 700, owned: player.ownedCharacters.includes('evoker'), class: '法师', hp: 32, attack: 3, attackRange: 3, description: '召唤法师：尖牙/恼鬼/强化/不死图腾（被动免死复活）' }
+    { id: 'evoker', name: '唤魔者', rarity: 'epic', icon: '🔮', price: 700, owned: player.ownedCharacters.includes('evoker'), class: '法师', hp: 32, attack: 3, attackRange: 3, description: '召唤法师：尖牙(不占格)/恼鬼(攻5)/强化/不死图腾（被动免死复活）' }
   ];
   
   return shopList;

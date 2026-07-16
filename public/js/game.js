@@ -721,25 +721,33 @@
     if (State.game.summons) {
       State.game.summons.forEach(s => {
         const summon = document.createElement('div');
-        summon.className = 'piece summon';
         summon.id = `summon-${s.id}`;
         summon.style.left = (s.position.x * (State.cellSize + 1)) + 'px';
         summon.style.top = (s.position.y * (State.cellSize + 1)) + 'px';
         summon.style.width = State.cellSize + 'px';
         summon.style.height = State.cellSize + 'px';
-        summon.style.zIndex = '5';
-        
-        const icon = s.type === 'fang' ? '🦷' : '👻';
-        const hpPercent = s.maxHp > 0 ? (s.hp / s.maxHp) * 100 : 100;
-        const hpBar = s.type === 'vex' ? `<div class="piece-hp-bar"><div class="piece-hp-fill" style="width:${hpPercent}%"></div></div>` : '';
-        
-        summon.innerHTML = `
-          ${hpBar}
-          <div class="piece-body" style="font-size:24px;filter:drop-shadow(0 0 4px #a0f);">${icon}</div>
-          <div class="piece-nickname">${s.name}</div>
-        `;
-        
         summon.onclick = () => onSummonClick(s.id);
+        
+        const hpPercent = s.maxHp > 0 ? (s.hp / s.maxHp) * 100 : 100;
+        
+        if (s.type === 'fang') {
+          // 尖牙：幽灵投影样式，不占格子，半透明穿透效果
+          summon.className = 'piece summon fang-ghost';
+          summon.style.zIndex = '3'; // 低于角色和恼鬼
+          summon.innerHTML = `
+            <div class="piece-body fang-icon" style="font-size:22px;">🦷</div>
+          `;
+        } else if (s.type === 'vex') {
+          // 恼鬼：独立血条，显示完整信息
+          summon.className = 'piece summon vex-unit';
+          summon.style.zIndex = '5';
+          summon.innerHTML = `
+            <div class="vex-hp-bar"><div class="vex-hp-fill" style="width:${hpPercent}%"></div><div class="vex-hp-text">${s.hp}/${s.maxHp}</div></div>
+            <div class="piece-body" style="font-size:24px;filter:drop-shadow(0 0 4px #a0f);">👻</div>
+            <div class="piece-nickname">${s.name}</div>
+          `;
+        }
+        
         layer.appendChild(summon);
       });
     }
@@ -1084,9 +1092,9 @@
     if (!summon) return;
     
     if (summon.type === 'vex') {
-      showToast(`${summon.name}：攻击${summon.attack} 生命${summon.hp}/${summon.maxHp}（自动攻击范围1内敌人）`, 'info');
+      showToast(`${summon.name}：攻击${summon.attack} 生命${summon.hp}/${summon.maxHp}（1格内自动攻击敌人）`, 'info');
     } else if (summon.type === 'fang') {
-      showToast(`尖牙：每回合移动并留下陷阱，踩到的角色受到7伤害`, 'info');
+      showToast(`尖牙：穿透移动（不占格子），对路径角色造成7伤害`, 'info');
     }
   }
 
