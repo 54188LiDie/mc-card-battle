@@ -13,3 +13,6 @@ keepalive.log
 .workbuddy/
 automations/
 rentention/
+dist-app/
+electron-cache/
+app.ico

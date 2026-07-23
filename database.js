@@ -1,4 +1,3 @@
-const Database = require('better-sqlite3');
 const path = require('path');
 
 // 数据库文件路径
@@ -6,28 +5,172 @@ const DB_PATH = path.join(__dirname, 'game_database.db');
 
 // 创建数据库连接
 let db = null;
+let dbType = 'none'; // 'sqlite' 或 'memory'
+
+// 纯JS内存数据库后备
+const memoryStore = {
+  users: [],
+  userCharacters: [],
+  userStats: [],
+  verificationCodes: [],
+  nextUserId: 1,
+  nextCodeId: 1
+};
 
 function getDatabase() {
   if (!db) {
+    // 尝试加载 better-sqlite3
     try {
-      db = new Database(DB_PATH);
-      // 启用 WAL 模式提升性能
-      db.pragma('journal_mode = WAL');
-      console.log('数据库连接成功');
-      initDatabase();
-    } catch (err) {
-      console.error('数据库连接失败:', err.message);
-      // 尝试使用内存数据库作为后备
+      const Database = require('better-sqlite3');
       try {
-        db = new Database(':memory:');
-        console.log('使用内存数据库（数据不会持久化）');
+        db = new Database(DB_PATH);
+        db.pragma('journal_mode = WAL');
+        console.log('数据库连接成功 (better-sqlite3)');
+        dbType = 'sqlite';
         initDatabase();
-      } catch (err2) {
-        console.error('内存数据库也失败:', err2.message);
+      } catch (err) {
+        console.error('数据库连接失败:', err.message);
+        try {
+          db = new Database(':memory:');
+          console.log('使用内存数据库 (better-sqlite3 memory)');
+          dbType = 'sqlite';
+          initDatabase();
+        } catch (err2) {
+          console.error('内存数据库也失败:', err2.message);
+          initMemoryStore();
+        }
       }
+    } catch (err) {
+      console.error('better-sqlite3 模块加载失败，使用纯JS内存数据库:', err.message);
+      initMemoryStore();
     }
   }
   return db;
+}
+
+// 纯JS内存数据库初始化
+function initMemoryStore() {
+  dbType = 'memory';
+  db = {
+    prepare: (sql) => ({
+      run: (...args) => memoryPrepareRun(sql, args),
+      get: (...args) => memoryPrepareGet(sql, args),
+      all: (...args) => memoryPrepareAll(sql, args)
+    }),
+    exec: (sql) => { /* no-op for memory store */ }
+  };
+  console.log('使用纯JS内存数据库（数据不会持久化）');
+}
+
+function memoryPrepareRun(sql, args) {
+  const lowerSql = sql.toLowerCase().trim();
+  if (lowerSql.startsWith('insert into users')) {
+    const user = {
+      id: memoryStore.nextUserId++,
+      phone: args[0],
+      password: args[1],
+      nickname: args[2],
+      emerald: 100,
+      created_at: new Date().toISOString(),
+      last_login: new Date().toISOString()
+    };
+    memoryStore.users.push(user);
+    // 初始化默认角色
+    memoryStore.userCharacters.push({ user_id: user.id, character_id: 'steve' });
+    memoryStore.userCharacters.push({ user_id: user.id, character_id: 'alex' });
+    memoryStore.userCharacters.push({ user_id: user.id, character_id: 'evoker' });
+    memoryStore.userStats.push({ user_id: user.id, total_games: 0, wins: 0, losses: 0, kills: 0, damage_dealt: 0 });
+    return { lastInsertRowid: user.id, changes: 1 };
+  }
+  if (lowerSql.startsWith('insert into user_characters')) {
+    memoryStore.userCharacters.push({ user_id: args[0], character_id: args[1] });
+    return { changes: 1 };
+  }
+  if (lowerSql.startsWith('insert into user_stats')) {
+    memoryStore.userStats.push({ user_id: args[0], total_games: 0, wins: 0, losses: 0, kills: 0, damage_dealt: 0 });
+    return { changes: 1 };
+  }
+  if (lowerSql.startsWith('insert into verification_codes')) {
+    memoryStore.verificationCodes.push({
+      id: memoryStore.nextCodeId++,
+      phone: args[0],
+      code: args[1],
+      created_at: new Date().toISOString(),
+      expires_at: args[2],
+      used: 0
+    });
+    return { lastInsertRowid: memoryStore.nextCodeId - 1, changes: 1 };
+  }
+  if (lowerSql.startsWith('update users set emerald')) {
+    const user = memoryStore.users.find(u => u.id === args[1]);
+    if (user) user.emerald += args[0];
+    return { changes: user ? 1 : 0 };
+  }
+  if (lowerSql.startsWith('update users set last_login')) {
+    const user = memoryStore.users.find(u => u.id === args[0]);
+    if (user) user.last_login = new Date().toISOString();
+    return { changes: user ? 1 : 0 };
+  }
+  if (lowerSql.startsWith('update users set emerald = emerald -')) {
+    const user = memoryStore.users.find(u => u.id === args[1]);
+    if (user) user.emerald -= args[0];
+    return { changes: user ? 1 : 0 };
+  }
+  if (lowerSql.startsWith('update verification_codes set used')) {
+    const code = memoryStore.verificationCodes.find(c => c.id === args[0]);
+    if (code) code.used = 1;
+    return { changes: code ? 1 : 0 };
+  }
+  if (lowerSql.startsWith('update user_stats set')) {
+    const stats = memoryStore.userStats.find(s => s.user_id === args[5]);
+    if (stats) {
+      stats.total_games += args[0] || 0;
+      stats.wins += args[1] || 0;
+      stats.losses += args[2] || 0;
+      stats.kills += args[3] || 0;
+      stats.damage_dealt += args[4] || 0;
+      stats.last_updated = new Date().toISOString();
+    }
+    return { changes: stats ? 1 : 0 };
+  }
+  return { changes: 0 };
+}
+
+function memoryPrepareGet(sql, args) {
+  const lowerSql = sql.toLowerCase().trim();
+  if (lowerSql.includes('select * from users where phone')) {
+    return memoryStore.users.find(u => u.phone === args[0] && u.password === args[1]) || null;
+  }
+  if (lowerSql.includes('select * from users where id')) {
+    return memoryStore.users.find(u => u.id === args[0]) || null;
+  }
+  if (lowerSql.includes('select emerald from users where id')) {
+    const user = memoryStore.users.find(u => u.id === args[0]);
+    return user ? { emerald: user.emerald } : null;
+  }
+  if (lowerSql.includes('select * from user_characters where user_id')) {
+    return memoryStore.userCharacters.find(uc => uc.user_id === args[0] && uc.character_id === args[1]) || null;
+  }
+  if (lowerSql.includes('select * from user_stats where user_id')) {
+    return memoryStore.userStats.find(s => s.user_id === args[0]) || null;
+  }
+  if (lowerSql.includes('select * from verification_codes')) {
+    const now = new Date().toISOString();
+    return memoryStore.verificationCodes.find(c =>
+      c.phone === args[0] && c.code === args[1] && c.used === 0 && c.expires_at > now
+    ) || null;
+  }
+  return null;
+}
+
+function memoryPrepareAll(sql, args) {
+  const lowerSql = sql.toLowerCase().trim();
+  if (lowerSql.includes('select character_id from user_characters')) {
+    return memoryStore.userCharacters
+      .filter(uc => uc.user_id === args[0] && uc.owned !== 0)
+      .map(uc => ({ character_id: uc.character_id }));
+  }
+  return [];
 }
 
 // 初始化数据库表
@@ -88,12 +231,14 @@ function registerUser(phone, password, nickname, callback) {
     const info = stmt.run(phone, password, nickname);
     const userId = info.lastInsertRowid;
 
-    // 初始化用户角色（默认给史蒂夫和艾利克斯和唤魔者）
-    db.prepare(`INSERT INTO user_characters (user_id, character_id) VALUES (?, 'steve')`).run(userId);
-    db.prepare(`INSERT INTO user_characters (user_id, character_id) VALUES (?, 'alex')`).run(userId);
-    db.prepare(`INSERT INTO user_characters (user_id, character_id) VALUES (?, 'evoker')`).run(userId);
-    // 初始化用户战绩
-    db.prepare(`INSERT INTO user_stats (user_id) VALUES (?)`).run(userId);
+    if (dbType === 'sqlite') {
+      // 初始化用户角色（默认给史蒂夫和艾利克斯和唤魔者）
+      db.prepare(`INSERT INTO user_characters (user_id, character_id) VALUES (?, 'steve')`).run(userId);
+      db.prepare(`INSERT INTO user_characters (user_id, character_id) VALUES (?, 'alex')`).run(userId);
+      db.prepare(`INSERT INTO user_characters (user_id, character_id) VALUES (?, 'evoker')`).run(userId);
+      // 初始化用户战绩
+      db.prepare(`INSERT INTO user_stats (user_id) VALUES (?)`).run(userId);
+    }
 
     callback(null, { id: userId, phone, nickname, emerald: 100, characters: ['steve', 'alex', 'evoker'] });
   } catch (err) {

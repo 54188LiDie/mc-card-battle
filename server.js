@@ -4319,6 +4319,8 @@ server.listen(PORT, '0.0.0.0', () => {
   }
   console.log(`========================================`);
   
-  // 延迟启动localtunnel（等服务器稳定后再建隧道）
-  setTimeout(startTunnel, 2000);
+  // 延迟启动localtunnel（等服务器稳定后再建隧道）- Electron 环境下跳过
+  if (!process.env.SKIP_TUNNEL) {
+    setTimeout(startTunnel, 2000);
+  }
 });
