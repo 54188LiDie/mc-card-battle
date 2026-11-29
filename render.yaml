@@ -1,10 +1,15 @@
 services:
+  # 破晓之战S7执行者 - 云端联机服务（v33.46 最新战斗逻辑）
+  # 静态页面 + WebSocket 联机同端口；联机规则与单机/App 完全一致
   - type: web
-    name: mc-card-battle
+    name: poxzs-s7-executor
     env: node
     plan: free
+    region: singapore
+    rootDirectory: cloud
     buildCommand: npm install
     startCommand: node server.js
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
