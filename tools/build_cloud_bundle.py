@@ -28,7 +28,7 @@ log('前端复制完成:', file_count, '个文件,', round(size / 1024 / 1024, 1
 # 2. 云端 package.json
 cloud_pkg = {
     "name": "poxzs-cloud",
-    "version": "33.46.0",
+    "version": "33.55.0",
     "description": "破晓之战S7执行者 - 云端联机服务",
     "main": "server.js",
     "private": True,
@@ -45,7 +45,7 @@ log('package.json 已生成')
 render_yaml = """services:
   - type: web
     name: poxzs-s7-executor
-    env: node
+    runtime: node
     plan: free
     region: singapore
     buildCommand: npm install

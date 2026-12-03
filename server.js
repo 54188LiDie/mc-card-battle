@@ -221,8 +221,14 @@ const server = http.createServer((req, res) => {
       });
       return;
     }
-    const contentType = MIME_TYPES[path.extname(filePath)] || 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'no-cache, no-store, must-revalidate' });
+    const ext = path.extname(filePath);
+    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const headers = { 'Content-Type': contentType, 'Cache-Control': 'no-cache, no-store, must-revalidate' };
+    // Service Worker 允许控制根路径
+    if (filePath.endsWith('sw.js')) {
+      headers['Service-Worker-Allowed'] = '/';
+    }
+    res.writeHead(200, headers);
     res.end(data);
   });
 });
@@ -816,6 +822,13 @@ function sendWelcomeMessage(ws, playerInfo) {
   });
 }
 
+// ============ 兑换码系统 ============
+const REDEEM_CODES = {
+  'ld7891': { reward: 1000, desc: '1000绿宝石' },
+  // v33.18 传说之下联动：Sans 专属兑换码
+  'sans666': { reward: 0, desc: 'Sans角色', character: 'sans', charName: 'Sans' }
+};
+
 // ============ 消息处理 ============
 wss.on('connection', (ws, request) => {
   const playerId = playerIdCounter++;
@@ -824,9 +837,10 @@ wss.on('connection', (ws, request) => {
     userId: null,
     name: '玩家_' + playerId,
     gems: 100, // 新玩家初始100绿宝石
-    ownedCharacters: ['steve', 'golem_golden', 'alex', 'evoker'],
+    ownedCharacters: ['steve'],
     ownedSkins: ['skin-default'],
     equippedSkin: 'skin-default',
+    redeemedCodes: new Set(), // 已使用的兑换码
     ws
   };
 
@@ -949,6 +963,11 @@ function handleMessage(ws, msg) {
     case 'rejoin_game':
       handleRejoin(ws, player, msg.data);
       break;
+
+    // v33.46：客户端主动关房（结算页返回/退出对局）
+    case 'close_room':
+      handleCloseRoom(ws, player, msg.data);
+      break;
     
     case 'select_character':
       player.character = msg.data.character;
@@ -995,6 +1014,10 @@ function handleMessage(ws, msg) {
       handleEquipSkin(ws, player, msg.data);
       break;
     
+    case 'redeem_code':
+      handleRedeemCode(ws, player, msg.data);
+      break;
+    
     case 'craft_card':
       handleCraft(ws, player);
       break;
@@ -1009,6 +1032,9 @@ function handleMatchmaking(ws, player, data) {
   const mode = data.mode; // '1v1', '2v2', 'ffa'
   const mapId = data.mapId || 'random';
   if (!lobby.matchmaking[mode]) return;
+  
+  // 清理玩家可能存在的旧房间
+  cleanupPlayerRoom(player.id);
   
   cancelMatchmaking(ws);
   
@@ -1115,6 +1141,9 @@ function handleRejoin(ws, player, data) {
 
 // ============ AI 对战 ============
 function createAIGame(ws, player, data) {
+  // 清理玩家可能存在的旧房间
+  cleanupPlayerRoom(player.id);
+  
   const mode = data.mode;
   const mapId = data.mapId || 'random';
   const roomId = roomIdCounter++;
@@ -3322,6 +3351,9 @@ function handleGameOver(room) {
     state.aiTimerIds.forEach(tid => clearTimeout(tid));
     state.aiTimerIds = [];
   }
+
+  // v33.46 结算即关房：立刻掐掉闪避/演出等单点定时器并从大厅摘除，不等待手机端可控的延迟回调
+  closeGameRoom(room);
   
   const winnerId = state.winner;
   const isAIMode = state.players.some(p => p.isAI);
@@ -3982,6 +4014,74 @@ function findPlayerRoom(playerId) {
   return null;
 }
 
+// v33.46 房间关停：结算/主动退出时立刻掐掉整局延迟回调并从大厅摘除房间。
+// 手机后台会节流/冻结 setTimeout，旧版只靠结算后延迟回收会让上一局房间与 AI 定时器驻留。
+function closeGameRoom(room) {
+  if (!room) return false;
+  const state = room.state;
+  if (state) {
+    if (state.turnTimer) { try { clearTimeout(state.turnTimer); } catch (e) {} state.turnTimer = null; }
+    if (state.aiTimerIds && state.aiTimerIds.length > 0) {
+      state.aiTimerIds.forEach(tid => { try { clearTimeout(tid); } catch (e) {} });
+      state.aiTimerIds = [];
+    }
+    ['sansMissTimeout', 'dodgeTimeout', 'cardDodgeTimeout', 'bossDodgeTimeout', '_timerAutoResume'].forEach(k => {
+      if (state[k]) { try { clearTimeout(state[k]); } catch (e) {} state[k] = null; }
+    });
+    state._gameOver = true;
+    state.started = false;
+  }
+  room._closed = true;
+  try { lobby.rooms.delete(room.id); } catch (e) {}
+  return true;
+}
+
+// v33.46：客户端显式关房（返回大厅/中途退出），只关自己所在的房间。
+function handleCloseRoom(ws, player, data) {
+  const room = findPlayerRoom(player.id);
+  if (!room) { send(ws, 'room_closed', { roomId: data && data.roomId, closed: false }); return; }
+  const roomId = room.id;
+  const state = room.state;
+  const wasActive = state && state.started && !state._gameOver;
+  closeGameRoom(room);
+  if (wasActive && room.players && room.players.length) {
+    room.players.forEach(p => {
+      if (p.ws && p.ws !== ws) {
+        send(p.ws, 'game_over', {
+          results: [{ id: p.id, name: p.name, isWinner: true, gems: 0 }],
+          winnerId: p.id, mode: state.mode, isAIMode: false,
+          opponentDisconnected: true, leftPlayerName: player.name
+        });
+      }
+    });
+  }
+  send(ws, 'room_closed', { roomId: roomId, closed: true });
+}
+
+// 清理玩家所在的旧房间（重置房间）
+function cleanupPlayerRoom(playerId) {
+  for (const [roomId, room] of lobby.rooms.entries()) {
+    const p = room.players.find(p => p.id === playerId);
+    if (p) {
+      // 清除游戏状态中的计时器
+      if (room.state) {
+        if (room.state.turnTimer) clearTimeout(room.state.turnTimer);
+        if (room.state.aiTimerIds && room.state.aiTimerIds.length > 0) {
+          room.state.aiTimerIds.forEach(tid => clearTimeout(tid));
+        }
+        room.state._gameOver = true;
+        room.state.started = false;
+      }
+      // 从房间移除该玩家
+      room.players = room.players.filter(rp => rp.id !== playerId);
+      // 如果房间空了，删除房间
+      if (room.players.length === 0 || room.players.every(p => p.isAI)) {
+        lobby.rooms.delete(roomId);
+      }
+    }
+  }
+}
+
 function getWs(room, playerId) {
   const p = room.players.find(p => p.id === playerId);
   return p ? p.ws : null;
@@ -4078,9 +4178,9 @@ function getShopCharacters(player) {
   // 角色商店
   const shopList = [
     { id: 'steve', name: '史蒂夫', rarity: 'common', icon: '⚔️', price: 0, owned: player.ownedCharacters.includes('steve'), class: '战士', hp: 50, attack: 3, attackRange: 3, description: '多技能战士：门板/末影珍珠/矿车/下界合金剑（大招9伤害）' },
-    { id: 'golem_golden', name: '金契傀儡', rarity: 'epic', icon: '🗿', price: 700, owned: player.ownedCharacters.includes('golem_golden'), class: '坦克', hp: 75, attack: 3, attackRange: 1, description: '坦克型，能控能辅，多技能' },
-    { id: 'alex', name: '艾利克斯', rarity: 'epic', icon: '🏹', price: 700, owned: player.ownedCharacters.includes('alex'), class: '射手', hp: 38, attack: 3, attackRange: 4, description: '远程射手：三叉戟/散射/盾击/烟花火箭（大招单体10+范围5）' },
-    { id: 'evoker', name: '唤魔者', rarity: 'epic', icon: '🔮', price: 700, owned: player.ownedCharacters.includes('evoker'), class: '法师', hp: 32, attack: 3, attackRange: 3, description: '召唤法师：尖牙(不占格)/恼鬼(攻5)/强化/不死图腾（被动免死复活）' }
+    { id: 'golem_golden', name: '金契傀儡', rarity: 'epic', icon: '🗿', price: 150, owned: player.ownedCharacters.includes('golem_golden'), class: '坦克', hp: 75, attack: 3, attackRange: 1, description: '坦克型，能控能辅，多技能' },
+    { id: 'alex', name: '艾利克斯', rarity: 'epic', icon: '🏹', price: 200, owned: player.ownedCharacters.includes('alex'), class: '射手', hp: 38, attack: 3, attackRange: 4, description: '远程射手：三叉戟/散射/盾击/烟花火箭（大招单体10+范围5）' },
+    { id: 'evoker', name: '唤魔者', rarity: 'epic', icon: '🔮', price: 180, owned: player.ownedCharacters.includes('evoker'), class: '法师', hp: 32, attack: 3, attackRange: 3, description: '召唤法师：尖牙(不占格)/恼鬼(攻5)/强化/不死图腾（被动免死复活）' }
   ];
   
   return shopList;
@@ -4121,6 +4221,52 @@ function handleBuyCharacter(ws, player, data) {
   });
   
   send(ws, 'shop_data', { gems: player.gems, characters: getShopCharacters(player) });
+}
+
+// ============ 兑换码处理 ============
+function handleRedeemCode(ws, player, data) {
+  var code = (data.code || '').trim().toLowerCase();
+  
+  if (!code) {
+    send(ws, 'redeem_error', { message: '请输入兑换码' });
+    return;
+  }
+  
+  var codeInfo = REDEEM_CODES[code];
+  if (!codeInfo) {
+    send(ws, 'redeem_error', { message: '兑换码无效或已过期' });
+    return;
+  }
+  
+  if (player.redeemedCodes && player.redeemedCodes.has(code)) {
+    send(ws, 'redeem_error', { message: '该兑换码已使用过' });
+    return;
+  }
+  
+  // 发放奖励（v33.18：支持 character 字段直接发放角色；发放量用局部变量，禁止改写共享码表）
+  var giveReward = codeInfo.reward || 0;
+  var rewardDesc = codeInfo.desc || (giveReward + '绿宝石');
+  if (codeInfo.character) {
+    if (!Array.isArray(player.ownedCharacters)) player.ownedCharacters = ['steve'];
+    if (!player.ownedCharacters.includes(codeInfo.character)) {
+      player.ownedCharacters.push(codeInfo.character);
+      rewardDesc = '角色【' + (codeInfo.charName || codeInfo.character) + '】';
+    } else {
+      giveReward = 200;
+      rewardDesc = '200绿宝石（' + (codeInfo.charName || codeInfo.character) + '已拥有）';
+    }
+  }
+  player.gems += giveReward;
+  if (!player.redeemedCodes) player.redeemedCodes = new Set();
+  player.redeemedCodes.add(code);
+  
+  send(ws, 'redeem_success', {
+    reward: giveReward,
+    gems: player.gems,
+    desc: rewardDesc,
+    character: codeInfo.character || null,
+    ownedCharacters: Array.isArray(player.ownedCharacters) ? player.ownedCharacters.slice() : []
+  });
 }
 
 // ============ 棋子皮肤系统 ============

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../mobile-app/www/css/battle-v3.css">
+<style>
+body{margin:0;background:#241014 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="%23210c10"/><path d="M0 0h40v40H0z" fill="none" stroke="%23ff2038" stroke-opacity=".14" stroke-width="1"/></svg>');display:flex;align-items:center;justify-content:center;height:100vh;font-family:'Microsoft YaHei',sans-serif}
+#game-screen{position:relative;width:760px;height:360px}
+.bottom-bar{position:absolute;right:20px;bottom:20px;display:flex;align-items:flex-end;gap:10px}
+</style></head><body>
+<div id="game-screen">
+<div class="bottom-bar">
+  <div class="skills-bar char-themed chara-ui" data-char="chara" style="--char-main:#ff3b46;--char-glow:rgba(255,40,55,.9);--char-rgb:255,60,70">
+    <button class="skill-btn"><span class="key-cap">1</span><span class="skill-icon skill-glyph"><svg class="glyph-glyph" viewBox="0 0 24 24"><path fill="currentColor" d="M3 20L17 5l2 2L5 22z"/></svg></span><span class="skill-name">真刀①</span><span class="skill-cd ready">✓</span></button>
+    <button class="skill-btn"><span class="key-cap">2</span><span class="skill-icon skill-glyph"><svg class="glyph-glyph" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></span><span class="skill-name">旋刀①</span><span class="skill-cd">CD2</span></button>
+    <button class="skill-btn"><span class="key-cap">3</span><span class="skill-icon skill-glyph"><svg class="glyph-glyph" viewBox="0 0 24 24"><path fill="currentColor" d="M4 18L14 5l2 2L6 20zM12 19l8-11 2 2-8 11z"/></svg></span><span class="skill-name">连砍</span><span class="skill-cd ready">✓</span></button>
+  </div>
+  <div class="ult-slot char-themed chara-ui" data-char="chara" style="--char-main:#ff3b46;--char-glow:rgba(255,40,55,.9);--char-rgb:255,60,70">
+    <button class="skill-btn ultimate"><span class="skill-icon skill-glyph">🩸</span><span class="skill-name">屠杀</span><span class="skill-cd">CD7</span></button>
+  </div>
+</div>
+</div>
+</body></html>

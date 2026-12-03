@@ -1,0 +1,179 @@
+// v33.18 PC asar 验证：第二幕/自然地图/护甲入池/5v5交错/名字着色/闪避2s/三叉戟/蝶二吸血/罪烨封顶/按关解锁/困难血量
+const { execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+
+const ROOT = 'C:\\Users\\admin\\WorkBuddy\\2026-06-25-10-42-17';
+const ASAR = path.join(ROOT, 'desktop-app', 'dist', 'win-unpacked', 'resources', 'app.asar');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'asar3313-'));
+execSync(`npx --yes @electron/asar extract "${ASAR}" "${tmp}"`, { stdio: 'pipe' });
+
+const results = [];
+function check(name, cond) { results.push(!!cond); console.log((cond ? 'PASS' : 'FAIL') + ' | ' + name); }
+const read = n => fs.readFileSync(path.join(tmp, n), 'utf8');
+const exists = n => fs.existsSync(path.join(tmp, n));
+
+const gm = read('www/js/game.js');
+const idx = read('www/index.html');
+const sw = read('www/sw.js');
+const pv = read('www/js/pve.js');
+const ls = read('www/js/local-server.js');
+const daily = read('www/js/daily.js');
+const audio = read('www/js/audio.js');
+const bcss = read('www/css/board.css');
+const pcss = read('www/css/pve.css');
+const scss = read('www/css/style.css');
+const pkg = JSON.parse(read('package.json'));
+
+// 版本
+check('VER package.json 33.18.0', pkg.version === '33.18.0');
+check('VER SW v1.3.130', sw.includes('mc-card-battle-v1.3.130'));
+check('VER 全部资源 query',
+  idx.includes('game.js?v=125') && idx.includes('local-server.js?v=111') &&
+  idx.includes('pve.js?v=34') && idx.includes('pve.css?v=29') &&
+  idx.includes('board.css?v=72') && idx.includes('battle-v3.css?v=27') && idx.includes('style.css?v=11') &&
+  idx.includes('audio.js?v=23') && idx.includes('daily.js?v=3'));
+
+// v33.10 过场 CG + 进局预加载
+const cg = read('www/js/story-cg.js');
+const pre = read('www/js/battle-preload.js');
+const fxe = read('www/js/fx-engine.js');
+const cgcss = read('www/css/story-cg.css');
+check('CG1 播放器与样式入包', cg.includes('window.StoryCG') && cgcss.includes('#story-cg-root') && idx.includes('js/story-cg.js?v=1') && idx.includes('css/story-cg.css?v=1'));
+check('CG2 五张插画入包', ['01_gate_descent.jpg','02_moat_standoff.jpg','03_ironleg_testimony.jpg','04_throne_ledger.jpg','05_crown_collapse.jpg'].every(n => exists('www/images/cg8/' + n)));
+check('CG3 分幕嵌入剧情 + 回看入口', pv.includes('st.chapter === 8) playStageCg(st.id, false, afterCg)') && pv.includes('seenCinematic: {}') && pv.includes('PVE.replayChapterCg()'));
+check('CG4 15镜头/5幕', cg.includes("fin: '第二幕 · 终'") && (cg.match(/act: /g) || []).length >= 15);
+check('PRE1 预加载模块入包', pre.includes('window.BattlePreload') && pre.includes('window.BattleLoading') && idx.includes('js/battle-preload.js?v=2'));
+check('PRE2 经验条加载动画', ['battle-xp-fill','battle-xp-num','battle-status'].every(x => idx.includes(x)) && scss.includes('#battle-xp-fill { transition: none; }'));
+check('PRE3 三时机预热 + 开局冲满', gm.includes("warm('idle')") && gm.includes("warm('intent:' + id)") && gm.includes('BattleLoading.complete()'));
+check('PRE4 FX warmup', fxe.includes('function warmup()') && fxe.includes('warmup: warmup'));
+
+// 第二幕
+check('CH1 第八章村民王国', pv.includes("id: 8, name: '村民王国'") && pv.includes('第二幕 · 星门彼端'));
+check('CH2 8-1~8-5', ['8-1','8-2','8-3','8-4','8-5'].every(id => pv.includes("id: '" + id + "'")));
+check('CH3 十段对话', ['s8_1_pre','s8_5_post'].every(k => pv.includes(k + ': [')) && pv.includes('s8_3_post: ['));
+check('CH4 BOSS与章末武器', ls.includes('boss_gold_crown') && pv.includes('w8_crown_shard'));
+check('CH5 结算音乐素材', exists('www/music/bgm_ch8_result.mp3') && audio.includes("ch8_result: 'music/bgm_ch8_result.mp3'") && pv.includes("playBgm('ch8_result'"));
+
+// 自然地图 / 护甲 / 5v5 / 名字 / 闪避 / 三叉戟
+check('MAP VOID + 三布局', ls.includes("VOID: { id: 'void', name: '虚空', passable: false") &&
+  ['isles','ring','crown'].every(x => ls.includes("layout: '" + x + "'")) && bcss.includes('.board-cell.void'));
+check('GACHA 护甲入神兵池', pv.includes('if (!pityWeapon && Math.random() < 0.25') && pv.includes('独立神兵池 · 武器+护甲'));
+check('TURN 5v5交错 + 当前行动者索引推进', ls.includes('function buildTurnOrder') &&
+  ls.includes('_turnOrder: buildTurnOrder') && ls.includes('_idxPos = _order.indexOf(state.currentPlayerIndex)'));
+check('NAME 三色关系', gm.includes('function feRelation') && bcss.includes('.name-self') && bcss.includes('.name-ally') && bcss.includes('.name-enemy'));
+check('DODGE 2秒', ls.includes('const DODGE_WINDOW_MS = 2000;') && gm.includes('(data.timeout || 2000)'));
+check('TRIDENT 新公式', ls.includes('const blastBase = 2 * Math.pow(2, tcCount);'));
+
+// 后段三项
+check('BAL 蝶二满潜30%吸血', ls.includes("lidie2: ['潜能满级：获得 30% 吸血") && ls.includes("charId === 'lidie2') tpl.lifesteal = (tpl.lifesteal || 0) + 0.30"));
+check('BAL 焚烬BOSS 33%上限', ls.includes('abCap = Math.floor((abTarget.maxHp || 0) * 0.33)') && ls.includes('opts.maxTotalDamage'));
+check('BAL 地狱按关解锁 + 困难血量翻倍', pv.includes('hellUnlockedStages: {}') &&
+  pv.includes('function hellUnlocked(stageId)') && pv.includes('sNow.hellUnlockedStages[st.id] = true;') && ls.includes('hpMul: scale * 2,'));
+
+// UI / 每日任务 / 防回退
+check('UI 横屏弹窗+结算+装备字号', scss.includes('.modal-overlay-v2 {') &&
+  pcss.includes('v33.08 横屏结算专项') && pcss.includes('.pve-char-detail-stats b { font-size: 14px'));
+check('DAILY 持久化修复', daily.includes('var s = S || load();') && daily.includes('mc_daily_v1'));
+check('REG v33.07 防回退', pv.includes("id: 7, name: '遗页'") && ls.includes('PVE_HELL') &&
+  pv.includes('function mainChapters(act)') && gm.includes('promoteKillOverlaysToTop'));
+
+// v33.09 BOSS 机制差异化
+check('BOSS1 八种机制引擎', gm.includes('function pveForceDisplace(') === false && ls.includes('function pveBossMechanic(') && ls.includes("event: 'pve_boss_mechanic'"));
+check('BOSS2 凋灵牵制 + 末影龙击飞/牵引', ls.includes("vfx: 'chain'") && ls.includes("type: 'knockback', cells: 3, fallDamage: 14") && ls.includes("id: 'wing_blast'"));
+check('BOSS3 前端vfx分发+事件', gm.includes('var BOSS_VFX_STYLE = {') && gm.includes("case 'pve_boss_mechanic':") && gm.includes("'pve_root':"));
+check('BOSS4 九套CSS', ['chain','launch','pull','stun','shield','drain','mark','mark-boom','curse-tick'].every(x => pcss.includes('.boss-fx-' + x + ' ')));
+
+
+// v33.11 UI 置顶 + 地图尺寸/形状 + BOSS 贴图
+const bv = read('www/css/battle-v3.css');
+check('V3311-UI 操作栏置顶 z-index=78', /#game-screen \.battle-bottom \{[^}]*?z-index:\s*78/.test(bv));
+check('V3311-MAP generateBoard 宽高/形状', ls.includes("function generateBoard(size = 8, mapId = 'random', withAltar = false, opts = null)") && ls.includes('o.shape'));
+check('V3311-MAP 动态出生槽 + 边界动态', ls.includes('const pveBottomY = bH - 1;') && ls.includes('const pveTopX = function (i)') && ls.includes('nx >= boardCols(state)'));
+check('V3311-MAP 前端下发 + 五关配置', gm.includes('boardW: cfg.boardW') && pv.includes('boardShape: st.shape') &&
+  [[10,8],[11,9],[9,8],[10,7],[11,9]].every(x => pv.includes('board: { w: ' + x[0] + ', h: ' + x[1] + ' }')) && (pv.match(/shape: \[.*\]/g) || []).length >= 5);
+check('V3311-ART 三张BOSS贴图入包', ['mob_boss_pillager_chief.jpg','mob_boss_steward.jpg','mob_boss_gold_crown.jpg'].every(n => exists('www/images/' + n)));
+check('V3311-ART 贴图引用', ['mob_boss_pillager_chief.jpg','mob_boss_steward.jpg','mob_boss_gold_crown.jpg'].every(n =>
+  ls.includes("image: 'images/" + n + "'") && (pv.match(new RegExp("image: 'images/" + n.replace('.','\\.') + "'",'g')) || []).length >= 2));
+
+// v33.12 燃烧击杀归属 + 攻击力加成
+check('V3312-BURN 施加者解析 + 攻击加成函数', ls.includes('function dotSourceOf(state, effect)') && ls.includes('function dotAttackMultiplier(source)'));
+check('V3312-BURN 攻击力线性项 + 等级/药水', ls.includes('atk > DOT_ATK_BASE') && ls.includes('source.pveAtkMul') && ls.includes('source.potionAtkBuff'));
+check('V3312-BURN DoT tick 施加者加成', ls.includes('const atkMul = dotAttackMultiplier(dotSrc)') && ls.includes('const dotSrc = dotSourceOf(state, e)'));
+check('V3312-BURN 击杀归属施加者', ls.includes('const dotKiller = dotSrc || state.players[state.currentPlayerIndex]') && ls.includes('checkDeath(room, state, p, dotKiller)'));
+
+// v33.18 幕系统 + 第二幕续写 + 叙事含蓄化
+check('V3313 ACTS 两幕 + setAct', pv.includes('var ACTS = [') && pv.includes('function setAct(act)') && pv.includes('s.currentAct = a;'));
+check('V3313 幕选择卡片 + 按幕过滤', pv.includes('pve-act-select') && pv.includes('mainChapters(curAct)') && pv.includes('dungeonChapters(curAct)'));
+check('V3313 幕选择 CSS', pcss.includes('.pve-act-select') && pcss.includes('.pve-act-card.active'));
+check('V3313 每幕首关默认解锁', pv.includes('function isActFirstStage(st)') && pv.includes('if (isActFirstStage(STAGES[idx])) return true;'));
+check('V3313 第九章 3 关 + lab 地图定义', pv.includes("id: '9-1'") && pv.includes("id: '9-2'") && pv.includes("id: '9-3'") && pv.includes('造物主之间') && ls.includes("'lab': {"));
+check('V3313 第二幕专属副本(10/11章)', pv.includes("name: '王国残骸试炼'") && pv.includes("name: '培养舱试炼'"));
+check('V3313 服务端新怪物 + 机制', ls.includes('boss_lab_specimen') && ls.includes('boss_lab_warden') && ls.includes('lab_guard') && ls.includes('lab_hound') && ls.includes('gravity_collapse') && ls.includes('word_rend'));
+check('V3313 lab 地图 + 叙事含蓄化', ls.includes("'lab': {") && !pv.includes('穷人打穷人的战争') && !pv.includes('真正该被推翻的'));
+check('V3313 新剧情细节 + 武器 + 编年史', pv.includes('婚戒') && pv.includes('木头接的假肢') && pv.includes('星门计划 · 主控室') && pv.includes('w9_lab_core') && pv.includes('epic_ch9'));
+
+// v33.18 BOSS改名/贴图/原版地形/空岛/护盾成长/地狱奖励/HUD
+check('V3314 BOSS 改名陆拾柒号', pv.includes("name: '实验体陆拾柒号'") && pv.includes("goal: '击败实验体陆拾柒号'") && !pv.includes('实验体·无名'));
+check('V3314 两张新贴图入包', ['mob_boss_lab_warden.jpg','mob_boss_lab_specimen.jpg'].every(n => exists('www/images/' + n)));
+check('V3314 贴图引用(服务端+图鉴+入场CG)', ['mob_boss_lab_warden.jpg','mob_boss_lab_specimen.jpg'].every(n =>
+  ls.includes("image: 'images/" + n + "'") && (pv.match(new RegExp("image: 'images/" + n.replace('.','\\.') + "'",'g')) || []).length >= 2));
+const blk9 = i => { const k = pv.indexOf("id: '9-" + i + "'"); return k < 0 ? '' : pv.slice(k, k + 220); };
+check('V3314 第九章去硬编码 shape/board 走 lab 原版规则',
+  [1,2,3].every(i => blk9(i) && !blk9(i).includes('shape:') && !blk9(i).includes('board:') && blk9(i).includes("map: 'lab'")));
+check('V3314 lab 地图 terrainPool + layout 雕刻', ls.includes("'lab': {") && ls.includes("layout: 'lab'") && ls.includes("layout === 'lab'"));
+check('V3314 sky_isle 空岛地图定义', ls.includes("'sky_isle': {") && ls.includes("layout: 'sky_isle'") && ls.includes('四座浮岛悬于虚空之上'));
+check('V3314 空岛四岛窄桥 + 保留区可通行修复', ls.includes("layout === 'sky_isle'") && ls.includes('markRect') && ls.includes('markPath') && ls.includes('保留区与四角强制恢复为可通行平原'));
+check('V3314 空岛地图选择卡片', idx.includes('data-map="sky_isle"') && idx.includes("selectMap('sky_isle', this)") && idx.includes('四岛悬空'));
+check('V3314 护盾随等级 shieldByLevel', ls.includes('function shieldByLevel(receiver, rawShield)') && ls.includes('Math.round(rawShield * who.pveHealMul)'));
+check('V3314 v297ShieldAmount 三参 receiver', ls.includes('function v297ShieldAmount(healer, rawShield, receiver)') && ls.includes('var who = receiver || healer;'));
+check('V3314 地狱奖励配置+防重复+结算展示', ['hellCleared: {},','function hellRewardOf(st)','function claimHellReward(stageId)',"runDiff === 'hell'",'地狱通关 · 超丰盛奖励'].every(x => pv.includes(x)) && pcss.includes('.pve-hell-reward'));
+check('V3314 HUD 文字 flex 居中保留', bv.includes('justify-content: center;'));
+// v33.18 实验室副本奖励 + 技能武器加成
+check('V3318 10-1/10-2/10-3 材料产出提升', ['matDrops: { iron1: 6, iron2: 3, tpl1: 1 }',
+  'matDrops: { gold: 8, iron2: 3, tpl1: 2 }', 'matDrops: { diamond: 5, gold: 4, tpl2: 2, iron2: 3 }'].every(x => pv.includes(x)));
+check('V3318 11-1 经验+材料奖励', pv.includes('expPerKill: 32, expClear: 120') &&
+  pv.includes('matDrops: { gold: 5, diamond: 3, tpl2: 2, iron2: 4 }'));
+check('V3318 材料展示独立于经验副本', pv.includes('if (!st.expDungeon && !st.matDrops && cleared)'));
+check('V3318 前端 weaponSkillMul 函数 + 下发', pv.includes('function weaponSkillMul(charId)') &&
+  pv.includes('wpnSkillMul: weaponSkillMul(id)'));
+check('V3318 服务端 wpnSkillMul 注入+透传+技能块应用', ['tpl.wpnSkillMul = Math.max(1, (entry && entry.wpnSkillMul) || 1);',
+  'wpnSkillMul: charData.wpnSkillMul || 1', 'sdm *= attacker.wpnSkillMul;'].every(x => ls.includes(x)));
+check('V3318 攻击基数技能跳过重复放大', (ls.match(/noWpnSkillAmp: true/g) || []).length >= 8);
+// v33.18 手机 UI 去不透明矩形框 + 技能UI大小不变
+check('V3318 顶/底栏透明渐变(无 #0d0d1a 实底/无硬边框)',
+  bv.includes('background: linear-gradient(to bottom, rgba(8, 8, 18, 0.58)') &&
+  bv.includes('background: linear-gradient(to top, rgba(8, 8, 18, 0.66)') &&
+  !bv.includes('background: #0d0d1a;') && bv.includes('border-top: none;') && bv.includes('border-bottom: none;'));
+check('V3318 玩家面板半透明圆角卡片',
+  ['background: rgba(20, 20, 40, 0.62)','background: rgba(42, 12, 24, 0.66)','background: rgba(20, 28, 50, 0.7)'].every(x => bv.includes(x)));
+check('V3318 技能UI大小不变(620px块不压缩/原始尺寸在)',
+  ['.hand-area .card { height: 54px','.skill-btn { height: 48px','.ult-slot .skill-btn.ultimate { height: 54px'].every(x => !bv.includes(x)) &&
+  ['.skill-btn { height: 52px; min-width: 50px','.ult-slot .skill-btn.ultimate { height: 58px'].every(x => bv.includes(x)));
+check('V3318 地图放大JS(cellSize 64/pad 8/动态对齐)',
+  ['Math.min(cellSize, 64)','const pad = 8;','_bwEl.style.top','right.style.top = topVal'].every(x => gm.includes(x)));
+
+console.log('----');
+// v33.18 传说之下联动 Sans + 直线技能几何判定 + 骨刺标记特效
+check('V3318 Sans角色三处注册+四技能',
+  ls.includes("'sans': { id: 'sans'") && ls.includes("id: 'bone_blaster'") &&
+  ls.includes("id: 'sans_miss'") && ls.includes("id: 'bone_spike'") &&
+  ls.includes("id: 'judgement', name: '审判'"));
+check('V3318 几何重叠判定 beamOverlapRatio',
+  ls.includes('function beamOverlapRatio') && ls.includes('function pointSegmentDistance') && ls.includes('0.2 + 0.8 *'));
+check('V3318 KR被动+骨刺标记+MISS窗口',
+  ls.includes('function sansKRPassive') && ls.includes('function addBoneMark') &&
+  ls.includes('function sansMissWindowMs') && ls.includes('player.judgementTurns = 5'));
+check('V3318 骨刺标记视频同款特效CSS',
+  bcss.includes('.piece-bone-mark') && bcss.includes('.bm-bone') && bcss.includes('@keyframes bmSpin') &&
+  bv.includes('.sans-miss-btn') && bv.includes('.sans-blaster-glow'));
+// v33.18 Sans 专属兑换码 sans666 + 已拥有折算不污染共享码表
+check('V3318 Sans兑换码 sans666 定义',
+  ls.includes("'sans666': { reward: 0, desc: 'Sans角色', character: 'sans', charName: 'Sans' }"));
+check('V3318 已拥有折算不污染共享码表',
+  ls.includes('let giveReward = codeInfo.reward || 0;') && ls.includes('player.gems += giveReward;') &&
+  !ls.includes('codeInfo.reward = 200') && !ls.includes('实体303已拥有'));
+const passed = results.filter(Boolean).length;
+console.log(`PC v33.18 TOTAL ${results.length} | PASS ${passed} | FAIL ${results.length - passed}`);
+process.exit(passed === results.length ? 0 : 1);

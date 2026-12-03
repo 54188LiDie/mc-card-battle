@@ -25,13 +25,14 @@
   },
   "devDependencies": {
     "@electron/rebuild": "^3.6.0",
-    "electron": "^33.0.0",
+    "electron": "^22.3.27",
     "electron-builder": "^25.1.0"
   },
   "build": {
     "appId": "com.mccardbattle.app",
     "productName": "我的世界·卡牌对战",
     "npmRebuild": false,
+    "electronDist": "node_modules/electron/dist",
     "directories": {
       "output": "dist-app"
     },
@@ -56,7 +57,9 @@
       "target": [
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "app.ico",

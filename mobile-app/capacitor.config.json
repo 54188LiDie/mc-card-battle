@@ -1,0 +1,15 @@
+{
+  "appId": "com.mccardbattle.app",
+  "appName": "破晓之战S7执行者",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
+  }
+}

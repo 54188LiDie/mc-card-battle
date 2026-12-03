@@ -2531,6 +2531,42 @@
   100% { transform: translate(var(--bx, 30px), var(--by, -20px)) scale(0.25); opacity: 0; }
 }
 
+/* ============ v33.55 三叉戟狂欢·精致爆炸（雷柱/蓝白核心/环形闪电） ============ */
+.tc-blast-core {
+  position: absolute; border-radius: 50%; pointer-events: none; z-index: 31;
+  background: radial-gradient(circle, #ffffff 0%, #bfeaff 24%, #5ecbff 52%, rgba(40,120,255,0.35) 74%, transparent 100%);
+  box-shadow: 0 0 26px rgba(120,220,255,0.95), 0 0 52px rgba(70,150,255,0.7);
+  animation: tcBlastCore 0.52s cubic-bezier(.2,.7,.3,1) forwards;
+}
+@keyframes tcBlastCore {
+  0% { transform: scale(0.2); opacity: 0; }
+  28% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+.tc-blast-bolt {
+  position: absolute; pointer-events: none; z-index: 30;
+  background: linear-gradient(to bottom, transparent 0%, rgba(150,230,255,0.85) 18%, #ffffff 70%, rgba(120,220,255,0.9) 100%);
+  clip-path: polygon(48% 0, 58% 40%, 50% 44%, 66% 100%, 34% 62%, 44% 58%, 38% 22%);
+  filter: drop-shadow(0 0 8px #6fd0ff);
+  transform-origin: 50% 100%;
+  animation: tcBlastBolt 0.46s ease-out forwards;
+}
+@keyframes tcBlastBolt {
+  0% { opacity: 0; transform: translateY(-40%) scaleY(0.3); }
+  22% { opacity: 1; transform: translateY(0) scaleY(1.08); }
+  100% { opacity: 0; transform: translateY(0) scaleY(1); }
+}
+.tc-blast-spark {
+  position: absolute; border-radius: 2px; pointer-events: none; z-index: 31;
+  background: linear-gradient(90deg, #ffffff, #7fd8ff 55%, transparent);
+  box-shadow: 0 0 6px rgba(130,220,255,0.95);
+  animation: tcBlastSpark 0.56s ease-out forwards;
+}
+@keyframes tcBlastSpark {
+  0% { transform: translate(0,0) scale(1.2); opacity: 1; }
+  100% { transform: translate(var(--tc-dx, 40px), var(--tc-dy, 0)) scale(0.2); opacity: 0; }
+}
+
 /* ============ v32.34 冰术师：弹射冰块蓝色粒子（发射/弹射/消散） ============ */
 .ice-shard-particle {
   position: absolute;
@@ -4569,6 +4605,30 @@ div[id^="trap-"] {
 .piece-chara-marks[data-white="5"] .chara-blade-chip.white .blade-shard { filter: drop-shadow(0 0 8px #fff); }
 @keyframes cbShardPulse { 50% { transform: scale(1.14) rotate(8deg); opacity: .82; } }
 
+/* ============ v33.50 寂夜层数（目标头顶持续显示） ============ */
+.piece-silent-night {
+  position: absolute; left: 50%; top: -30px;
+  transform: translateX(-50%);
+  width: 30px; height: 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+  pointer-events: none; z-index: 11;
+}
+.piece-silent-night .sn-wedge {
+  position: absolute; inset: 0;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: linear-gradient(135deg, #e7e6ff 0 18%, #7d5cff 18% 72%, #2b105e 72%);
+  filter: drop-shadow(0 0 5px rgba(150,120,255,.9));
+  animation: snPulse 1.7s ease-in-out infinite;
+}
+.piece-silent-night b {
+  position: relative; z-index: 2; margin-top: -6px;
+  font-size: 12px; font-weight: 900; color: #fff;
+  text-shadow: 0 0 4px #000, 0 1px 2px #000;
+}
+.piece-silent-night[data-stacks="4"] .sn-wedge,
+.piece-silent-night[data-stacks="5"] .sn-wedge { filter: drop-shadow(0 0 9px rgba(180,140,255,1)); }
+@keyframes snPulse { 50% { transform: scale(1.12) rotate(-6deg); opacity: .86; } }
+
 /* ===== v33.19 龙骨炮选点高亮 + Undertale 像素骷髅炮台 ===== */
 /* 第一步选中的发射点：蓝色方形发光边框（Undertale Gaster Blaster 蓄能格） */
 .board-cell.sans-origin {
@@ -5088,70 +5148,124 @@ div[id^="trap-"] {
 .kill-skin-fx {
   position: absolute; width: 0; height: 0; pointer-events: none; z-index: 79;
 }
-/* 破碎：棋子碎成蓝色粒子向外飞散后消散 */
-.kill-shatter i, .kill-erase i {
-  position: absolute; width: 7px; height: 7px; left: -3px; top: -3px; border-radius: 50%;
-  opacity: 0; animation: killParticleOut 3s ease-out forwards; animation-delay: var(--kd, 0ms);
+/* ===== v33.55 三种死亡特效精致化 ===== */
+/* —— 破碎：大量蓝色不规则碎片，爆裂后受重力散落一地，几秒后淡出 —— */
+.kill-shatter i {
+  position: absolute; left: 0; top: 0;
+  width: var(--ksz, 7px); height: calc(var(--ksz, 7px) * 0.7);
+  background: linear-gradient(135deg, #dff4ff 0%, #6cc4ff 34%, #1f6de0 70%, #0b2d80 100%);
+  box-shadow: 0 0 6px rgba(90,170,255,.9);
+  clip-path: polygon(18% 0, 82% 8%, 100% 62%, 66% 100%, 10% 84%, 0 34%);
+  opacity: 0;
+  animation: killShardFall 3.1s cubic-bezier(.25,.6,.4,1) forwards;
+  animation-delay: var(--kd, 0ms);
 }
-.kill-shatter i { background: radial-gradient(circle, #9fe0ff, #1f6de0 60%, #0b2d80); box-shadow: 0 0 6px #3f9dff; }
-.kill-shatter::before {
-  content: ''; position: absolute; left: -20px; top: -26px; width: 40px; height: 52px;
-  background: linear-gradient(135deg, #8fd3ff, #1b5fd0);
-  clip-path: polygon(20% 0, 80% 6%, 100% 40%, 70% 100%, 18% 92%, 0 46%);
-  animation: killBodyShatter .55s ease-in forwards; filter: drop-shadow(0 0 8px #2f8fff);
+.kill-shatter .ks-core {
+  position: absolute; left: calc(var(--piece-size,48px) * -0.42); top: calc(var(--piece-size,48px) * -0.42);
+  width: calc(var(--piece-size,48px) * 0.84); height: calc(var(--piece-size,48px) * 0.84);
+  border-radius: 50%; background: radial-gradient(circle, #fff 0%, #8fd8ff 30%, rgba(60,150,255,.5) 60%, transparent 76%);
+  animation: ksCoreFlash .5s ease-out forwards;
 }
-@keyframes killParticleOut {
-  0% { opacity: 0; transform: translate(0, 0) scale(.4); }
-  12% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--kx, 0), var(--ky, 0)) scale(.2); }
+.kill-shatter .ks-ground {
+  position: absolute; left: calc(var(--piece-size,48px) * -0.7); top: calc(var(--piece-size,48px) * 0.28);
+  width: calc(var(--piece-size,48px) * 1.4); height: calc(var(--piece-size,48px) * 0.3);
+  border-radius: 50%; background: radial-gradient(ellipse, rgba(70,160,255,.5), transparent 72%);
+  animation: ksGroundGlow 2.6s ease-out forwards;
 }
-@keyframes killBodyShatter {
-  0% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.5) rotate(14deg); }
+@keyframes killShardFall {
+  0% { opacity: 0; transform: translate(0,0) rotate(0) scale(.5); }
+  10% { opacity: 1; }
+  32% { opacity: 1; transform: translate(var(--kx,0), var(--kup,-40px)) rotate(calc(var(--kr,180deg) * .35)) scale(1); }
+  70% { opacity: .95; transform: translate(calc(var(--kx,0) * 1.12), calc(var(--kfall,60px) * .82)) rotate(var(--kr,180deg)) scale(.9); }
+  100% { opacity: 0; transform: translate(calc(var(--kx,0) * 1.15), var(--kfall,70px)) rotate(var(--kr,180deg)) scale(.7); }
 }
-/* 击破：大剑自上方劈下插入地面，3秒后消散 */
-.kill-breach::before {
-  content: ''; position: absolute; left: -9px; top: -190px; width: 18px; height: 180px;
-  background: linear-gradient(90deg, #4a4a52, #e8e8f0 42%, #7a7a84 70%, #33333a);
-  clip-path: polygon(50% 0, 100% 12%, 88% 100%, 12% 100%, 0 12%);
-  filter: drop-shadow(0 0 6px rgba(0,0,0,.7));
-  animation: killSwordDrop 3s cubic-bezier(.5,0,.75,.35) forwards;
+@keyframes ksCoreFlash { 0% { opacity: 0; transform: scale(.2); } 26% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes ksGroundGlow { 0%,20% { opacity: 0; } 34% { opacity: .85; } 100% { opacity: 0; } }
+
+/* —— 击破：一把与棋子等大的精致剑自天落下将棋子击碎 —— */
+.kill-breach .kb-sword {
+  position: absolute; left: calc(var(--piece-size,48px) * -0.28); top: calc(var(--piece-size,48px) * -1.65);
+  width: calc(var(--piece-size,48px) * 0.56); height: calc(var(--piece-size,48px) * 1.55);
+  filter: drop-shadow(0 3px 10px rgba(0,0,0,.55));
+  transform-origin: 50% 88%;
+  animation: kbSwordDrop 1.15s cubic-bezier(.55,0,.75,.4) forwards;
 }
-.kill-breach::after {
-  content: ''; position: absolute; left: -34px; top: -8px; width: 68px; height: 16px;
-  border-radius: 50%; background: radial-gradient(ellipse, rgba(255,60,60,.75), transparent 70%);
-  opacity: 0; animation: killSwordImpact 3s ease-out forwards;
+.kill-breach .kb-blade {
+  position: absolute; left: 12%; top: 0; width: 76%; height: 66%;
+  background: linear-gradient(100deg, #6a6e78 0%, #ffffff 30%, #cfe6f2 50%, #8fa0ac 72%, #41464f 100%);
+  clip-path: polygon(50% 0, 88% 12%, 100% 78%, 50% 100%, 0 78%, 12% 12%);
 }
-@keyframes killSwordDrop {
-  0% { opacity: 0; transform: translateY(-60px) scaleY(.9); }
-  14% { opacity: 1; transform: translateY(0) scaleY(1); }
-  82% { opacity: 1; transform: translateY(0) scale(1); }
-  100% { opacity: 0; transform: translateY(0) scale(.9); }
+.kill-breach .kb-guard {
+  position: absolute; left: -8%; top: 64%; width: 116%; height: 13%;
+  background: linear-gradient(90deg, #b8912f, #ffe98a 30%, #d8b347 60%, #7a5c12);
+  clip-path: polygon(0 20%, 50% 0, 100% 20%, 92% 80%, 50% 100%, 8% 80%);
+  border-radius: 3px;
 }
-@keyframes killSwordImpact {
-  0%, 12% { opacity: 0; transform: scale(.2); }
+.kill-breach .kb-hilt {
+  position: absolute; left: 38%; top: 76%; width: 24%; height: 24%;
+  background: repeating-linear-gradient(0deg, #6b3f1d 0 3px, #a56a32 3px 6px);
+  border-radius: 2px 2px 4px 4px;
+}
+.kill-breach .kb-hilt::after {
+  content: ''; position: absolute; left: -20%; bottom: -6%; width: 140%; height: 14%;
+  border-radius: 50%; background: linear-gradient(90deg,#b8912f,#ffe98a,#7a5c12);
+}
+.kill-breach .kb-impact {
+  position: absolute; left: calc(var(--piece-size,48px) * -0.75); top: calc(var(--piece-size,48px) * -0.12);
+  width: calc(var(--piece-size,48px) * 1.5); height: calc(var(--piece-size,48px) * 0.5);
+  border-radius: 50%; opacity: 0;
+  background: radial-gradient(ellipse, rgba(255,240,200,.9) 0%, rgba(255,120,60,.6) 40%, transparent 72%);
+  animation: kbImpact 2.6s ease-out forwards;
+}
+.kill-breach .kb-debris {
+  position: absolute; left: calc(var(--piece-size,48px) * -0.4); top: calc(var(--piece-size,48px) * -0.4);
+  width: calc(var(--piece-size,48px) * 0.8); height: calc(var(--piece-size,48px) * 0.8);
+  border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #fff 0%, #ffd6a0 34%, rgba(255,120,60,.35) 64%, transparent 76%);
+  animation: kbDebris 2.4s ease-out forwards;
+}
+@keyframes kbSwordDrop {
+  0% { opacity: 0; transform: translateY(-30%) rotate(-6deg) scale(1.05); }
+  16% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+  80% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(4%) scale(.96); }
+}
+@keyframes kbImpact {
+  0%,14% { opacity: 0; transform: scale(.2); }
   20% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1.4); }
+  46% { opacity: .7; transform: scale(1.35); }
+  100% { opacity: 0; transform: scale(1.6); }
 }
-/* 抹杀：棋子化作金色粒子向上飘走 */
+@keyframes kbDebris {
+  0%,14% { opacity: 0; transform: scale(.3); }
+  21% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.5) translateY(10px); }
+}
+
+/* —— 抹杀：棋子化作金色粒子被风吹散，斜飞向天空，带流动摆动 —— */
 .kill-erase i {
-  width: 6px; height: 6px;
-  background: radial-gradient(circle, #fff6c8, #ffcf3d 55%, #c8890a);
-  box-shadow: 0 0 7px #ffd24a;
-  animation-name: killParticleDrift;
+  position: absolute; left: 0; top: 0;
+  width: var(--esz, 6px); height: var(--esz, 6px); border-radius: 50%;
+  background: radial-gradient(circle, #fffdf0 0%, #ffe07a 40%, #ffb520 72%, rgba(200,130,10,.2) 100%);
+  box-shadow: 0 0 8px #ffd24a, 0 0 14px rgba(255,180,40,.6);
+  opacity: 0;
+  animation: killMoteDrift 3s cubic-bezier(.3,.1,.4,1) forwards;
+  animation-delay: var(--kd, 0ms);
 }
-.kill-erase::before {
-  content: ''; position: absolute; left: -20px; top: -26px; width: 40px; height: 52px;
-  background: linear-gradient(135deg, #fff2b0, #e0a41c);
-  clip-path: polygon(50% 0, 92% 24%, 78% 100%, 22% 100%, 8% 24%);
-  animation: killBodyVanish .6s ease-out forwards; filter: drop-shadow(0 0 10px #ffcc33);
+.kill-erase .ke-soul {
+  position: absolute; left: calc(var(--piece-size,48px) * -0.34); top: calc(var(--piece-size,48px) * -0.34);
+  width: calc(var(--piece-size,48px) * 0.68); height: calc(var(--piece-size,48px) * 0.68);
+  border-radius: 50%; background: radial-gradient(circle, #fff8d0 0%, rgba(255,205,70,.6) 40%, transparent 72%);
+  animation: keSoulLift .8s ease-out forwards;
 }
-@keyframes killParticleDrift {
-  0% { opacity: 0; transform: translate(0, 0) scale(.5); }
+@keyframes killMoteDrift {
+  0% { opacity: 0; transform: translate(var(--ex,0), var(--ey,0)) scale(.4); }
   12% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--kx, 0), calc(var(--ky, 0) - 80px)) scale(.15); }
+  40% { transform: translate(calc(var(--ex,0) + var(--wind,60px) * .35 - var(--sway,14px)), calc(var(--ey,0) - var(--rise,100px) * .32)) scale(1.1); }
+  62% { transform: translate(calc(var(--ex,0) + var(--wind,60px) * .62 + var(--sway,14px)), calc(var(--ey,0) - var(--rise,100px) * .62)) scale(1); }
+  100% { opacity: 0; transform: translate(calc(var(--ex,0) + var(--wind,60px)), calc(var(--ey,0) - var(--rise,100px))) scale(.2); }
 }
-@keyframes killBodyVanish { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.3) translateY(-24px); } }
+@keyframes keSoulLift { 0% { opacity: 0; transform: scale(.4); } 26% { opacity: 1; transform: scale(1.15); } 100% { opacity: 0; transform: scale(.6) translate(20px,-30px); } }
 /* 杀戮之影击杀：大量爆血粒子 */
 .kill-bloodexp::before {
   content: ''; position: absolute; left: -12px; top: -12px; width: 24px; height: 24px; border-radius: 50%;
@@ -5232,7 +5346,241 @@ div[id^="trap-"] {
   .chara-spin-orb::after { display: none; }
   .chara-crescent-qi, .chara-dash-flash, .chara-spin-linear,
   .chara-spin-orb, .chara-random-slash.redblack { animation-duration: .3s; }
-  /* v33.34 击杀皮肤降级：缩短演出，粒子数靠 CSS 隐藏减少节点开销 */
-  .kill-shatter i:nth-child(n+9), .kill-erase i:nth-child(n+9) { display: none; }
+  /* v33.55 击杀皮肤降级：缩短演出、减少粒子数（保留约一半仍有散落/流动观感） */
+  .kill-shatter i:nth-child(n+18), .kill-erase i:nth-child(n+16) { display: none; }
+  .kill-shatter i, .kill-erase i { animation-duration: 1.15s !important; }
+  .kill-breach .kb-sword { animation-duration: .7s !important; }
+  .kill-breach .kb-impact, .kill-breach .kb-debris { animation-duration: 1.2s !important; }
   .kill-skin-fx { animation-duration: .9s !important; }
 }
+
+/* ============ v33.49 GOS会长香蕉猫 特效 ============ */
+.bc-domain-ring {
+  position: absolute; pointer-events: none; z-index: 43; border-radius: 50%;
+  border: 3px solid rgba(150,200,255,.85);
+  background: radial-gradient(circle, rgba(90,130,255,.22) 0%, rgba(160,120,255,.12) 55%, transparent 72%);
+  box-shadow: 0 0 24px rgba(120,170,255,.7), inset 0 0 30px rgba(150,120,255,.4);
+  animation: bcDomainPulse .9s ease-out forwards;
+}
+.bc-domain-ring.fading { animation: bcDomainFade .5s ease-out forwards; }
+@keyframes bcDomainPulse {
+  0% { opacity: 0; transform: scale(.3) rotate(0deg); }
+  30% { opacity: 1; transform: scale(1.05) rotate(45deg); }
+  70% { opacity: .9; transform: scale(1) rotate(90deg); }
+  100% { opacity: .55; transform: scale(.96) rotate(120deg); }
+}
+@keyframes bcDomainFade {
+  0% { opacity: .55; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+.bc-star-burst {
+  position: absolute; pointer-events: none; z-index: 46; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #cfe6ff 18%, #7fa8ff 42%, rgba(120,90,255,0) 72%);
+  box-shadow: 0 0 30px #9fc0ff, 0 0 60px rgba(150,120,255,.8);
+  animation: bcBurst .72s ease-out forwards;
+}
+@keyframes bcBurst {
+  0% { opacity: 0; transform: scale(.1); }
+  20% { opacity: 1; transform: scale(1.4); }
+  100% { opacity: 0; transform: scale(2); }
+}
+.bc-star-spark {
+  position: absolute; pointer-events: none; z-index: 46; border-radius: 50%;
+  background: #eaf3ff; box-shadow: 0 0 8px #9fc0ff;
+  animation: bcSpark .52s ease-out forwards;
+}
+@keyframes bcSpark {
+  0% { opacity: 1; transform: translate(0,0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--bc-dx), var(--bc-dy)) scale(.2); }
+}
+.bc-thrust-flash {
+  position: absolute; pointer-events: none; z-index: 45;
+  background: linear-gradient(135deg, transparent 0%, #fff 45%, #9fd4ff 55%, transparent 100%);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  box-shadow: 0 0 12px #bfe0ff;
+  animation: bcThrustFlash .3s ease-out forwards;
+}
+@keyframes bcThrustFlash {
+  0% { opacity: 0; transform: scale(.4) rotate(0deg); }
+  40% { opacity: 1; transform: scale(1.3) rotate(90deg); }
+  100% { opacity: 0; transform: scale(.6) rotate(180deg); }
+}
+.bc-blink-ghost {
+  position: absolute; pointer-events: none; z-index: 44; border-radius: 50%;
+  background: radial-gradient(circle, rgba(180,210,255,.85), rgba(120,100,255,.25) 60%, transparent 72%);
+  animation: bcBlinkGhost .46s ease-out forwards;
+}
+@keyframes bcBlinkGhost {
+  0% { opacity: .9; transform: scale(.6); }
+  100% { opacity: 0; transform: scale(1.6) translateY(-18px); }
+}
+.bc-moon-sigil {
+  position: absolute; pointer-events: none; z-index: 44; border-radius: 50%;
+  border: 2px dashed rgba(200,220,255,.8);
+  background: radial-gradient(circle, rgba(160,190,255,.25), transparent 68%);
+  animation: bcMoonSigil .9s linear forwards;
+}
+@keyframes bcMoonSigil {
+  0% { opacity: 0; transform: scale(.4) rotate(0deg); }
+  25% { opacity: 1; transform: scale(1.1) rotate(90deg); }
+  100% { opacity: .5; transform: scale(1.2) rotate(360deg); }
+}
+.bc-meteor {
+  position: absolute; pointer-events: none; z-index: 47; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff 0%, #ffd27f 25%, #ff8a3d 55%, rgba(200,60,20,0) 78%);
+  box-shadow: 0 0 20px #ff9a4a, 0 0 44px rgba(255,120,40,.8);
+  animation: bcMeteorFall .52s cubic-bezier(.5,0,.9,.4) forwards;
+}
+@keyframes bcMeteorFall {
+  0% { opacity: 0; transform: translateY(-40px) scale(.5); }
+  18% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 1; transform: translateY(200px) scale(1.25); }
+}
+.bc-meteor-impact {
+  position: absolute; pointer-events: none; z-index: 46; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #ffcf7a 22%, rgba(255,120,40,.6) 48%, transparent 70%);
+  animation: bcMeteorImpact .46s ease-out forwards;
+}
+@keyframes bcMeteorImpact {
+  0% { opacity: 0; transform: scale(.2); }
+  30% { opacity: 1; transform: scale(1.3); }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+/* 低配降级 */
+.low-fx .bc-domain-ring, .low-fx .bc-moon-sigil,
+.low-fx .bc-star-spark, .low-fx .bc-blink-ghost { display: none; }
+
+/* v33.49 午夜斩击：蓝紫月光斩击变体（比 Chara 红黑更冷冽精致） */
+.chara-random-slash.midnight.redblack {
+  clip-path: polygon(0 42%, 90% 0, 100% 50%, 90% 100%, 0 58%);
+  animation: bcMidnightSlash .42s ease-out forwards;
+}
+@keyframes bcMidnightSlash {
+  0%   { opacity: 0; background: linear-gradient(90deg, transparent 0 6%, #cfe0ff 6% 94%, transparent 94%); transform: rotate(var(--cqa,0deg)) scaleX(0); }
+  14%  { opacity: .8; transform: rotate(var(--cqa,0deg)) scaleX(.25) scaleY(.4); }
+  38%  { opacity: 1; background: linear-gradient(90deg, transparent 0 3%, #eaf3ff 3% 96%, transparent 96%); transform: rotate(var(--cqa,0deg)) scaleX(1) scaleY(1.2); filter: drop-shadow(0 0 7px rgba(150,190,255,.95)); }
+  62%  { opacity: 1; background: linear-gradient(90deg, transparent 0 2%, #6a7fd8 2% 98%, transparent 98%); transform: rotate(var(--cqa,0deg)) scaleX(1) scaleY(1.35); filter: none; }
+  84%  { opacity: 1; background: linear-gradient(90deg, transparent 0 3%, #cfe0ff 3% 96%, transparent 96%); transform: rotate(var(--cqa,0deg)) scaleX(1) scaleY(1.05); filter: drop-shadow(0 0 5px rgba(160,200,255,.9)); }
+  100% { opacity: 0; transform: rotate(var(--cqa,0deg)) scaleX(1) scaleY(.25); background: linear-gradient(90deg, transparent 0 6%, #a9c4ff 6% 94%, transparent 94%); }
+}
+
+/* ============ v33.54 河豚乔 / 芥末 特效 ============ */
+/* 巨大化：贴图放大 + 冰蓝光晕（不影响棋子定位，仅作用于 body） */
+.puffer-giant-form .piece-body {
+  transform: scale(1.22);
+  filter: drop-shadow(0 0 7px rgba(100,200,255,.95)) drop-shadow(0 0 14px rgba(60,140,255,.6));
+}
+.puffer-giant-form .piece-nickname { color: #bfe6ff; font-weight: 700; text-shadow: 0 0 6px #4aa8ff; }
+.pm-splash {
+  position: absolute; pointer-events: none; z-index: 44; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #9fe6ff 35%, rgba(60,150,255,0) 72%);
+  animation: pmSplash .38s ease-out forwards;
+}
+@keyframes pmSplash {
+  0% { opacity: 0; transform: scale(.2); }
+  35% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 0; transform: scale(1.7) translateY(-10px); }
+}
+.pm-water-ring, .pm-giant-ring, .pm-puppet-ring, .pm-heart-ring, .pm-reflect-ring {
+  position: absolute; pointer-events: none; z-index: 43; border-radius: 50%;
+  animation: pmRing .58s ease-out forwards;
+}
+.pm-water-ring {
+  border: 2px solid rgba(150,225,255,.9);
+  background: radial-gradient(circle, rgba(90,190,255,.28), transparent 68%);
+  box-shadow: 0 0 14px rgba(90,190,255,.75);
+}
+.pm-giant-ring {
+  border: 3px solid rgba(130,220,255,.9);
+  background: radial-gradient(circle, rgba(80,170,255,.3), transparent 66%);
+  box-shadow: 0 0 26px rgba(90,190,255,.85), inset 0 0 22px rgba(120,220,255,.5);
+  animation-duration: 1s;
+}
+.pm-reflect-ring { border: 2px dashed #bdf0ff; box-shadow: 0 0 16px #7ad6ff; animation-duration: .48s; }
+.pm-puppet-ring {
+  border: 2px solid rgba(255,215,140,.9);
+  background: radial-gradient(circle, rgba(255,190,90,.24), transparent 68%);
+  box-shadow: 0 0 18px rgba(255,190,90,.75);
+}
+.pm-heart-ring { border: 2px solid rgba(255,120,150,.9); box-shadow: 0 0 16px rgba(255,110,150,.8); animation-duration: .72s; }
+@keyframes pmRing {
+  0% { opacity: 0; transform: scale(.35) rotate(0deg); }
+  35% { opacity: 1; transform: scale(1.05) rotate(45deg); }
+  100% { opacity: 0; transform: scale(1.45) rotate(90deg); }
+}
+.pm-spike-aura {
+  position: absolute; pointer-events: none; z-index: 44; border-radius: 50%;
+  border: 2px dashed rgba(160,255,160,.9);
+  background: radial-gradient(circle, rgba(80,220,100,.24), transparent 68%);
+  animation: pmSpikeAura .62s ease-out forwards;
+}
+@keyframes pmSpikeAura {
+  0% { opacity: 0; transform: scale(.4) rotate(0deg); }
+  30% { opacity: 1; transform: scale(1.1) rotate(60deg); }
+  100% { opacity: 0; transform: scale(1.3) rotate(120deg); }
+}
+.pm-spike-needle, .pm-puppet-spark {
+  position: absolute; pointer-events: none; z-index: 45; border-radius: 50%;
+  animation: pmSpark .46s ease-out forwards;
+}
+.pm-spike-needle { background: #a8ffab; box-shadow: 0 0 8px #6dff7d; }
+.pm-puppet-spark { background: #ffe6a8; box-shadow: 0 0 9px #ffc869; }
+@keyframes pmSpark {
+  0% { opacity: 1; transform: translate(0,0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--pm-dx), var(--pm-dy)) scale(.2); }
+}
+.pm-arm-beam {
+  position: absolute; pointer-events: none; z-index: 45; transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgba(255,225,160,0), #ffd98a 35%, #fff3c4 70%, rgba(255,225,160,0));
+  box-shadow: 0 0 12px #ffc978;
+  animation: pmArm .42s ease-out forwards;
+}
+@keyframes pmArm {
+  0% { opacity: 0; transform: rotate(var(--pm-ang,0rad)) scaleX(.1); }
+  40% { opacity: 1; transform: rotate(var(--pm-ang,0rad)) scaleX(1); }
+  100% { opacity: 0; transform: rotate(var(--pm-ang,0rad)) scaleX(1); }
+}
+.pm-impact {
+  position: absolute; pointer-events: none; z-index: 46; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #ffd08a 35%, rgba(255,150,60,0) 72%);
+  animation: pmImpact .38s ease-out forwards;
+}
+@keyframes pmImpact {
+  0% { opacity: 0; transform: scale(.25); }
+  40% { opacity: 1; transform: scale(1.25); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+.pm-ruby-slash {
+  position: absolute; pointer-events: none; z-index: 46;
+  background: linear-gradient(135deg, transparent 0%, #ff9bb4 40%, #fff 50%, #ff4f78 62%, transparent 100%);
+  clip-path: polygon(0 40%, 100% 0, 100% 60%, 0 100%);
+  box-shadow: 0 0 12px #ff5c86;
+  animation: pmRuby .42s ease-out forwards;
+}
+@keyframes pmRuby {
+  0% { opacity: 0; transform: scale(.4) rotate(-25deg); }
+  45% { opacity: 1; transform: scale(1.25) rotate(15deg); }
+  100% { opacity: 0; transform: scale(1.5) rotate(35deg); }
+}
+.pm-fire-step {
+  position: absolute; pointer-events: none; z-index: 44; border-radius: 50%;
+  background: radial-gradient(circle, #fff5c0 0%, #ffb43d 32%, rgba(255,80,20,0) 72%);
+  box-shadow: 0 0 16px rgba(255,140,40,.9);
+  animation: pmFireStep .52s ease-out forwards;
+}
+@keyframes pmFireStep {
+  0% { opacity: 0; transform: scale(.3) rotate(0deg); }
+  35% { opacity: 1; transform: scale(1.15) rotate(45deg); }
+  100% { opacity: 0; transform: scale(1.5) rotate(90deg); }
+}
+.pm-blink-ghost {
+  position: absolute; pointer-events: none; z-index: 43; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,220,150,.8), rgba(255,110,40,.25) 60%, transparent 72%);
+  animation: pmBlinkGhost .42s ease-out forwards;
+}
+@keyframes pmBlinkGhost {
+  0% { opacity: .9; transform: scale(.6); }
+  100% { opacity: 0; transform: scale(1.5) translateY(-12px); }
+}
+.low-fx .pm-splash, .low-fx .pm-spike-needle, .low-fx .pm-puppet-spark,
+.low-fx .pm-giant-ring, .low-fx .pm-heart-ring { display: none; }

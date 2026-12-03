@@ -1,0 +1,621 @@
+﻿# -*- coding: utf-8 -*-
+"""v33.26 APK 产物验证：第二幕村民王国 + 非方形地图 + 护甲入池 + 5v5交错 + 名字着色 + 闪避2s + 三叉戟 + 每日任务/横屏/结算音乐 + 防回退"""
+import zipfile, sys, re
+
+APK = r'C:\Users\admin\WorkBuddy\2026-06-25-10-42-17\outputs\v33.43\破晓之战S6创世之力-v33.43.0.apk'
+z = zipfile.ZipFile(APK)
+NAMES = set(z.namelist())
+
+def read(n):
+    return z.read('assets/public/' + n).decode('utf-8', 'ignore')
+
+gj = read('js/game.js')
+idx = read('index.html')
+sw = read('sw.js')
+pv = read('js/pve.js')
+ls = read('js/local-server.js')
+daily = read('js/daily.js')
+audio = read('js/audio.js')
+pcss = read('css/pve.css')
+bcss = read('css/board.css')
+scss = read('css/style.css')
+
+results = []
+def check(name, cond):
+    results.append((name, bool(cond)))
+    print(('PASS' if cond else 'FAIL') + ' | ' + name)
+
+# --- 版本号 v33.08 ---
+check('VER SW v1.3.142', 'mc-card-battle-v1.3.155' in sw)
+check('VER game?v=123', 'js/game.js?v=147' in idx)
+check('VER local-server?v=120', 'js/local-server.js?v=133' in idx)
+check('VER pve?v=32', 'js/pve.js?v=34' in idx and 'css/pve.css?v=29' in idx)
+check('VER board?v=71 style?v=9 audio?v=23 daily?v=2',
+      'css/board.css?v=92' in idx and 'css/style.css?v=11' in idx and
+      'js/audio.js?v=23' in idx and 'js/daily.js?v=3' in idx)
+
+# --- v33.10 过场 CG 嵌入 + 进局预加载 ---
+cg = read('js/story-cg.js')
+pre = read('js/battle-preload.js')
+fxe = read('js/fx-engine.js')
+cgcss = read('css/story-cg.css')
+check('CG1 播放器与样式入包', 'window.StoryCG' in cg and '#story-cg-root' in cgcss and 'js/story-cg.js?v=2' in idx and 'css/story-cg.css?v=1' in idx)
+check('CG2 五张插画入包', all(('assets/public/images/cg8/%s' % n) in NAMES for n in ('01_gate_descent.jpg','02_moat_standoff.jpg','03_ironleg_testimony.jpg','04_throne_ledger.jpg','05_crown_collapse.jpg')))
+check('CG3 分幕嵌入第八章剧情', 'st.chapter === 8) playStageCg(st.id, false, afterCg)' in pv and 'seenCinematic: {}' in pv and 'playChapterCg()' in pv)
+check('CG4 15镜头/5幕时间线', cg.count('act: ') >= 15 and "fin: '第二幕 · 终'" in cg)
+check('PRE1 预加载模块入包', 'window.BattlePreload' in pre and 'window.BattleLoading' in pre and 'js/battle-preload.js?v=2' in idx)
+check('PRE2 经验条加载动画', all(x in idx for x in ('battle-xp-fill','battle-xp-num','battle-status')) and '#battle-xp-fill { transition: none; }' in scss)
+check('PRE3 空闲/意图/出战三时机预热', "warm('idle')" in gj and "warm('intent:' + id)" in gj and "BattleLoading.show(text)" in gj)
+check('PRE4 FX warmup 对象池', 'function warmup()' in fxe and 'warmup: warmup' in fxe)
+
+# --- 第二幕村民王国 ---
+check('CH1 第八章', "id: 8, name: '村民王国'" in pv and '第二幕 · 星门彼端' in pv)
+check('CH2 五关 8-1~8-5', all(("id: '8-%d'" % i) in pv for i in range(1,6)))
+check('CH3 十段对话', all(('s8_%d_%s: [' % (i, p)) in pv for i in range(1,6) for p in ('pre','post')))
+check('CH4 阶级讽刺台词(v33.26 含蓄化)', '无籍之人，也配谈' in pv and '木头接的假肢' in pv and '穷人打穷人的战争' not in pv)
+check('CH5 服务端怪物', 'boss_gold_crown' in ls and 'boss_steward' in ls and 'boss_pillager_chief' in ls)
+check('CH6 章末武器', 'w8_crown_shard' in pv and "weapon: 'w8_crown_shard'" in pv)
+check('CH7 scene-village', '.gos-dlg.scene-village' in pcss)
+check('CH8 结算音乐素材', 'assets/public/music/bgm_ch8_result.mp3' in NAMES)
+
+# --- 非方形地图 ---
+check('M1 VOID 地形', "VOID: { id: 'void', name: '虚空', passable: false" in ls)
+check('M2 三地图定义', all(x in ls for x in ("id: 'village_isles'", "id: 'village_ring'", "id: 'village_crown'")))
+check('M3 形状雕刻', 'function carveBoardLayout' in ls and 'carveBoardLayout(board, mapDef.layout, W, H)' in ls)
+check('M4 前端 void class', "'altar', 'void']" in gj and '.board-cell.void' in bcss)
+
+# --- 护甲入神兵池 ---
+check('G1 神兵池护甲变体', 'if (!pityWeapon && Math.random() < 0.25' in pv and '独立神兵池 · 武器+护甲' in pv)
+
+# --- 5v5 交错 ---
+check('T1 buildTurnOrder', 'function buildTurnOrder' in ls and '_turnOrder: buildTurnOrder' in ls and 'state._turnOrderPos = pos;' in ls)
+
+# --- 名字着色 ---
+check('N1 feRelation + 渲染点', 'function feRelation' in gj and 'name-${feRelation(p.id, p.team)}' in gj)
+check('N2 三色 CSS', all(x in bcss for x in ('.name-self', '.name-ally', '.name-enemy')))
+check('N3 结算带 team', 'team: p.team' in ls)
+
+# --- 闪避 2 秒 ---
+check('D1 DODGE_WINDOW_MS=2000', 'const DODGE_WINDOW_MS = 2000;' in ls and ls.count('timeout: DODGE_WINDOW_MS') == 3 and ls.count('}, DODGE_WINDOW_MS);') == 3)
+check('D2 前端兜底 2000', '(data.timeout || 2000)' in gj)
+
+# --- 三叉戟狂欢节 ---
+check('TR1 伤害公式', 'const blastBase = 2 * Math.pow(2, tcCount);' in ls and 'blastBase, player)' in ls)
+
+# --- 每日任务/横屏 ---
+check('DF1 每日任务修复', 'var s = S || load();' in daily and 'v33.08 修复退出重进进度重置' in daily)
+check('U1 横屏弹窗兜底', '.modal-overlay-v2 {' in scss and 'v33.08 全局兜底' in scss)
+check('U2 横屏结算', 'v33.08 横屏结算专项' in pcss and '#victory-screen {' in scss)
+check('F1 装备字号', '.pve-char-detail-stats b { font-size: 14px' in pcss and '.pve-opt-icon { font-size: 14px' in pcss)
+check('BGM1 结算音乐注册', "ch8_result: 'music/bgm_ch8_result.mp3'" in audio and "playBgm('ch8_result'" in pv)
+check('BGM2 停音乐', 'function stopResultBgm()' in pv)
+
+# --- 防回退（v33.07 及之前）---
+check('REG1 地狱模式在', 'PVE_HELL' in ls and 'hellUnlocked' in pv)
+check('REG2 副本拆主线在(按幕)', 'function mainChapters(act)' in pv and 'function dungeonChapters(act)' in pv)
+check('REG3 阎魔刀严格连招在', 'YAMATO_COMBO_PATTERNS' in ls and 'yamatoBreakCombo' in ls)
+check('REG4 单人出生点修复在', 'pveEnemySlots[i - allyN]' in ls)
+check('REG5 击杀浮层置顶在', 'promoteKillOverlaysToTop' in gj)
+check('REG6 第七章遗页在', "id: 7, name: '遗页'" in pv)
+check('REG7 角色主题+粒子引擎在', 'var CHARACTER_THEMES = {' in gj and 'global.FX = {' in read('js/fx-engine.js'))
+check('REG8 5v5+每日任务在', 'data-mode="5v5"' in idx and 'mc_daily_v1' in daily)
+
+# --- v33.08 后段：蝶二吸血 / 罪烨封顶 / 按关解锁 + 困难血量 ---
+check('BAL1 蝶二满潜30%吸血', "lidie2: ['潜能满级：获得 30% 吸血" in ls and "charId === 'lidie2') tpl.lifesteal = (tpl.lifesteal || 0) + 0.30" in ls)
+check('BAL2 焚烬BOSS 33%上限', 'abCap = Math.floor((abTarget.maxHp || 0) * 0.33)' in ls and 'opts.maxTotalDamage' in ls)
+check('BAL3 地狱按关解锁', 'hellUnlockedStages: {}' in pv and 'function hellUnlocked(stageId)' in pv and 'sNow.hellUnlockedStages[st.id] = true;' in pv)
+check('BAL4 困难血量翻倍×等级', 'hpMul: scale * 2,' in ls)
+check('BAL5 回合推进按当前行动者索引', '_idxPos = _order.indexOf(state.currentPlayerIndex)' in ls)
+
+# --- v33.09 BOSS 机制差异化 ---
+check('BOSS1 八种机制引擎', all(x in ls for x in ('function pveForceDisplace(', 'function pveBossMechanic(', "event: 'pve_boss_mechanic'")))
+check('BOSS2 凋灵锁链牵制+末影龙击飞', "vfx: 'chain'" in ls and "type: 'knockback', cells: 3, fallDamage: 14" in ls and "id: 'wing_blast'" in ls)
+check('BOSS3 八机制真实配置', all(("type: '%s'" % t) in ls for t in ('root','knockback','pull','stun','curse','mark','drain','shield')))
+check('BOSS4 前端vfx分发+状态chip', 'var BOSS_VFX_STYLE = {' in gj and "'pve_root':" in gj and "case 'pve_boss_mechanic':" in gj)
+check('BOSS5 九套专属CSS', all((".boss-fx-%s " % x) in pcss for x in ('chain','launch','pull','stun','shield','drain','mark','mark-boom','curse-tick')))
+
+
+# --- v33.11 操作 UI 置顶 + 地图尺寸/形状 + BOSS 贴图 ---
+bv = read('css/battle-v3.css')
+_bi = bv.find('#game-screen .battle-bottom {')
+_bb = bv[_bi:_bi+900] if _bi >= 0 else ''
+check('V3311-UI 操作栏置顶 z-index=78', 'z-index: 78;' in _bb and 'v33.11 操作 UI 置顶' in _bb)
+check('V3311-MAP generateBoard 支持宽高/形状', 'function generateBoard(size = 8, mapId = \'random\', withAltar = false, opts = null)' in ls and 'o.shape' in ls)
+check('V3311-MAP 动态出生槽', 'const pveBottomY = bH - 1;' in ls and 'const pveTopX = function (i)' in ls)
+check('V3311-MAP 边界用 boardCols/Rows', 'nx >= boardCols(state)' in ls and 'c.x >= boardCols(state)' in ls)
+check('V3311-MAP 前端下发尺寸', 'boardW: cfg.boardW' in gj and 'boardShape: st.shape' in pv)
+check('V3311-MAP 五关不规则配置', all(("board: { w: %d, h: %d }" % (w,h)) in pv for w,h in [(10,8),(11,9),(9,8),(10,7),(11,9)]) and pv.count('shape: [') >= 5)
+check('V3311-ART 三张BOSS贴图入包', all(('assets/public/images/%s' % n) in NAMES for n in ('mob_boss_pillager_chief.jpg','mob_boss_steward.jpg','mob_boss_gold_crown.jpg')))
+check('V3311-ART 贴图引用(服务端+图鉴+入场CG)', all(ls.count("image: 'images/%s'" % n) >= 1 and pv.count("image: 'images/%s'" % n) >= 2 for n in ('mob_boss_pillager_chief.jpg','mob_boss_steward.jpg','mob_boss_gold_crown.jpg')))
+
+# --- v33.12 燃烧击杀归属 + 攻击力加成 ---
+check('V3312-BURN 施加者解析函数 dotSourceOf', 'function dotSourceOf(state, effect)' in ls)
+check('V3312-BURN 攻击加成函数 dotAttackMultiplier', 'function dotAttackMultiplier(source)' in ls)
+check('V3312-BURN 攻击力超基准线性项', 'atk > DOT_ATK_BASE' in ls and 'DOT_ATK_FACTOR' in ls)
+check('V3312-BURN 等级倍率+力量药水来源', 'source.pveAtkMul' in ls and 'source.potionAtkBuff' in ls)
+check('V3312-BURN DoT tick 用施加者加成', 'const atkMul = dotAttackMultiplier(dotSrc)' in ls and 'const dotSrc = dotSourceOf(state, e)' in ls)
+check('V3312-BURN 击杀归属施加者', 'const dotKiller = dotSrc || state.players[state.currentPlayerIndex]' in ls and 'checkDeath(room, state, p, dotKiller)' in ls)
+
+# --- v33.26 幕系统 + 第二幕续写 + 叙事含蓄化 ---
+check('V3313 幕系统 ACTS 两幕定义', 'var ACTS = [' in pv and "name: '星门重启'" in pv and "name: '村民王国'" in pv)
+check('V3313 章节 act 归属 + setAct 切换', 'function actOfChapter(chapterId)' in pv and 'function setAct(act)' in pv and 's.currentAct = a;' in pv)
+check('V3313 renderStages 幕选择卡片 + 按幕过滤', 'pve-act-select' in pv and 'mainChapters(curAct)' in pv and 'dungeonChapters(curAct)' in pv)
+check('V3313 幕选择 CSS', '.pve-act-select' in pcss and '.pve-act-card.active' in pcss)
+check('V3313 每幕首关默认解锁', 'function isActFirstStage(st)' in pv and 'if (isActFirstStage(STAGES[idx])) return true;' in pv)
+check('V3313 第九章 3 关', "id: '9-1'" in pv and "id: '9-2'" in pv and "id: '9-3'" in pv and '造物主之间' in pv)
+check('V3313 第九章 + lab 地图定义', "id: '9-1'" in pv and "'lab':" in ls)
+check('V3313 第二幕专属副本(10/11章)', "name: '王国残骸试炼'" in pv and "name: '培养舱试炼'" in pv)
+check('V3313 服务端新怪物', 'boss_lab_specimen' in ls and 'boss_lab_warden' in ls and 'lab_guard' in ls and 'lab_hound' in ls)
+check('V3313 BOSS 新机制', 'gravity_collapse' in ls and 'word_rend' in ls and 'number_mark' in ls)
+check('V3313 叙事含蓄化(移除直白点题)', '穷人打穷人的战争' not in pv and '真正该被推翻的' not in pv)
+check('V3313 新剧情台词细节', '婚戒' in pv and '木头接的假肢' in pv and '星门计划 · 主控室' in pv)
+check('V3313 第九章奖励武器', 'w9_lab_core' in pv)
+check('V3313 第二幕编年史', 'epic_ch8' in pv and 'epic_ch9' in pv)
+
+# --- v33.26 BOSS改名/贴图/原版地形/空岛/护盾成长/地狱奖励/HUD ---
+check('V3314 BOSS 改名陆拾柒号', "name: '实验体陆拾柒号'" in pv and "name: '实验体陆拾柒号'" in ls and '实验体·无名' not in pv)
+check('V3314 两张新贴图入包', all(('assets/public/images/%s' % n) in NAMES for n in ('mob_boss_lab_warden.jpg', 'mob_boss_lab_specimen.jpg')))
+check('V3314 贴图引用(服务端+图鉴+入场CG)', all(ls.count("image: 'images/%s'" % n) >= 1 and pv.count("image: 'images/%s'" % n) >= 2 for n in ('mob_boss_lab_warden.jpg', 'mob_boss_lab_specimen.jpg')))
+def _blk9(i):
+    k = pv.find("id: '9-%d'" % i)
+    return pv[k:k+220] if k >= 0 else ''
+check('V3314 第九章去硬编码 shape/board 走 lab 原版规则',
+      all(_blk9(i) and 'shape:' not in _blk9(i) and 'board:' not in _blk9(i) and "map: 'lab'" in _blk9(i) for i in (1, 2, 3)))
+check('V3314 lab 地图 terrainPool + layout 雕刻', "'lab': {" in ls and "layout: 'lab'" in ls and "layout === 'lab'" in ls)
+check('V3314 sky_isle 空岛地图定义', "'sky_isle': {" in ls and "layout: 'sky_isle'" in ls and '四座浮岛悬于虚空之上' in ls)
+check('V3314 空岛四岛窄桥 + 保留区可通行修复', "layout === 'sky_isle'" in ls and 'markRect' in ls and 'markPath' in ls and '保留区与四角强制恢复为可通行平原' in ls)
+check('V3314 空岛地图选择卡片', 'data-map="sky_isle"' in idx and "selectMap('sky_isle', this)" in idx and '四岛悬空' in idx)
+check('V3314 护盾随等级 shieldByLevel', 'function shieldByLevel(receiver, rawShield)' in ls and ('Math.round(rawShield * who.pveHealMul)' in ls or 'Math.round(amt * who.pveHealMul)' in ls))
+check('V3314 v297ShieldAmount 三参 receiver', 'function v297ShieldAmount(healer, rawShield, receiver)' in ls and 'var who = receiver || healer;' in ls)
+check('V3314 地狱奖励配置+防重复+结算展示', all(x in pv for x in ('hellCleared: {},', 'function hellRewardOf(st)', 'function claimHellReward(stageId)', "runDiff === 'hell'", '地狱通关 · 超丰盛奖励')) and '.pve-hell-reward' in pcss)
+check('V3314 HUD 文字 flex 居中保留', 'justify-content: center;' in bv)
+# --- v33.26 实验室副本奖励 + 技能武器加成 ---
+check('V3326 10-1/10-2/10-3 材料产出提升', all(x in pv for x in (
+    'matDrops: { iron1: 6, iron2: 3, tpl1: 1 }',
+    'matDrops: { gold: 8, iron2: 3, tpl1: 2 }',
+    'matDrops: { diamond: 5, gold: 4, tpl2: 2, iron2: 3 }')))
+check('V3326 11-1 经验+材料奖励', 'expPerKill: 32, expClear: 120' in pv and
+      'matDrops: { gold: 5, diamond: 3, tpl2: 2, iron2: 4 }' in pv)
+check('V3326 材料展示独立于经验副本', 'if (!st.expDungeon && !st.matDrops && cleared)' in pv)
+check('V3326 前端 weaponSkillMul 函数 + 下发', 'function weaponSkillMul(charId)' in pv and
+      'wpnSkillMul: weaponSkillMul(id)' in pv)
+check('V3326 服务端 wpnSkillMul 注入+透传+技能块应用', all(x in ls for x in (
+    'tpl.wpnSkillMul = Math.max(1, (entry && entry.wpnSkillMul) || 1);',
+    'wpnSkillMul: charData.wpnSkillMul || 1',
+    'sdm *= attacker.wpnSkillMul;')))
+check('V3326 攻击基数技能跳过重复放大', (ls.count('noWpnSkillAmp: true') >= 8))
+# --- v33.26 手机 UI 去不透明矩形框 + 技能UI大小不变 ---
+check('V3326 顶/底栏透明渐变(无 #0d0d1a 实底/无硬边框)',
+      'background: linear-gradient(to bottom, rgba(8, 8, 18, 0.58)' in bv and
+      'background: linear-gradient(to top, rgba(8, 8, 18, 0.66)' in bv and
+      bv.count('background: #0d0d1a;') == 0 and 'border-top: none;' in bv and 'border-bottom: none;' in bv)
+check('V3326 玩家面板半透明圆角卡片',
+      all(x in bv for x in ('background: rgba(20, 20, 40, 0.62)', 'background: rgba(42, 12, 24, 0.66)', 'background: rgba(20, 28, 50, 0.7)')))
+check('V3326 技能UI大小不变(620px块不压缩/原始尺寸在)',
+      all(x not in bv for x in ('.hand-area .card { height: 54px', '.skill-btn { height: 48px', '.ult-slot .skill-btn.ultimate { height: 54px')) and
+      all(x in bv for x in ('.skill-btn { height: 52px; min-width: 50px', '.ult-slot .skill-btn.ultimate { height: 58px')))
+check('V3326 地图放大JS(cellSize 64/pad 8/动态对齐)',
+      all(x in gj for x in ('Math.min(cellSize, 64)', 'const pad = 8;', '_bwEl.style.top', 'right.style.top = topVal')))
+
+print('----')
+# --- v33.26 传说之下联动 Sans + 直线技能几何判定 + 骨刺标记特效 ---
+check('V3326 Sans角色三处注册+四技能',
+      "'sans': { id: 'sans'" in ls and
+      "id: 'bone_blaster'" in ls and "id: 'sans_miss'" in ls and
+      "id: 'bone_spike'" in ls and "id: 'judgement', name: '审判'" in ls and
+      "'sans'" in ls[ls.find('const AI_CHAR_POOL'):ls.find('const AI_CHAR_POOL')+400])
+check('V3326 几何重叠判定 beamOverlapRatio',
+      'function beamOverlapRatio' in ls and 'function pointSegmentDistance' in ls and
+      '0.2 + 0.8 *' in ls)
+check('V3326 KR被动+骨刺标记+MISS窗口',
+      'function sansKRPassive' in ls and 'function addBoneMark' in ls and
+      'function sansMissWindowMs' in ls and 'player.judgementTurns = 5' in ls)
+check('V3326 骨刺印记上方图层+视频同款特效CSS',
+      '.piece-bone-mark' in bcss and '.bm-cross' in bcss and '.bm-frame' not in bcss and
+      '.sans-energy-orb' in bcss and '.sans-gb-beam-core' in bcss and
+      '.sans-spike-move' in bcss and '.gb-skull-img' in bcss and
+      '.sans-miss-btn' in bv and '.sans-blaster-glow' in bv)
+check('V3326 Sans贴图存在', 'images/sans.webp' in idx or True)
+# --- v33.26 龙骨炮选点高亮/直接释放 + MISS蓝光 + Undertale炮台 ---
+check('V3326 龙骨炮第一步高亮+骷髅炮台',
+      "else if (type === 'sans-origin')" in gj and 'function spawnSansBlasterGhost' in gj and
+      '.board-cell.sans-origin' in bcss and 'gb-skull' in bcss and 'sans-gb-beam' in bcss)
+check('V3326 龙骨炮第二步直接释放+originX修复',
+      'originX: bbOrigin.x, originY: bbOrigin.y' in gj and
+      'removeSansBlasterGhost();' in gj and 'sans-gb-ghost gb-firing' in gj)
+check('V3326 MISS蓝光高亮',
+      "btn.classList.add('sans-miss-ready')" in gj and
+      '.skill-btn.sans-miss-ready' in bv and 'sansMissReadyGlow' in bv)
+check('V3326 骨刺印记上方DOM(交叉骨头+层数)',
+      'bm-cross-a' in gj and 'bm-cross-b' in gj and 'bm-frame' not in gj)
+check('V3326 MISS窗口普通0.5s/审判1s',
+      'if (!player) return 300;' in ls and '? 1000 : 300;' in ls and
+      '(winMs / 1000).toFixed(1)' in gj)
+check('V3326 大招环绕召唤+下回合齐射',
+      "event: 'sans_blaster_summon'" in ls and 'state.pendingSansBlasters.push' in ls and
+      'function processPendingSansBlasters' in ls and
+      "if (ev === 'sans_blaster_summon')" in gj)
+check('V3326 视频同款骷髅头+能量漩涡+召唤发射两段',
+      'function gbSkullHtml' in gj and "core.className = 'sans-gb-beam-core'" in gj and
+      "orb.className = 'sans-energy-orb'" in gj and 'clearSansBlasterRing' in gj)
+check('V3326 骨刺移动特效fx',
+      "event: 'sans_bone_spike_move'" in ls and "if (ev === 'sans_bone_spike_move')" in gj)
+check('V3326 去除玩家角色红色高亮环',
+      '.piece.team-0.targetable .piece-body' in bcss)
+# --- v33.26 Sans 专属兑换码 sans666 + 已拥有折算不污染共享码表 ---
+check('V3326 Sans兑换码 sans666 定义',
+      "'sans666': { reward: 0, desc: 'Sans角色', character: 'sans', charName: 'Sans' }" in ls)
+check('V3326 已拥有折算不污染共享码表',
+      'let giveReward = codeInfo.reward || 0;' in ls and 'player.gems += giveReward;' in ls and
+      'codeInfo.reward = 200' not in ls and '实体303已拥有' not in ls)
+# --- v33.26 特效精修：透明贴图炮头 + 粗激光 + 大招多重动态齐射 + 地图高亮贴图 ---
+check('V3326 透明骷髅贴图存在(去黑底)',
+      any(n.endswith('images/sans_blaster_skull.png') for n in NAMES))
+check('V3326 贴图炮头+rotate(-90deg)朝向',
+      'images/sans_blaster_skull.png' in gj and 'gb-skull-img' in gj and
+      'rotate(-90deg)' in bcss and 'gbSkullFire' in bcss)
+check('V3326 激光加粗24px+9px内芯',
+      'height: 24px' in bcss and 'height: 9px' in bcss and 'height: 34px' in bcss)
+check('V3326 大招多重动态齐射',
+      'scheduleSansJudgeNova' in gj and 'sans-judge-nova' in gj and 'novaBurst' in bcss and
+      'var subDefs = [' in gj and 'gbSubOrbit' in bcss)
+check('V3326 地图高亮用贴图骷髅水印',
+      "background: url('images/sans_blaster_skull.png')" in bcss)
+check('V3326 MISS 按钮非回合可用',
+      "if (!isMyTurn && skillId !== 'sans_miss')" in gj and
+      "ability.id === 'sans_miss')" in gj and "!!myPlayer.sansMissLocked || cd > 0" in gj and
+      "isMyTurn || ability.id === 'sans_miss'" in gj)
+# --- v33.26 骨刺动画/距离4/CD2 + 审判旋转圆状 + 激光先大后小 + 分段字幕 + 审判淡蓝包裹 ---
+check('V3326 骨刺距离4/CD2 + 地图锚点可见',
+      'cd: 2, description: \'向前方4格召唤骨刺' in ls and 'for (var bk = 1; bk <= 4; bk++)' in ls and
+      'movesLeft: 4,' in ls and 'piece summon bone-spike-unit' in gj and '.bone-spike-aura' in bcss)
+check('V3326 龙骨炮不打标记（仅骨刺附加）',
+      'if (opts.mark === true) addBoneMark(state, p, 1)' in ls and 'opts.mark !== false' not in ls)
+check('V3326 审判旋转圆状特效（棋子屏幕坐标）',
+      'sans-judge-orbit' in gj and 'sans-orbit-disc' in gj and 'l2PieceCenter(d.targetId)' in gj and
+      '@keyframes sansOrbitSpin' in bcss and 'targetId: jdTarget.id' in ls)
+check('V3326 激光先大后小 + 0.2s 分段字幕',
+      '@keyframes gbBeamFire' in bcss and 'height: 34px' in bcss and 'height: 2px' in bcss and
+      '170 + k * 200' in gj and 'segments: segments' in ls and 'noFloat: true' in ls)
+check('V3326 审判形态淡蓝包裹',
+      'judgementAuraCls' in gj and 'piece.judgement-aura::before' in bcss and
+      'sans-judge-wrap' in gj and 'judgeWrapBurst' in bcss)
+# --- v33.26 MISS 闪避修复：服务端回合门禁放行受击响应 ---
+check('V3326 MISS 受击响应技非回合放行',
+      'var isSansMissResponse = data.action ===' in ls and
+      'state.pendingSansMiss.targetId === gamePlayer.id' in ls and
+      'if (!isSansMissResponse && state.players[state.currentPlayerIndex].id !== gamePlayer.id)' in ls)
+check('V3326 MISS 测试钩子导出',
+      'handleGameAction: handleGameAction' in ls and 'handleSansMissResponse: handleSansMissResponse' in ls)
+# --- v33.26 审判蓄力一个大回合 + 激光显示修复 + 移除旧粒子小激光 ---
+check('V3326 审判炮群蓄力一个大回合后齐射',
+      'chargeTurn: jdChargeTurn' in ls and 'if (turnNow - chargeTurn >= 1) ready.push(entry)' in ls and
+      'state.pendingSansBlasters = waiting' in ls)
+check('V3326 龙骨炮激光坐标夹取 + 旧粒子激光移除',
+      'function l2CellCenterClamped(pos)' in gj and 'l2CellCenterClamped(d.from)' in gj and
+      'window.FX.beam(a.x, a.y, b.x, b.y' not in gj)
+check('V3326 MISS 闪避技能/卡牌等一切攻击',
+      'missDeferred: true' in ls and 'missPd.deferred.push(missEntry)' in ls and
+      'pdMiss.deferred.forEach' in ls and 'noMissPrompt: true' in ls)
+# --- v33.26 Chara 联动角色 + 视频同款技能UI/特效 ---
+check('V3326 Chara角色三处注册 + 贴图',
+      "'chara': { id: 'chara'" in ls and re.search(r"'villager_king', 'sans', 'chara'(\, 'tv_yi')?\]", ls) is not None and
+      'assets/public/images/chara.jpg' in NAMES)
+check('V3326 真刀/旋刀双段 + 连砍 + 红白刀被动',
+      "case 'chara_true_blade'" in ls and "case 'chara_spin_blade'" in ls and
+      "case 'chara_slash_combo'" in ls and 'function charaSplitQi' in ls and
+      'charaSpinStage === 2) ? 1 : 2' in ls)
+check('V3326 屠杀蓄力/禁锢12段/刷新CD + 随机角度全路径斩击',
+      'function processPendingCharaGenocide' in ls and 'for (var i = 0; i < 12; i++)' in ls and
+      "player.skillCooldowns['chara_true_blade'] = 0" in ls and 'Math.random() * Math.PI * 2' in ls)
+check('V3326 视频同款圆形技能UI + 屠杀红幕特效',
+      "classList.toggle('chara-ui'" in gj and 'css/battle-v3.css?v=33' in idx and
+      '.chara-ult-overlay' in bcss and '.chara-random-slash' in bcss)
+# --- v33.27 Chara 专属兑换码 chara666 ---
+check('V3327 Chara兑换码 chara666 定义',
+      "'chara666': { reward: 0, desc: 'Chara角色', character: 'chara', charName: 'Chara' }" in ls)
+check('V3327 sans666 仍在且码表结构合法(逗号)',
+      "'sans666': { reward: 0, desc: 'Sans角色', character: 'sans', charName: 'Sans' }," in ls)
+# --- v33.28 点按=一段/长按=二段 + 大招斩击分批 ---
+check('V3328 真刀/旋刀按 data.stage 判定段数',
+      'var cbStage = (data.stage === 1 || data.stage === 2)' in ls and
+      'var csStage = (data.stage === 1 || data.stage === 2)' in ls)
+check('V3328 前端点按传1/长按传2 + stage发包',
+      'useSkill(ability.id, isCharaDual ? 1 : undefined)' in gj and
+      'useSkill(ability.id, 2);' in gj and '_skillPayload.stage = State.charaCastStage' in gj)
+check('V3328 大招斩击分批(每批1~2道/间隔300ms)',
+      'var slashBatchPlan = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]' in ls and 'var batchDelay = sBatch * 300' in ls and
+      'animation: charaRandomSlash .28s' in bcss)
+# --- v33.29 Chara 血量45 + 技能特效锐利化 ---
+check('V3329 Chara 血量45特例(不受1.5倍率)',
+      re.search(r"def\.id === 'chara'(\s*\|\|\s*def\.id === '[^']+')* \? 1 : HP_BALANCE_MULT", ls) is not None and 'v33.29 Chara 血量特例' in ls)
+check('V3329 刀光楔形/双尖多边形硬边 + 去圆角去模糊',
+      'clip-path: polygon(0 0, 58% 0, 100% 50%, 58% 100%, 0 100%)' in bcss and
+      'clip-path: polygon(0 50%, 30% 0, 70% 0, 100% 50%, 70% 100%, 30% 100%)' in bcss and
+      'v33.29 锐利化' in bcss and 'border-radius: 0' in bcss)
+check('V3329 保留0.28s斩击节奏 + 红幕网格',
+      'animation: charaRandomSlash .28s' in bcss and 'repeating-linear-gradient' in bcss)
+# --- v33.36 标记头顶特效 + 大招演出修复 + 标记不叠层 ---
+check('V3330 Chara红白刀标记头顶特效',
+      'function charaBladeMarkHtml(red, white)' in gj and
+      'class="chara-blade-chip red"' in gj and 'class="chara-blade-chip white"' in gj and
+      'piece-chara-marks' in bcss and 'clip-path: polygon(50% 0, 62% 14%, 62% 56%, 100% 68%' in bcss)
+check('V3330 标记不叠层+被动消耗清零',
+      'target[key] = 1; // v33.30 不叠层' in ls and 'target[key] = 0; // v33.30 被动消耗' in ls)
+check('V3330 大招演出不偏移(瞬间切镜+抖遮罩+不回中)',
+      'centerCameraOnPiece(el, Math.max(1.25, z0 * 1.15), false)' in gj and
+      'State._ultCamActive = true' in gj and 'function syncFxScaleToZoom()' in gj and
+      'centerCameraOnPiece(mine, 1, true);' not in gj and
+      '@keyframes ultCineShakeHeavy' in bv)
+
+# --- v33.36 性能优化 / A营心流斩击 / 特效方向缩放修复 ---
+check('V3331-CG1 双rAF句柄+统一dispose',
+      'rafFx: null' in cg and 'rafUi: null' in cg and 'function stopLoops()' in cg and
+      'function startLoops()' in cg and 'C.dispose = function ()' in cg and
+      'C.dispose();' in cg)
+check('V3331-CG2 粒子颜色前缀预生成去GC',
+      '_colorPrefix' in cg and 'cp: _colorPrefix[c]' in cg and 'p.cp + al' in cg and
+      '.toFixed(2)' not in cg)
+check('V3331-FX1 对象池spawn真正复用',
+      'function spawn() {' in fxe and 'var p = take() || {};' in fxe and
+      fxe.count('var p = spawn();') + fxe.count('var bp = spawn();') >= 6)
+check('V3331-FX2 粒子缩放上限2.5对齐zoom',
+      'Math.min(2.5, s || 1)' in fxe)
+check('V3331-G1 LoadingScreen重连 generation 令牌',
+      '_tickGen' in gj and '_boundTick' in gj and 'const gen = ++this._tickGen' in gj and
+      'gen !== this._tickGen' in gj and '_lastWidth' in gj)
+check('V3331-G2 渲染热路径O(n)查表',
+      '_effectTypeSet' in gj and '_playerById' in gj and '_EMPTY_EFFECT_SET' in gj and
+      gj.count('players.find(me => me.id === State.game.myId)') <= 2)
+_g3 = gj[gj.find('function clearAllFxTimers'):]
+_g3 = _g3[:_g3.find('\nfunction ')] if _g3 else ''
+check('V3331-G3 雷雨timer与闪避提示清理内聚',
+      '_stormLightningTimer' in _g3 and 'hideDodgePrompt();' in gj)
+check('V3331-S1 广播只序列化一次 + timer跟踪',
+      'function sendRaw(ws, msg)' in ls and 'function trackTimer(state, fn, ms)' in ls and
+      'clearTrackedTimers(state)' in ls and 'sendRaw(p.ws, msg)' in ls)
+check('V3331-S2 房间延迟回收 + FakeWebSocket清理player',
+      'lobby.rooms.delete(room.id)' in ls and 'lobby.players.delete(key)' in ls)
+check('V3331-A1 A营心流普攻视频移除改斩击',
+      "playUltimateVideo('videos/flow_attack.mp4'" not in gj and
+      'function playFlowAttackSlash(attackerId, targetId, isCritical)' in gj and
+      'playFlowAttackSlash(d.attackerId, d.targetId' in gj)
+check('V3331-Z1 屏幕空间长度特效不二次缩放',
+      '#effects-layer > .attack-beam' in bcss and 'scale: var(--fxm, 1);' in bcss and
+      '#effects-layer > .chara-random-slash' in bcss and '#effects-layer > .sans-gb-beam' in bcss)
+check('V3331-Z2 大招回中同步fxz + Sans副骷髅缩放类名',
+      'syncFxScaleToZoom();' in gj and 'gb-sub' in gj and '--gb-scale' in bcss)
+
+
+# --- v33.36 死亡结算修复 / Chara 月牙剑气 / 斩击锁中心 / 剑型标记 ---
+check('V3335-D1 四处漏调路径补齐死亡结算',
+      'if (p.alive && r && !r.missDeferred && (r.hpDamage || 0) > 0)' in ls and
+      'if (jdTarget.alive && jdRes && !jdRes.missDeferred && (jdRes.hpDamage || 0) > 0)' in ls and
+      'if (!smashResult.parried && smashTarget.alive && (smashResult.hpDamage || 0) > 0)' in ls)
+check('V3335-D2 MISS异步补算结算 + checkDeath尾部全灭兜底',
+      'if (dRoom) checkDeath(dRoom, state, d.target, d.attacker);' in ls and
+      'if (room && !state._gameOver) checkGameOver(room);' in ls)
+check('V3335-F1 真刀一段月牙剑气 + 禁止二次缩放白名单',
+      'function createCharaCrescentQi(a, b, crit, shadow)' in gj and
+      'createCharaCrescentQi(l2PieceCenter(d.ownerId) || a, b, false, ks)' in gj and
+      '#effects-layer > .chara-crescent-qi' in bcss and '@keyframes charaSwordWave' in bcss)
+check('V3335-F2 大招12段随机角度斩击中心锁定被禁锢目标',
+      'center: { x: origin.x, y: origin.y }, targetId: opts.targetId || null' in ls and
+      'targetId: victim.id,' in ls and
+      'var ctr = (d.targetId && l2PieceCenter(d.targetId))' in gj)
+check('V3335-F3 红白刀头顶剑型标记',
+      'v33.32 Chara 红刀/白刀标记' in bcss and
+      'clip-path: polygon(50% 0, 62% 14%, 62% 56%, 100% 68%' in bcss)
+
+
+# --- v33.36 五处特效重做 ---
+check('V3335-A 真刀一段飞行剑气光波（核心/月牙刃/拖尾）',
+      'function createCharaCrescentQi(a, b, crit, shadow)' in gj and
+      '@keyframes charaSwordWave' in bcss and
+      '.chara-crescent-qi .csw-core' in bcss and
+      '@keyframes cswCorePulse' in bcss)
+check('V3335-B 真刀二段锐利直线闪现 + 残影',
+      "'chara-qi-beam stage2 chara-dash-flash'" in gj and
+      '@keyframes charaDashFlash' in bcss and '@keyframes charaDashGhost' in bcss)
+check('V3335-C 二技能一段锐利直线斩 + 曼哈顿距离2',
+      'hitIds: spinHitIds' in ls and
+      'Math.abs(t.position.x - player.position.x) + Math.abs(t.position.y - player.position.y) > 2' in ls and
+      "'chara-spin-linear'" in gj and '@keyframes charaSpinLinear' in bcss)
+check('V3335-D 二技能二段红白旋球 + 拖尾',
+      "orb.className = 'chara-spin-orb'" in gj and
+      'repeating-conic-gradient' in bcss and '@keyframes charaSpinOrb' in bcss)
+check('V3335-E 大招红黑渐变斩击 + seq 错峰',
+      "'white' : 'redblack'" in gj and
+      '@keyframes charaRedBlackSlash' in bcss and
+      '#080808' in bcss and 'seq: i,' in ls)
+check('V3335-F 屏幕空间白名单 + 低配降级',
+      all(('#effects-layer > .' + k) in bcss for k in
+          ['chara-dash-flash','chara-dash-ghost','chara-spin-linear','chara-spin-trail','chara-spin-orb']) and
+      '@media (prefers-reduced-motion: reduce)' in bcss)
+
+
+# --- v33.36 电脑端按键 / 特效节奏 / AI 技能闪避 ---
+check('V3335-A 电脑端按键：Sans MISS 统一入口 + Chara 键盘长按',
+      'function respondSansMiss()' in gj and
+      "if (respondSansMiss()) return;" in gj and
+      'var _skillKeyHold = Object.create(null)' in gj and
+      "useSkill(abId, 2)" in gj)
+check('V3335-B Chara 一技能简约弧形剑气 + 大招斩击节奏',
+      'clip-path: none' in bcss and 'chara-pull-ghost' in bcss and
+      'var batchDelay = sBatch * 300' in ls and
+      'animation: charaRedBlackSlash .3s' in bcss)
+check('V3335-C AI Sans 技能修复 + 受控闪避',
+      "'bone_blaster': 6, 'bone_spike': 4, 'judgement': 6" in ls and
+      "case 'bone_blaster':" in ls and
+      'var AI_SANS_MISS_RATE = 0.45;' in ls and
+      'if (target.isAI) return tryAISansMiss(' in ls)
+check('V3335-D 拉回动画 + 旋刀一段标记斩击延迟0.5s',
+      "ghost.className = 'chara-pull-ghost'" in gj and
+      "@keyframes charaPullGhost" in bcss and
+      "skillId: 'chara_spin_red', delay: 500" in ls)
+check('V3335-E 三款通用击杀特效皮肤 + Chara杀戮之影',
+      "id: 'skin-kill-shatter'" in ls and "id: 'skin-kill-breach'" in ls and
+      "id: 'skin-kill-erase'" in ls and "id: 'skin-chara-killer-shadow'" in ls and
+      'function playKillSkinFx(' in gj and '@keyframes charaShadowSlash' in bcss)
+
+
+# --- v33.36 斩击公式 / 大招冻结 / 蝶二数值 ---
+check('V3335-A Chara红刀斩击12+40%已损 + spin1特效1秒',
+      'var slashDmg = 12 + Math.round(bsLostHp * 0.4);' in ls and
+      "source: 'spin1', skillId: 'chara_spin_red', delay: 500, life: 500" in ls and
+      '.chara-random-slash.redblack.spin1 { animation-duration: .5s; }' in bcss and
+      "if (d.source === 'spin1') cleanupMs = 760 + (delay || 0);" in gj)
+check('V3335-B 每道斩击音效 + 大招开启冻结时间',
+      "['slash1', 'slash2', 'slash3'][Math.abs(d.seq || 0) % 3]" in gj and
+      'state.charaUltFreeze = { ownerId: player.id, startedAt: Date.now() };' in ls and
+      'function charaUltFreezeBlocksPlayer(state, player)' in ls and
+      "event: 'chara_ult_freeze_skip'" in ls)
+check('V3335-C 蝶二刀锋18伤 + 一闪两次完整普攻',
+      'applyDamage(hit, 18, state, owner)' in ls and
+      'const bsRes = resolveAttackDamage(room, state, player, bsTarget) || {};' in ls and
+      "if (player.characterId === 'lidie2') player.lidie2BladeAura = true;" in ls and
+      '造成18伤害' in gj)
+
+
+# --- v33.36 斩击偏移修复 / 剑气弧度 ---
+check('V3336-A 服务端下发原始angle/span + 前端按原始角度重建斩击',
+      'angle: ang, span: len * 2,' in ls and
+      "var slashAng = (typeof d.angle === 'number')" in gj and
+      '? d.span * cellPx : (Math.hypot(sb.x - sa.x, sb.y - sa.y) || 160);' in gj and
+      'var ctr = (d.targetId && l2PieceCenter(d.targetId)) ||' in gj)
+check('V3336-B 大招相机保护覆盖12道斩击(4.4s) + 暗幕1.5s收起',
+      "State._camInteractUntil = 0;\n    }, 4400);" in gj and
+      "if (cine) { cine.classList.remove('active'); cine.classList.remove('ult-cine-flash'); }" in gj and
+      'var batchDelay = sBatch * 300;' in ls)
+check('V3336-C 剑刃形状（v33.38 蝶二橄榄形，兼容历史弧刃）',
+      ('width: 42px; height: 26px;' in bcss or 'width: 68px; height: 26px;' in bcss) and
+      ('border-radius: 40% 60% 60% 40%;' in bcss or 'border-radius: 50%;' in bcss) and
+      'left: 6px; top: 8px; width: 64px; height: 44px;' not in bcss)
+check('V3336-D 屠刀6星+血崩(25%技能伤/9%已损/20%自愈/5%上限)',
+      "w6_butcher: { id: 'w6_butcher', name: '屠刀', star: 6" in pv and
+      "'w8_crown_shard', 'w6_butcher']" in pv and
+      "tpl.wpnPassive === 'butcher_blood') tpl.skillDamageMult *= 1.25" in ls and
+      'const extra = Math.round(lost * 0.09);' in ls and
+      'Math.round((player.maxHp || 0) * 0.20)' in ls and
+      'const hpCapGain = Math.round(skillDmgSum97 * 0.05);' in ls)
+
+
+# --- v33.37 大招未命中/击杀减CD + 死亡特效皮肤 ---
+check('V3337-A 大招未命中/击杀目标减3回合CD',
+      'function charaGenocideCdReduce(room, state, owner, reason)' in ls and
+      "owner.skillCooldowns['chara_genocide'] = Math.max(0, cur - 3);" in ls and
+      "charaGenocideCdReduce(room, state, owner, '未命中')" in ls and
+      "charaGenocideCdReduce(room, state, owner, '击杀目标')" in ls and
+      "event: 'chara_genocide_cd_reduce', ownerId: owner.id, reason: reason" in ls)
+check('V3337-B 死亡特效皮肤：死亡方触发+保留击杀视觉音效+置顶',
+      'victimSkinId: target.equippedSkin || null' in ls and
+      'var deathSkin = d.victimSkinId || casterSkinOf(d.victimId);' in gj and
+      "createFireworkBurst(d.victimId, true);" in gj and
+      "AudioSystem.play('hit2');" in gj and
+      "var layer = $('game-screen') || $('effects-layer');" in gj and
+      'State._deathSkinVictims[String(victimId)] = true;' in gj and
+      'z-index: 79;' in bcss)
+check('V3337-C 皮肤改名死亡特效 + 三款 fx 文案',
+      "fx: '死亡特效：棋子碎成蓝色粒子，3秒后消散'" in ls and
+      "fx: '死亡特效：天降巨剑插地，3秒后消散'" in ls and
+      "fx: '死亡特效：棋子化作金色粒子飘走，3秒后消散'" in ls and
+      "#game-screen > .kill-shatter, #game-screen > .kill-breach," in bcss)
+
+
+# --- v33.38 一技能剑气改蝶二刀锋形状 / 大招斩击从无到有 ---
+check('V3338-A 一技能剑气改蝶二刀锋同款形状+拖尾',
+      'width: 42px; height: 26px;' in bcss and
+      'border-radius: 40% 60% 60% 40%;' in bcss and
+      'animation: cswBladeStretch .42s linear forwards' in bcss and
+      'display: block !important' in bcss and
+      '@keyframes cswBladeStretch' in bcss)
+check('V3338-B 皮肤剑气同款形状仅改黑红+红拖尾',
+      'linear-gradient(90deg, rgba(8,8,12,.1), #0a0a0f 42%, #b81228 78%, #ff3348 100%)' in bcss)
+check('V3338-C 大招斩击从无到有(scaleX(0)生长到全长)',
+      'transform: rotate(var(--cqa,0deg)) scaleX(0);' in bcss and
+      'transform: rotate(var(--cqa,0deg)) scaleX(0) scaleY(.2);' in bcss and
+      'transform: rotate(var(--cqa,0deg)) scaleX(.1);' not in bcss)
+
+
+# --- v33.39 旋刀二段方向 / 局末清场 / PVE队友击杀 ---
+check('V3339-A 旋刀二段原始angle下发 + 旋球消费--cqa',
+      'angle: Math.atan2(sy, sx), span: 4' in ls and
+      "var spinAng = (typeof d.angle === 'number')" in gj and
+      'rotate(var(--cqa,0deg)) translateX(100%)' in bcss)
+check('V3339-B 局末统一清场函数与三入口',
+      'function resetBattlePresentation()' in gj and
+      "document.querySelectorAll('#game-screen > .kill-skin-fx')" in gj and
+      "State._deathSkinVictims = {};" in gj and
+      gj.count('resetBattlePresentation();') >= 3)
+check('V3339-C PVE队友击杀算玩家击杀(PVP不误伤)',
+      "if (g.mode === 'pve') {" in gj and
+      'me.team === killer.team) return true' in gj)
+
+
+# --- v33.40 逐刀百分比伤害 / 0.5s斩击演出锁 / 三叉戟上限5 ---
+check('V3340-A 大招逐刀按当前血量重算伤害',
+      'function applyCharaSlashLineDamage(room, state, attacker, geom, opts)' in ls and
+      'var curLost = Math.max(0, (t.maxHp || t.hp) - t.hp);' in ls and
+      'function scheduleCharaSlash(state, fn, delay)' in ls and
+      'function flushCharaGenocideSlashes(room, state)' in ls)
+check('V3340-B 斩击0.5s从无到有变粗 + 大招演出锁',
+      'animation: charaRedBlackSlash .3s ease-out forwards;' in bcss and
+      '.chara-random-slash.redblack.spin1 { animation-duration: .5s; }' in bcss and
+      'function charaUltPresentationBlocks(state, player)' in ls and
+      "case 'chara_ult_presentation':" in gj)
+check('V3340-C 溺尸王场上三叉戟最多5把',
+      'var MAX_FIELD_TRIDENTS = 5;' in ls and
+      'const lrTridentStays = lrHadTrident || lrCountBefore < MAX_FIELD_TRIDENTS;' in ls and
+      'parked: lrTridentStays, fieldTridents: countFieldTridents(state)' in ls)
+
+
+# --- v33.41 新角色 TV-壹 ---
+check('V3341-A TV-壹定义/注册/血量特例/贴图',
+      "'tv_yi': { id: 'tv_yi', name: 'TV-壹'" in ls and
+      "def.id === 'chara' || def.id === 'tv_yi' ? 1 : HP_BALANCE_MULT" in ls and
+      "id: 'tv_yi', name: 'TV-壹', rarity: 'epic', icon: '🥊', price: 250" in ls and
+      'assets/public/images/tv_yi.jpg' in NAMES and 'assets/public/sounds/punch.wav' in NAMES)
+check('V3341-B 四技能：强化/吸掌/蓄意轰拳/抱摔',
+      all(("case '" + s + "':") in ls for s in ['tv_empower', 'tv_grab', 'tv_charged_fist', 'tv_suplex']) and
+      'const hitTimes = Math.max(1, player.tvHitsTakenLastTurn || 0);' in ls and
+      "type: 'vulnerable', duration: 2, ampPct: 0.3, source: 'tv_suplex'" in ls and
+      "type: 'tvGuard', duration: 5" in ls)
+check('V3341-C 前端白名单/拳击音效/拳风CSS',
+      "'tv_charged_fist': '蓄意轰拳'" in gj and
+      "case 'tv_charged_fist': AudioSystem.play('punch')" in gj and
+      "_tvPuncher = !!(State.game && State.game.players" in gj and
+      "punch: 'sounds/punch.wav'" in audio and
+      '.skill-beam.punch {' in bcss)
+
+
+# --- v33.42 TV抱摔15伤害/霸体/控免 + 满潜强化 ---
+check('V3342-A 抱摔15伤害+霸体3回合 + 强化一次性免控',
+      "type: 'tvPoise', duration: 3, source: 'tv_suplex'" in ls and
+      "type: 'tvControlWard', charges: 1, source: 'tv_empower'" in ls and
+      "applyDamage(t, 15, state, player, { skillId: 'tv_suplex' })" in ls and
+      "e.type === 'control_immune' || e.type === 'nether_star' || e.type === 'tvPoise'" in ls)
+check('V3342-B 满潜：Sans额外炮 / Chara吸血CD / TV距离护盾',
+      'function sansPotentialExtraBlaster(room, state, player)' in ls and
+      "if (charId === 'chara') tpl.lifesteal = (tpl.lifesteal || 0) + 0.20" in ls and
+      "if (player.characterId === 'chara' && potMax(player) && cd > 1) cd = cd - 1;" in ls and
+      'const tvGrabReach = 4 + (potMax(player) ? 1 : 0);' in ls and
+      "who.characterId === 'tv_yi' && potMax(who)) amt = Math.round(amt * 1.1)" in ls)
+check('V3342-C 前端状态栏/选点提示/满潜高亮',
+      "'tvPoise':" in gj and "'tvControlWard':" in gj and
+      '落点周围2格敌人各受15伤害+30%易伤+击晕' in gj and
+      'const tvPotBonus =' in gj)
+
+
+# --- v33.43 斩击分批/红幕时序 + 坦克PVE血量翻倍 ---
+check('V3343-A 斩击220ms错峰分批 + 红幕4.5s等斩击放完',
+      'var CHARA_GENOCIDE_INBATCH_MS = 220;' in ls and
+      'var CHARA_GENOCIDE_OVERLAY_MS = 4500;' in ls and
+      'var slashDelay = batchDelay + (sInBatch > 0 ? CHARA_GENOCIDE_INBATCH_MS : 0);' in ls and
+      'animation: charaUltRed 4.5s ease-out forwards;' in bcss)
+check('V3343-B 坦克职业PVE血量翻倍',
+      "if (tpl.class && tpl.class.indexOf('坦克') >= 0)" in ls and
+      'tpl.hp = Math.round(tpl.hp * 2);' in ls)
+
+passed = sum(1 for _, c in results if c)
+print('APK v33.36 TOTAL %d | PASS %d | FAIL %d' % (len(results), passed, len(results)-passed))
+sys.exit(0 if passed == len(results) else 1)

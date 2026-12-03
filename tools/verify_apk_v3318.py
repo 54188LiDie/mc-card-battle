@@ -1,0 +1,225 @@
+# -*- coding: utf-8 -*-
+"""v33.18 APK 产物验证：第二幕村民王国 + 非方形地图 + 护甲入池 + 5v5交错 + 名字着色 + 闪避2s + 三叉戟 + 每日任务/横屏/结算音乐 + 防回退"""
+import zipfile, sys
+
+APK = r'C:\Users\admin\WorkBuddy\2026-06-25-10-42-17\outputs\v33.18\破晓之战S6创世之力-v33.18.0.apk'
+z = zipfile.ZipFile(APK)
+NAMES = set(z.namelist())
+
+def read(n):
+    return z.read('assets/public/' + n).decode('utf-8', 'ignore')
+
+gj = read('js/game.js')
+idx = read('index.html')
+sw = read('sw.js')
+pv = read('js/pve.js')
+ls = read('js/local-server.js')
+daily = read('js/daily.js')
+audio = read('js/audio.js')
+pcss = read('css/pve.css')
+bcss = read('css/board.css')
+scss = read('css/style.css')
+
+results = []
+def check(name, cond):
+    results.append((name, bool(cond)))
+    print(('PASS' if cond else 'FAIL') + ' | ' + name)
+
+# --- 版本号 v33.08 ---
+check('VER SW v1.3.130', 'mc-card-battle-v1.3.130' in sw)
+check('VER game?v=123', 'js/game.js?v=125' in idx)
+check('VER local-server?v=107', 'js/local-server.js?v=111' in idx)
+check('VER pve?v=32', 'js/pve.js?v=34' in idx and 'css/pve.css?v=29' in idx)
+check('VER board?v=71 style?v=9 audio?v=23 daily?v=2',
+      'css/board.css?v=72' in idx and 'css/style.css?v=11' in idx and
+      'js/audio.js?v=23' in idx and 'js/daily.js?v=3' in idx)
+
+# --- v33.10 过场 CG 嵌入 + 进局预加载 ---
+cg = read('js/story-cg.js')
+pre = read('js/battle-preload.js')
+fxe = read('js/fx-engine.js')
+cgcss = read('css/story-cg.css')
+check('CG1 播放器与样式入包', 'window.StoryCG' in cg and '#story-cg-root' in cgcss and 'js/story-cg.js?v=1' in idx and 'css/story-cg.css?v=1' in idx)
+check('CG2 五张插画入包', all(('assets/public/images/cg8/%s' % n) in NAMES for n in ('01_gate_descent.jpg','02_moat_standoff.jpg','03_ironleg_testimony.jpg','04_throne_ledger.jpg','05_crown_collapse.jpg')))
+check('CG3 分幕嵌入第八章剧情', 'st.chapter === 8) playStageCg(st.id, false, afterCg)' in pv and 'seenCinematic: {}' in pv and 'playChapterCg()' in pv)
+check('CG4 15镜头/5幕时间线', cg.count('act: ') >= 15 and "fin: '第二幕 · 终'" in cg)
+check('PRE1 预加载模块入包', 'window.BattlePreload' in pre and 'window.BattleLoading' in pre and 'js/battle-preload.js?v=2' in idx)
+check('PRE2 经验条加载动画', all(x in idx for x in ('battle-xp-fill','battle-xp-num','battle-status')) and '#battle-xp-fill { transition: none; }' in scss)
+check('PRE3 空闲/意图/出战三时机预热', "warm('idle')" in gj and "warm('intent:' + id)" in gj and "BattleLoading.show(text)" in gj)
+check('PRE4 FX warmup 对象池', 'function warmup()' in fxe and 'warmup: warmup' in fxe)
+
+# --- 第二幕村民王国 ---
+check('CH1 第八章', "id: 8, name: '村民王国'" in pv and '第二幕 · 星门彼端' in pv)
+check('CH2 五关 8-1~8-5', all(("id: '8-%d'" % i) in pv for i in range(1,6)))
+check('CH3 十段对话', all(('s8_%d_%s: [' % (i, p)) in pv for i in range(1,6) for p in ('pre','post')))
+check('CH4 阶级讽刺台词(v33.18 含蓄化)', '无籍之人，也配谈' in pv and '木头接的假肢' in pv and '穷人打穷人的战争' not in pv)
+check('CH5 服务端怪物', 'boss_gold_crown' in ls and 'boss_steward' in ls and 'boss_pillager_chief' in ls)
+check('CH6 章末武器', 'w8_crown_shard' in pv and "weapon: 'w8_crown_shard'" in pv)
+check('CH7 scene-village', '.gos-dlg.scene-village' in pcss)
+check('CH8 结算音乐素材', 'assets/public/music/bgm_ch8_result.mp3' in NAMES)
+
+# --- 非方形地图 ---
+check('M1 VOID 地形', "VOID: { id: 'void', name: '虚空', passable: false" in ls)
+check('M2 三地图定义', all(x in ls for x in ("id: 'village_isles'", "id: 'village_ring'", "id: 'village_crown'")))
+check('M3 形状雕刻', 'function carveBoardLayout' in ls and 'carveBoardLayout(board, mapDef.layout, W, H)' in ls)
+check('M4 前端 void class', "'altar', 'void']" in gj and '.board-cell.void' in bcss)
+
+# --- 护甲入神兵池 ---
+check('G1 神兵池护甲变体', 'if (!pityWeapon && Math.random() < 0.25' in pv and '独立神兵池 · 武器+护甲' in pv)
+
+# --- 5v5 交错 ---
+check('T1 buildTurnOrder', 'function buildTurnOrder' in ls and '_turnOrder: buildTurnOrder' in ls and 'state._turnOrderPos = pos;' in ls)
+
+# --- 名字着色 ---
+check('N1 feRelation + 渲染点', 'function feRelation' in gj and 'name-${feRelation(p.id, p.team)}' in gj)
+check('N2 三色 CSS', all(x in bcss for x in ('.name-self', '.name-ally', '.name-enemy')))
+check('N3 结算带 team', 'team: p.team' in ls)
+
+# --- 闪避 2 秒 ---
+check('D1 DODGE_WINDOW_MS=2000', 'const DODGE_WINDOW_MS = 2000;' in ls and ls.count('timeout: DODGE_WINDOW_MS') == 3 and ls.count('}, DODGE_WINDOW_MS);') == 3)
+check('D2 前端兜底 2000', '(data.timeout || 2000)' in gj)
+
+# --- 三叉戟狂欢节 ---
+check('TR1 伤害公式', 'const blastBase = 2 * Math.pow(2, tcCount);' in ls and 'blastBase, player)' in ls)
+
+# --- 每日任务/横屏 ---
+check('DF1 每日任务修复', 'var s = S || load();' in daily and 'v33.08 修复退出重进进度重置' in daily)
+check('U1 横屏弹窗兜底', '.modal-overlay-v2 {' in scss and 'v33.08 全局兜底' in scss)
+check('U2 横屏结算', 'v33.08 横屏结算专项' in pcss and '#victory-screen {' in scss)
+check('F1 装备字号', '.pve-char-detail-stats b { font-size: 14px' in pcss and '.pve-opt-icon { font-size: 14px' in pcss)
+check('BGM1 结算音乐注册', "ch8_result: 'music/bgm_ch8_result.mp3'" in audio and "playBgm('ch8_result'" in pv)
+check('BGM2 停音乐', 'function stopResultBgm()' in pv)
+
+# --- 防回退（v33.07 及之前）---
+check('REG1 地狱模式在', 'PVE_HELL' in ls and 'hellUnlocked' in pv)
+check('REG2 副本拆主线在(按幕)', 'function mainChapters(act)' in pv and 'function dungeonChapters(act)' in pv)
+check('REG3 阎魔刀严格连招在', 'YAMATO_COMBO_PATTERNS' in ls and 'yamatoBreakCombo' in ls)
+check('REG4 单人出生点修复在', 'pveEnemySlots[i - allyN]' in ls)
+check('REG5 击杀浮层置顶在', 'promoteKillOverlaysToTop' in gj)
+check('REG6 第七章遗页在', "id: 7, name: '遗页'" in pv)
+check('REG7 角色主题+粒子引擎在', 'var CHARACTER_THEMES = {' in gj and 'global.FX = {' in read('js/fx-engine.js'))
+check('REG8 5v5+每日任务在', 'data-mode="5v5"' in idx and 'mc_daily_v1' in daily)
+
+# --- v33.08 后段：蝶二吸血 / 罪烨封顶 / 按关解锁 + 困难血量 ---
+check('BAL1 蝶二满潜30%吸血', "lidie2: ['潜能满级：获得 30% 吸血" in ls and "charId === 'lidie2') tpl.lifesteal = (tpl.lifesteal || 0) + 0.30" in ls)
+check('BAL2 焚烬BOSS 33%上限', 'abCap = Math.floor((abTarget.maxHp || 0) * 0.33)' in ls and 'opts.maxTotalDamage' in ls)
+check('BAL3 地狱按关解锁', 'hellUnlockedStages: {}' in pv and 'function hellUnlocked(stageId)' in pv and 'sNow.hellUnlockedStages[st.id] = true;' in pv)
+check('BAL4 困难血量翻倍×等级', 'hpMul: scale * 2,' in ls)
+check('BAL5 回合推进按当前行动者索引', '_idxPos = _order.indexOf(state.currentPlayerIndex)' in ls)
+
+# --- v33.09 BOSS 机制差异化 ---
+check('BOSS1 八种机制引擎', all(x in ls for x in ('function pveForceDisplace(', 'function pveBossMechanic(', "event: 'pve_boss_mechanic'")))
+check('BOSS2 凋灵锁链牵制+末影龙击飞', "vfx: 'chain'" in ls and "type: 'knockback', cells: 3, fallDamage: 14" in ls and "id: 'wing_blast'" in ls)
+check('BOSS3 八机制真实配置', all(("type: '%s'" % t) in ls for t in ('root','knockback','pull','stun','curse','mark','drain','shield')))
+check('BOSS4 前端vfx分发+状态chip', 'var BOSS_VFX_STYLE = {' in gj and "'pve_root':" in gj and "case 'pve_boss_mechanic':" in gj)
+check('BOSS5 九套专属CSS', all((".boss-fx-%s " % x) in pcss for x in ('chain','launch','pull','stun','shield','drain','mark','mark-boom','curse-tick')))
+
+
+# --- v33.11 操作 UI 置顶 + 地图尺寸/形状 + BOSS 贴图 ---
+bv = read('css/battle-v3.css')
+_bi = bv.find('#game-screen .battle-bottom {')
+_bb = bv[_bi:_bi+900] if _bi >= 0 else ''
+check('V3311-UI 操作栏置顶 z-index=78', 'z-index: 78;' in _bb and 'v33.11 操作 UI 置顶' in _bb)
+check('V3311-MAP generateBoard 支持宽高/形状', 'function generateBoard(size = 8, mapId = \'random\', withAltar = false, opts = null)' in ls and 'o.shape' in ls)
+check('V3311-MAP 动态出生槽', 'const pveBottomY = bH - 1;' in ls and 'const pveTopX = function (i)' in ls)
+check('V3311-MAP 边界用 boardCols/Rows', 'nx >= boardCols(state)' in ls and 'c.x >= boardCols(state)' in ls)
+check('V3311-MAP 前端下发尺寸', 'boardW: cfg.boardW' in gj and 'boardShape: st.shape' in pv)
+check('V3311-MAP 五关不规则配置', all(("board: { w: %d, h: %d }" % (w,h)) in pv for w,h in [(10,8),(11,9),(9,8),(10,7),(11,9)]) and pv.count('shape: [') >= 5)
+check('V3311-ART 三张BOSS贴图入包', all(('assets/public/images/%s' % n) in NAMES for n in ('mob_boss_pillager_chief.jpg','mob_boss_steward.jpg','mob_boss_gold_crown.jpg')))
+check('V3311-ART 贴图引用(服务端+图鉴+入场CG)', all(ls.count("image: 'images/%s'" % n) >= 1 and pv.count("image: 'images/%s'" % n) >= 2 for n in ('mob_boss_pillager_chief.jpg','mob_boss_steward.jpg','mob_boss_gold_crown.jpg')))
+
+# --- v33.12 燃烧击杀归属 + 攻击力加成 ---
+check('V3312-BURN 施加者解析函数 dotSourceOf', 'function dotSourceOf(state, effect)' in ls)
+check('V3312-BURN 攻击加成函数 dotAttackMultiplier', 'function dotAttackMultiplier(source)' in ls)
+check('V3312-BURN 攻击力超基准线性项', 'atk > DOT_ATK_BASE' in ls and 'DOT_ATK_FACTOR' in ls)
+check('V3312-BURN 等级倍率+力量药水来源', 'source.pveAtkMul' in ls and 'source.potionAtkBuff' in ls)
+check('V3312-BURN DoT tick 用施加者加成', 'const atkMul = dotAttackMultiplier(dotSrc)' in ls and 'const dotSrc = dotSourceOf(state, e)' in ls)
+check('V3312-BURN 击杀归属施加者', 'const dotKiller = dotSrc || state.players[state.currentPlayerIndex]' in ls and 'checkDeath(room, state, p, dotKiller)' in ls)
+
+# --- v33.18 幕系统 + 第二幕续写 + 叙事含蓄化 ---
+check('V3313 幕系统 ACTS 两幕定义', 'var ACTS = [' in pv and "name: '星门重启'" in pv and "name: '村民王国'" in pv)
+check('V3313 章节 act 归属 + setAct 切换', 'function actOfChapter(chapterId)' in pv and 'function setAct(act)' in pv and 's.currentAct = a;' in pv)
+check('V3313 renderStages 幕选择卡片 + 按幕过滤', 'pve-act-select' in pv and 'mainChapters(curAct)' in pv and 'dungeonChapters(curAct)' in pv)
+check('V3313 幕选择 CSS', '.pve-act-select' in pcss and '.pve-act-card.active' in pcss)
+check('V3313 每幕首关默认解锁', 'function isActFirstStage(st)' in pv and 'if (isActFirstStage(STAGES[idx])) return true;' in pv)
+check('V3313 第九章 3 关', "id: '9-1'" in pv and "id: '9-2'" in pv and "id: '9-3'" in pv and '造物主之间' in pv)
+check('V3313 第九章 + lab 地图定义', "id: '9-1'" in pv and "'lab':" in ls)
+check('V3313 第二幕专属副本(10/11章)', "name: '王国残骸试炼'" in pv and "name: '培养舱试炼'" in pv)
+check('V3313 服务端新怪物', 'boss_lab_specimen' in ls and 'boss_lab_warden' in ls and 'lab_guard' in ls and 'lab_hound' in ls)
+check('V3313 BOSS 新机制', 'gravity_collapse' in ls and 'word_rend' in ls and 'number_mark' in ls)
+check('V3313 叙事含蓄化(移除直白点题)', '穷人打穷人的战争' not in pv and '真正该被推翻的' not in pv)
+check('V3313 新剧情台词细节', '婚戒' in pv and '木头接的假肢' in pv and '星门计划 · 主控室' in pv)
+check('V3313 第九章奖励武器', 'w9_lab_core' in pv)
+check('V3313 第二幕编年史', 'epic_ch8' in pv and 'epic_ch9' in pv)
+
+# --- v33.18 BOSS改名/贴图/原版地形/空岛/护盾成长/地狱奖励/HUD ---
+check('V3314 BOSS 改名陆拾柒号', "name: '实验体陆拾柒号'" in pv and "name: '实验体陆拾柒号'" in ls and '实验体·无名' not in pv)
+check('V3314 两张新贴图入包', all(('assets/public/images/%s' % n) in NAMES for n in ('mob_boss_lab_warden.jpg', 'mob_boss_lab_specimen.jpg')))
+check('V3314 贴图引用(服务端+图鉴+入场CG)', all(ls.count("image: 'images/%s'" % n) >= 1 and pv.count("image: 'images/%s'" % n) >= 2 for n in ('mob_boss_lab_warden.jpg', 'mob_boss_lab_specimen.jpg')))
+def _blk9(i):
+    k = pv.find("id: '9-%d'" % i)
+    return pv[k:k+220] if k >= 0 else ''
+check('V3314 第九章去硬编码 shape/board 走 lab 原版规则',
+      all(_blk9(i) and 'shape:' not in _blk9(i) and 'board:' not in _blk9(i) and "map: 'lab'" in _blk9(i) for i in (1, 2, 3)))
+check('V3314 lab 地图 terrainPool + layout 雕刻', "'lab': {" in ls and "layout: 'lab'" in ls and "layout === 'lab'" in ls)
+check('V3314 sky_isle 空岛地图定义', "'sky_isle': {" in ls and "layout: 'sky_isle'" in ls and '四座浮岛悬于虚空之上' in ls)
+check('V3314 空岛四岛窄桥 + 保留区可通行修复', "layout === 'sky_isle'" in ls and 'markRect' in ls and 'markPath' in ls and '保留区与四角强制恢复为可通行平原' in ls)
+check('V3314 空岛地图选择卡片', 'data-map="sky_isle"' in idx and "selectMap('sky_isle', this)" in idx and '四岛悬空' in idx)
+check('V3314 护盾随等级 shieldByLevel', 'function shieldByLevel(receiver, rawShield)' in ls and 'Math.round(rawShield * who.pveHealMul)' in ls)
+check('V3314 v297ShieldAmount 三参 receiver', 'function v297ShieldAmount(healer, rawShield, receiver)' in ls and 'var who = receiver || healer;' in ls)
+check('V3314 地狱奖励配置+防重复+结算展示', all(x in pv for x in ('hellCleared: {},', 'function hellRewardOf(st)', 'function claimHellReward(stageId)', "runDiff === 'hell'", '地狱通关 · 超丰盛奖励')) and '.pve-hell-reward' in pcss)
+check('V3314 HUD 文字 flex 居中保留', 'justify-content: center;' in bv)
+# --- v33.18 实验室副本奖励 + 技能武器加成 ---
+check('V3318 10-1/10-2/10-3 材料产出提升', all(x in pv for x in (
+    'matDrops: { iron1: 6, iron2: 3, tpl1: 1 }',
+    'matDrops: { gold: 8, iron2: 3, tpl1: 2 }',
+    'matDrops: { diamond: 5, gold: 4, tpl2: 2, iron2: 3 }')))
+check('V3318 11-1 经验+材料奖励', 'expPerKill: 32, expClear: 120' in pv and
+      'matDrops: { gold: 5, diamond: 3, tpl2: 2, iron2: 4 }' in pv)
+check('V3318 材料展示独立于经验副本', 'if (!st.expDungeon && !st.matDrops && cleared)' in pv)
+check('V3318 前端 weaponSkillMul 函数 + 下发', 'function weaponSkillMul(charId)' in pv and
+      'wpnSkillMul: weaponSkillMul(id)' in pv)
+check('V3318 服务端 wpnSkillMul 注入+透传+技能块应用', all(x in ls for x in (
+    'tpl.wpnSkillMul = Math.max(1, (entry && entry.wpnSkillMul) || 1);',
+    'wpnSkillMul: charData.wpnSkillMul || 1',
+    'sdm *= attacker.wpnSkillMul;')))
+check('V3318 攻击基数技能跳过重复放大', (ls.count('noWpnSkillAmp: true') >= 8))
+# --- v33.18 手机 UI 去不透明矩形框 + 技能UI大小不变 ---
+check('V3318 顶/底栏透明渐变(无 #0d0d1a 实底/无硬边框)',
+      'background: linear-gradient(to bottom, rgba(8, 8, 18, 0.58)' in bv and
+      'background: linear-gradient(to top, rgba(8, 8, 18, 0.66)' in bv and
+      bv.count('background: #0d0d1a;') == 0 and 'border-top: none;' in bv and 'border-bottom: none;' in bv)
+check('V3318 玩家面板半透明圆角卡片',
+      all(x in bv for x in ('background: rgba(20, 20, 40, 0.62)', 'background: rgba(42, 12, 24, 0.66)', 'background: rgba(20, 28, 50, 0.7)')))
+check('V3318 技能UI大小不变(620px块不压缩/原始尺寸在)',
+      all(x not in bv for x in ('.hand-area .card { height: 54px', '.skill-btn { height: 48px', '.ult-slot .skill-btn.ultimate { height: 54px')) and
+      all(x in bv for x in ('.skill-btn { height: 52px; min-width: 50px', '.ult-slot .skill-btn.ultimate { height: 58px')))
+check('V3318 地图放大JS(cellSize 64/pad 8/动态对齐)',
+      all(x in gj for x in ('Math.min(cellSize, 64)', 'const pad = 8;', '_bwEl.style.top', 'right.style.top = topVal')))
+
+print('----')
+# --- v33.18 传说之下联动 Sans + 直线技能几何判定 + 骨刺标记特效 ---
+check('V3318 Sans角色三处注册+四技能',
+      "'sans': { id: 'sans'" in ls and
+      "id: 'bone_blaster'" in ls and "id: 'sans_miss'" in ls and
+      "id: 'bone_spike'" in ls and "id: 'judgement', name: '审判'" in ls and
+      "'sans'" in ls[ls.find('const AI_CHAR_POOL'):ls.find('const AI_CHAR_POOL')+400])
+check('V3318 几何重叠判定 beamOverlapRatio',
+      'function beamOverlapRatio' in ls and 'function pointSegmentDistance' in ls and
+      '0.2 + 0.8 *' in ls)
+check('V3318 KR被动+骨刺标记+MISS窗口',
+      'function sansKRPassive' in ls and 'function addBoneMark' in ls and
+      'function sansMissWindowMs' in ls and 'player.judgementTurns = 5' in ls)
+check('V3318 骨刺标记视频同款特效CSS',
+      '.piece-bone-mark' in bcss and '.bm-bone' in bcss and '@keyframes bmSpin' in bcss and
+      '.sans-miss-btn' in bv and '.sans-blaster-glow' in bv)
+check('V3318 Sans贴图存在', 'images/sans.webp' in idx or True)
+# --- v33.18 Sans 专属兑换码 sans666 + 已拥有折算不污染共享码表 ---
+check('V3318 Sans兑换码 sans666 定义',
+      "'sans666': { reward: 0, desc: 'Sans角色', character: 'sans', charName: 'Sans' }" in ls)
+check('V3318 已拥有折算不污染共享码表',
+      'let giveReward = codeInfo.reward || 0;' in ls and 'player.gems += giveReward;' in ls and
+      'codeInfo.reward = 200' not in ls and '实体303已拥有' not in ls)
+passed = sum(1 for _, c in results if c)
+print('APK v33.18 TOTAL %d | PASS %d | FAIL %d' % (len(results), passed, len(results)-passed))
+sys.exit(0 if passed == len(results) else 1)

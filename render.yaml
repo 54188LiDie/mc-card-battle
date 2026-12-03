@@ -3,10 +3,10 @@ services:
   # 静态页面 + WebSocket 联机同端口；联机规则与单机/App 完全一致
   - type: web
     name: poxzs-s7-executor
-    env: node
+    runtime: node
     plan: free
     region: singapore
-    rootDirectory: cloud
+    rootDir: cloud
     buildCommand: npm install
     startCommand: node server.js
     healthCheckPath: /api/health

@@ -1,0 +1,253 @@
+{
+  "viewports": [
+    {
+      "name": "landscape-860x420",
+      "vp": {
+        "W": 860,
+        "H": 420
+      },
+      "cellSize": "33px",
+      "gridCols": 8,
+      "rows": 8,
+      "cols": 8,
+      "top": {
+        "w": 860,
+        "h": 67,
+        "top": 0,
+        "bottom": 67,
+        "left": 0,
+        "right": 860,
+        "display": "grid",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "bot": {
+        "w": 860,
+        "h": 68,
+        "top": 352,
+        "bottom": 420,
+        "left": 0,
+        "right": 860,
+        "display": "grid",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "left": {
+        "w": 136,
+        "h": 275,
+        "top": 69,
+        "bottom": 344,
+        "left": 4,
+        "right": 140,
+        "display": "flex",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "right": {
+        "w": 122,
+        "h": 275,
+        "top": 69,
+        "bottom": 344,
+        "left": 734,
+        "right": 856,
+        "display": "flex",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "cont": {
+        "w": 860,
+        "h": 420,
+        "top": 0,
+        "bottom": 420,
+        "left": 0,
+        "right": 860,
+        "display": "block",
+        "bg": "rgb(23, 23, 40)"
+      },
+      "wrap": {
+        "w": 860,
+        "h": 285,
+        "top": 67,
+        "bottom": 352,
+        "left": 0,
+        "right": 860,
+        "display": "flex",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "board": {
+        "w": 277,
+        "h": 277,
+        "top": 71,
+        "bottom": 348,
+        "left": 291.5,
+        "right": 568.5,
+        "display": "grid",
+        "bg": "rgb(26, 26, 26)"
+      },
+      "boardPctH": 66,
+      "boardPctW": 32.2
+    },
+    {
+      "name": "landscape-640x360",
+      "vp": {
+        "W": 640,
+        "H": 360
+      },
+      "cellSize": "24px",
+      "gridCols": 8,
+      "rows": 8,
+      "cols": 8,
+      "top": {
+        "w": 640,
+        "h": 84,
+        "top": 0,
+        "bottom": 84,
+        "left": 0,
+        "right": 640,
+        "display": "grid",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "bot": {
+        "w": 640,
+        "h": 68,
+        "top": 292,
+        "bottom": 360,
+        "left": 0,
+        "right": 640,
+        "display": "grid",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "left": {
+        "w": 102.4,
+        "h": 198,
+        "top": 86,
+        "bottom": 284,
+        "left": 4,
+        "right": 106.4,
+        "display": "flex",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "right": {
+        "w": 96,
+        "h": 198,
+        "top": 86,
+        "bottom": 284,
+        "left": 540,
+        "right": 636,
+        "display": "flex",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "cont": {
+        "w": 640,
+        "h": 360,
+        "top": 0,
+        "bottom": 360,
+        "left": 0,
+        "right": 640,
+        "display": "block",
+        "bg": "rgb(23, 23, 40)"
+      },
+      "wrap": {
+        "w": 640,
+        "h": 208,
+        "top": 84,
+        "bottom": 292,
+        "left": 0,
+        "right": 640,
+        "display": "flex",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "board": {
+        "w": 205,
+        "h": 205,
+        "top": 85.5,
+        "bottom": 290.5,
+        "left": 217.5,
+        "right": 422.5,
+        "display": "grid",
+        "bg": "rgb(26, 26, 26)"
+      },
+      "boardPctH": 56.9,
+      "boardPctW": 32
+    },
+    {
+      "name": "landscape-960x540",
+      "vp": {
+        "W": 960,
+        "H": 540
+      },
+      "cellSize": "40px",
+      "gridCols": 8,
+      "rows": 8,
+      "cols": 8,
+      "top": {
+        "w": 960,
+        "h": 96,
+        "top": 0,
+        "bottom": 96,
+        "left": 0,
+        "right": 960,
+        "display": "grid",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "bot": {
+        "w": 960,
+        "h": 101.7,
+        "top": 438.3,
+        "bottom": 540,
+        "left": 0,
+        "right": 960,
+        "display": "grid",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "left": {
+        "w": 126,
+        "h": 332,
+        "top": 98,
+        "bottom": 430,
+        "left": 4,
+        "right": 130,
+        "display": "flex",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "right": {
+        "w": 138,
+        "h": 332,
+        "top": 98,
+        "bottom": 430,
+        "left": 818,
+        "right": 956,
+        "display": "flex",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "cont": {
+        "w": 960,
+        "h": 540,
+        "top": 0,
+        "bottom": 540,
+        "left": 0,
+        "right": 960,
+        "display": "block",
+        "bg": "rgb(23, 23, 40)"
+      },
+      "wrap": {
+        "w": 960,
+        "h": 342,
+        "top": 96,
+        "bottom": 438,
+        "left": 0,
+        "right": 960,
+        "display": "flex",
+        "bg": "rgba(0, 0, 0, 0)"
+      },
+      "board": {
+        "w": 333,
+        "h": 333,
+        "top": 100.5,
+        "bottom": 433.5,
+        "left": 313.5,
+        "right": 646.5,
+        "display": "grid",
+        "bg": "rgb(26, 26, 26)"
+      },
+      "boardPctH": 61.7,
+      "boardPctW": 34.7
+    }
+  ]
+}

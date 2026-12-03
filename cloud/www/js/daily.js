@@ -39,9 +39,13 @@
     { kind: 'character', id: 'wither',         name: '凋灵',         icon: '💀', cost: 2 },
     { kind: 'character', id: 'twilight_lich',  name: '暮色巫妖王',   icon: '👑', cost: 2 },
     { kind: 'character', id: 'druid',          name: '德鲁伊',       icon: '🌿', cost: 2 },
-    { kind: 'character', id: 'a_camp',         name: 'A营',          icon: '🗡️', cost: 3 },
-    { kind: 'character', id: 'ender_dragon',   name: '末影龙',       icon: '🐉', cost: 3 },
-    { kind: 'character', id: 'entity303',      name: '实体303',      icon: '🌐', cost: 4 },
+    { kind: 'character', id: 'a_camp',         name: 'A营',          icon: '🗡️', cost: 3, legendary: true },
+    { kind: 'character', id: 'ender_dragon',   name: '末影龙',       icon: '🐉', cost: 3, legendary: true },
+    { kind: 'character', id: 'entity303',      name: '实体303',      icon: '🌐', cost: 4, legendary: true },
+    // v33.50 战令徽章可兑换传说角色（普通商店仍不可购买，只能走勋章兑换/兑换码）
+    { kind: 'character', id: 'sans',           name: 'Sans',         icon: '💀', cost: 6, legendary: true },
+    { kind: 'character', id: 'chara',          name: 'Chara',        icon: '🗡️', cost: 6, legendary: true },
+    { kind: 'character', id: 'banana_cat',     name: 'GOS会长香蕉猫', icon: '🐱', cost: 6, legendary: true },
     // 皮肤
     { kind: 'skin', id: 'skin-steve-angry',      name: '愤怒的史蒂夫', icon: '😤', cost: 2 },
     { kind: 'skin', id: 'skin-enderdragon-mcwar',name: 'MC战纪·末影龙',icon: '🦇', cost: 3 },

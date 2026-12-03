@@ -31,13 +31,29 @@
   0%, 100% { transform: rotate(0deg); }
   50% { transform: rotate(90deg); }
 }
+/* v33.47 竖屏也能玩：不再用全屏遮罩挡死。竖屏仅显示一句轻量提示条，不拦截触摸，
+   3 秒后自动淡出；棋盘布局在下方竖屏媒体查询里等比自适应。 */
 @media (orientation: portrait) {
   #game-screen.active ~ #rotate-hint,
   #game-screen.active #rotate-hint { display: flex; }
 }
-/* v32.45 JS 驱动的竖屏检测（部分 WebView 的 orientation 查询不可靠，双保险） */
 body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
 #game-screen #rotate-hint { position: absolute; }
+
+/* v33.47 竖屏可玩：把遮罩降级为顶部小提示条（pointer-events:none 不挡点击），
+   保留"请横屏游玩"的信息但不再是全屏阻挡层。JS 会在 3 秒后加 .hint-faded 淡出。 */
+#game-screen #rotate-hint {
+  justify-content: flex-start;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 6px);
+  background: transparent;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 79;
+}
+#game-screen #rotate-hint .rotate-icon { font-size: 26px; }
+#game-screen #rotate-hint .rotate-text { font-size: 13px; letter-spacing: 1px; text-shadow: 0 1px 4px #000; }
+#game-screen #rotate-hint .rotate-sub { font-size: 11px; text-shadow: 0 1px 4px #000; }
+#game-screen #rotate-hint.hint-faded { opacity: 0; transition: opacity .6s ease; }
 
 /* ============ 总体框架 ============ */
 #game-screen.active {
@@ -1169,6 +1185,8 @@ body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
   #game-screen .battle-top { padding: 2px 8px; grid-template-columns: minmax(120px, 200px) 1fr auto; }
   #game-screen .battle-top .turn-info { flex-wrap: wrap; justify-content: center; row-gap: 2px; font-size: 11px; padding: 2px 10px; }
   #game-screen .battle-top .turn-info #turn-number { display: none; }
+  /* v33.49：极小横屏隐藏昼夜条，避免 turn-info 换行撑高顶栏压缩棋盘 */
+  #game-screen .battle-top .turn-info #daynight-indicator { display: none !important; }
   #game-screen .turn-timer { min-width: 32px; padding: 1px 6px; font-size: 12px; }
   #game-screen .battle-top .mc-btn { padding: 3px 6px; font-size: 11px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; }
   #game-screen .battle-top .mc-btn .btn-text { font-size: 13px; }
@@ -1720,4 +1738,91 @@ body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
 @media (max-width: 700px) {
   #game-screen .skills-bar.chara-ui .skill-btn,
   #game-screen .ult-slot.chara-ui .skill-btn { min-width: 52px; width: 52px; height: 52px; }
+}
+
+/* ============================================================
+   v33.47 竖屏也能玩（手机网页不能强制横屏，故做竖屏自适应）
+   目标：竖屏下棋盘保持正方形完整可见、顶栏/底栏/技能仍可点，
+   左右信息栏收窄为贴边小条；横屏布局完全不受影响（本段仅 portrait 生效）。
+   ============================================================ */
+@media (orientation: portrait) {
+  /* 顶栏：压缩为两行、缩小按钮，给棋盘让出高度 */
+  #game-screen .battle-top {
+    grid-template-columns: minmax(92px, 1fr) auto;
+    gap: 4px;
+    padding: 3px 6px;
+    padding-top: calc(3px + env(safe-area-inset-top, 0px));
+  }
+  #game-screen .battle-top-center { display: none; }
+  #game-screen .battle-top .turn-info { font-size: 11px; padding: 2px 8px; }
+  #game-screen .battle-top-right { gap: 3px; }
+  #game-screen .battle-top .mc-btn { padding: 3px 5px; font-size: 10px; min-height: 28px; }
+  #game-screen #end-turn-btn { padding: 5px 10px; font-size: 12px; min-height: 30px; }
+  #game-screen .self-slot { max-width: 150px; }
+  #game-screen .boss-slot { width: min(44vw, 240px); }
+
+  /* 左右信息栏收窄贴边，字体缩小但保留可滚动 */
+  #game-screen .battle-left { width: min(84px, 20vw); left: 2px; padding: 2px; }
+  #game-screen .battle-right { width: min(92px, 22vw); right: 2px; padding: 2px; }
+  #game-screen .player-panel { padding: 2px 3px; gap: 3px; }
+  #game-screen .player-avatar-small { width: 20px; height: 20px; font-size: 12px; }
+  #game-screen .player-hp-bar { height: 9px; }
+  #game-screen .player-hp-text { font-size: 8px; line-height: 1; }
+  #game-screen .card-info-dock { padding: 3px; }
+  #game-screen .card-info-dock * { font-size: 10px; }
+
+  /* 底栏：三按钮横排压紧，手牌/技能缩小，尽量少占高度 */
+  #game-screen .battle-bottom { padding: 3px 6px calc(3px + env(safe-area-inset-bottom, 0px)); gap: 4px; }
+  #game-screen .action-buttons { flex-direction: row; align-items: flex-end; gap: 3px; }
+  #game-screen .action-btn { min-width: 42px; min-height: 32px; padding: 2px 4px; font-size: 11px; }
+  #game-screen .attack-btn-main { min-width: 48px; min-height: 36px; padding: 2px 5px; font-size: 11px; }
+  #game-screen .action-icon { font-size: 12px; }
+  #game-screen .hand-area { min-height: 54px; height: 54px; padding: 2px 4px; }
+  #game-screen .hand-area .card { width: 38px; min-width: 38px; height: 50px; }
+  #game-screen .skill-btn { height: 46px; min-width: 44px; padding: 1px 2px; gap: 0; }
+  #game-screen .skill-icon { font-size: 15px; }
+  #game-screen .skill-name { font-size: 8px; }
+  #game-screen .skill-cd { font-size: 8px; }
+  #game-screen .ult-slot .skill-btn.ultimate { height: 50px; }
+  /* 竖屏技能不再扇形旋转，避免错位 */
+  #game-screen .skills-bar .skill-btn { transform: none !important; }
+  #game-screen .ult-slot .skill-btn { transform: none !important; }
+}
+
+/* ============ v33.50 八段时间系统 ============ */
+.daynight-indicator {
+  display: inline-flex; align-items: center; gap: 2px;
+  font-size: 12px; font-weight: 700; line-height: 1;
+  padding: 3px 7px; border-radius: 10px; white-space: nowrap;
+  color: #ffe28a; background: linear-gradient(180deg, rgba(255,190,60,.28), rgba(255,150,40,.14));
+  border: 1px solid rgba(255,200,90,.45); text-shadow: 0 1px 2px rgba(0,0,0,.6);
+}
+.daynight-indicator[data-phase="dusk"] {
+  color: #ffc4a8; background: linear-gradient(180deg, rgba(255,120,70,.32), rgba(180,60,40,.18));
+  border-color: rgba(255,150,110,.5);
+}
+.daynight-indicator[data-phase="ziye"],
+.daynight-indicator[data-phase="midnight"] {
+  color: #cdd8ff; background: linear-gradient(180deg, rgba(120,140,255,.32), rgba(70,80,200,.18));
+  border-color: rgba(150,170,255,.5);
+}
+.daynight-indicator[data-phase="dawn"] {
+  color: #ffd9b0; background: linear-gradient(180deg, rgba(255,170,100,.3), rgba(220,100,60,.16));
+  border-color: rgba(255,190,130,.5);
+}
+.daynight-indicator.daynight-flash { animation: daynightFlash .9s ease-out; }
+@keyframes daynightFlash {
+  0% { transform: scale(1); filter: brightness(1); }
+  30% { transform: scale(1.22); filter: brightness(1.7); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+/* 黑夜氛围：棋盘叠加淡冷色蒙层，不影响点击 */
+#game-screen.is-night #game-board-wrap::after,
+#game-screen.is-night .board-wrapper::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  background: radial-gradient(ellipse at center, rgba(30,40,110,.10), rgba(10,14,50,.34));
+  mix-blend-mode: multiply;
+}
+@media (orientation: portrait) {
+  .daynight-indicator { font-size: 10px; padding: 2px 5px; }
 }

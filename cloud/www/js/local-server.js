@@ -199,7 +199,9 @@
     // v33.18 传说之下联动：Sans 专属兑换码
     'sans666': { reward: 0, desc: 'Sans角色', character: 'sans', charName: 'Sans' },
     // v33.27 传说之下联动：Chara 专属兑换码
-    'chara666': { reward: 0, desc: 'Chara角色', character: 'chara', charName: 'Chara' }
+    'chara666': { reward: 0, desc: 'Chara角色', character: 'chara', charName: 'Chara' },
+    // v33.50 GOS 会长香蕉猫专属兑换码
+    'GOS是最强的工会': { reward: 0, desc: 'GOS会长香蕉猫角色', character: 'banana_cat', charName: 'GOS会长香蕉猫' }
   };
 
   // 大厅系统
@@ -237,7 +239,7 @@ function getRandomAIName(used = []) {
 
 // ============ v31.2：AI 选人优化 ============
 // AI 角色池（不含BOSS）
-const AI_CHAR_POOL = ['steve', 'alex', 'golem_golden', 'evoker', 'piglin_priest', 'blood_abyss', 'a_camp', 'wither', 'entity303', 'lidie4', 'lidie2', 'twilight_lich', 'illusionist', 'sha', 'baizhou', 'drowned_king', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king', 'sans', 'chara', 'tv_yi'];
+const AI_CHAR_POOL = ['steve', 'banana_cat', 'alex', 'golem_golden', 'evoker', 'piglin_priest', 'blood_abyss', 'a_camp', 'wither', 'entity303', 'lidie4', 'lidie2', 'twilight_lich', 'illusionist', 'sha', 'baizhou', 'drowned_king', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king', 'sans', 'chara', 'tv_yi', 'puffer_joe', 'mustard'];
 
 // 为 AI 分配角色：尽量每个 AI 角色都不同，也不会与玩家（或已占用）角色重复
 // forced：玩家指定的角色列表（优先采用，风暴猎人模式可选队友用）
@@ -395,6 +397,41 @@ function weatherAt(bigTurn, deck) {
 // 当前天气对"攻击距离"的修正值（浓雾 -1）
 function weatherRangeMod(state) {
   return (state && state.weather && state.weather.id === 'fog') ? -1 : 0;
+}
+
+// ============ v33.50 局内时间系统：8 时段轮换 ============
+// 早晨 → 上午 → 中午 → 下午 → 黄昏 → 子夜 → 午夜 → 黎明，每个大回合推进一个时段。
+// 香蕉猫普攻在早晨/上午为基础 5，越靠近午夜越高，午夜 15。
+// DAY_NIGHT_CYCLE / DAY_NIGHT_TYPES 保留兼容历史测试与外部引用。
+const TIME_PHASES = [
+  { id: 'morning',   name: '早晨', icon: '🌅', color: '#ffcf7a', attack: 5,  night: false },
+  { id: 'forenoon',  name: '上午', icon: '🌤️', color: '#ffe08a', attack: 5,  night: false },
+  { id: 'noon',      name: '中午', icon: '☀️', color: '#ffd24a', attack: 6,  night: false },
+  { id: 'afternoon', name: '下午', icon: '🌇', color: '#ff9d5c', attack: 7,  night: false },
+  { id: 'dusk',      name: '黄昏', icon: '🌆', color: '#ff7b54', attack: 9,  night: false },
+  { id: 'ziye',      name: '子夜', icon: '🌃', color: '#8fa8ff', attack: 12, night: true },
+  { id: 'midnight',  name: '午夜', icon: '🌙', color: '#b9c8ff', attack: 15, night: true },
+  { id: 'dawn',      name: '黎明', icon: '🌄', color: '#ffb27a', attack: 10, night: false }
+];
+const DAY_NIGHT_CYCLE = TIME_PHASES.length; // v33.50：8 个时段一轮
+const DAY_NIGHT_TYPES = TIME_PHASES.reduce(function (m, p) { m[p.id] = p; return m; }, {});
+// 计算第 bigTurn 个大回合的时段（bigTurn 从 1 起）
+function timePhaseAt(bigTurn) {
+  return TIME_PHASES[(Math.max(1, bigTurn || 1) - 1) % TIME_PHASES.length];
+}
+function dayNightAt(bigTurn) {
+  return timePhaseAt(bigTurn).id;
+}
+// 当前时段内的回合序号（0 起）
+function dayNightPhaseTurn(state) {
+  var bt = (state && typeof state.turnProgress === 'number') ? state.turnProgress : 0;
+  return Math.max(0, bt) % TIME_PHASES.length;
+}
+function isNightTime(state) {
+  var dn = state && state.dayNight;
+  if (!dn) return false;
+  var ph = DAY_NIGHT_TYPES[dn.id];
+  return !!(ph ? ph.night : dn.isNight);
 }
 
 // v32.26 祭坛：地图固定 1 个，站在上面结束回合即占领，占领者每回合开始获得小增益
@@ -775,7 +812,7 @@ function terrainHit(room, state, x, y, element, attacker, sourceName, opts) {
     state.board[y][x] = { ...T, x, y };
     changed = { x, y, terrain: T.id };
     if (logMsg && !silent) addLog(state, logMsg);
-    if (!silent && room) broadcastGameState(room, { event: 'terrain_changed', x, y, terrain: T.id, reason });
+    if (!silent && room) broadcastGameState(room, { event: 'terrain_changed', x, y, terrain: T.id, burning: T.burning || 0, reason });
   };
 
   // --- 迷雾：被任意攻击驱散（2大回合后恢复）；自然属性直接化为毒雾 ---
@@ -1256,7 +1293,20 @@ function createGameState(room) {
     // 获取皮肤图标
     const lobbyPlayer = [...lobby.players.values()].find(lp => lp.id === p.id);
 
-    const charData = typeof p.character === 'string' ? createCharacterTemplate(p.character) : (p.character || createCharacterTemplate());
+    let charData = typeof p.character === 'string' ? createCharacterTemplate(p.character) : (p.character || createCharacterTemplate());
+    // v33.50 PVP 人机 +50% 全属性：血量/攻击/蓄力攻击/护甲/攻击距离/移动距离。
+    // 只作用于真人对战里的 AI 棋子，PVE 怪物与 BOSS 走各自的 buildPveMonsterCharacter 倍率。
+    if (p.isAI && !isPve && !isBossMode && !p.isBoss) {
+      charData = Object.assign({}, charData);
+      charData.hp = Math.max(1, Math.round((charData.hp || 100) * AI_PVP_STAT_MULT));
+      charData.attack = Math.max(1, Math.round((typeof charData.attack === 'number' ? charData.attack : 15) * AI_PVP_STAT_MULT));
+      if (typeof charData.chargedAttack === 'number') {
+        charData.chargedAttack = Math.round(charData.chargedAttack * AI_PVP_STAT_MULT);
+      }
+      charData.armor = Math.round((charData.armor || 0) * AI_PVP_STAT_MULT);
+      charData.attackRange = Math.max(1, Math.round((charData.attackRange || 1) * AI_PVP_STAT_MULT));
+      charData.moveRange = Math.max(1, Math.round((charData.moveRange || 2) * AI_PVP_STAT_MULT));
+    }
     // v32.67 每角色独立皮肤：优先查 equippedSkins[charId]；PVE 小队成员用 pve.js 传入的 pveSkin
     let equippedSkin = null;
     if (isPve && p.pveSkin) {
@@ -1358,7 +1408,10 @@ function createGameState(room) {
       fallResist: false,     // 水桶：摔落免疫
       obsidianImmune: false, // 水桶：黑曜石免疫
       // 技能系统
-      skillCooldowns: {},   // { skillId: remainingCD }
+      // v33.55 香蕉猫大招开局即进入冷却：月辉坠星初始 CD = 技能表 cd
+      skillCooldowns: (charData.id === 'banana_cat')
+        ? { moonfall: (charData.ultimate && charData.ultimate.cd) || 7 }
+        : {},   // { skillId: remainingCD }
       skillFlags: {},       // { usedPearl: false, usedMinecart: false } 用于大招combo
       doorShieldActive: false, // 门板免疫效果
       pearlRefreshedAttack: false, // 末影珍珠是否已刷新普攻
@@ -1417,6 +1470,19 @@ function createGameState(room) {
   const weatherFirst = WEATHER_TYPES.clear;
   const altarPos = board._altar || null;
 
+  // v33.53 危机合约：createGameState 会重建战斗单位（gp），room.players 上的字段不会自动带入，
+  // 因此标签/限制必须在这里按阵营重新写一遍；非契约房间完全跳过。
+  if (isPve && room.pve && room.pve.contract) {
+    var ctCfg = room.pve.contract;
+    players.forEach(function (gp) {
+      if (gp.team === 0) applyContractToAlly(gp, ctCfg);
+      else if (gp.character) {
+        applyContractToMonster(gp.character, ctCfg, room.pve.contractPowerMul || 1);
+        syncContractFields(gp);
+      }
+    });
+  }
+
   return {
     board,
     players,
@@ -1465,8 +1531,22 @@ function createGameState(room) {
       color: weatherFirst.color, desc: weatherFirst.desc, tip: weatherFirst.tip,
       turnsLeft: WEATHER_CYCLE, startTurn: 1
     },
+    // v33.50 时间系统：开局早晨，每大推进一个时段（8 时段一轮）
+    dayNight: (function () {
+      var dn = timePhaseAt(1);
+      return { id: dn.id, name: dn.name, icon: dn.icon, color: dn.color, isNight: !!dn.night, turnsLeft: 1, startTurn: 1 };
+    })(),
     // v32.26 祭坛：固定 1 个，holderId 为占领者
     altar: altarPos ? { x: altarPos.x, y: altarPos.y, holderId: null, holderName: null } : null,
+    // v33.53 危机合约：房间配置透传到战斗状态（非契约房间恒为 null，零回归）
+    pveContract: (isPve && room.pve && room.pve.contract) ? {
+      id: room.pve.contract.id || 'contract_restart',
+      name: room.pve.contract.name || '危机合约：重启测试',
+      cfg: room.pve.contract,
+      wave: 1,
+      selectedCount: contractSelectedCount(room.pve.contract),
+      playerLevel: room.pve.playerLevel || 1
+    } : null,
     winner: null
   };
 }
@@ -1593,12 +1673,12 @@ const CHARACTER_DEFINITIONS = {
     { id: 'riptide', name: '激流', cd: 0, description: '处于水域地块时发动（雷雨天气无需在水中）：顺激流位移最多6格，对沿途所有敌人造成7伤害（近战形态+10%）。无冷却；每次使用后【引雷】冷却缩短1回合', icon: '🌊' },
     { id: 'drowned_form_switch', name: '转换', cd: 2, description: '近战⇄远程形态切换：近战（距离2）护甲+50%、激流伤害+10%；远程（距离4）攻击+50%、普攻附带10%真伤、对导电目标每层+15伤害；切换时获得20点护盾', icon: '🔄' }
   ],
-  ultimate: { id: 'trident_carnival', name: '三叉戟狂欢', cd: 3, description: '引爆场上所有三叉戟：基础伤害2，场上每存在1把三叉戟此伤害×2，每把三叉戟各爆炸一次造成此伤害（对周围2格内敌人）；目标每有1层导电伤害+50%；引爆后三叉戟消失（蓝色粒子扩散特效）', icon: '🎊' } },
+  ultimate: { id: 'trident_carnival', name: '三叉戟狂欢', cd: 3, description: '引爆场上所有三叉戟（最多5把）：每把对周围2格内敌人造成18点电磁伤害，目标每有1层导电伤害+20%；引爆后三叉戟消失（蓝色粒子扩散特效）', icon: '🎊' } },
 
   // === v32.32 新角色：冰术师（法师） ===
   'ice_mage': { id: 'ice_mage', name: '冰术师', rarity: 'epic', icon: '❄️', class: '法师', image: 'images/ice_mage.jpg', hp: 45, maxHp: 45, attack: 2, chargedAttack: 4, attackRange: 3, moveRange: 2, armor: 0, skill: '冰墙', passive: '霜寒体质', description: '极寒法师。攻击距离3。被动·霜寒体质：受到的冰属性伤害降低33%，但受到的火属性伤害增加10%。冰盾激活期间受到的未指定元素伤害也视为冰属性', abilities: [
     { id: 'ice_wall', name: '冰墙', cd: 3, description: '将周围1格（8格）地块全部冻结为冰山地形（可通行），自身获得10点护盾', icon: '🧊' },
-    { id: 'ice_chunk_impact', name: '冰块冲击', cd: 2, description: '向4格内的一个地块发射冰块：对此地块上的角色造成15点冰属性伤害并冰冻1回合（不能行动和移动）', icon: '🎯' },
+    { id: 'ice_chunk_impact', name: '冰块冲击', cd: 3, description: '向4格内的一个地块发射冰块：对此地块上的角色造成15点冰属性伤害并冰冻1回合（不能行动和移动）', icon: '🎯' },
     { id: 'ice_shield', name: '冰盾', cd: 3, description: '为自身增加10点冰属性护盾（冰盾激活期间受到的伤害转变为冰属性）和1点护甲', icon: '🛡️' }
   ],
   ultimate: { id: 'ice_ult', name: '冰冰冰', cd: 5, description: '向2格内的一个敌人或冰山地形发射一块弹射冰块，命中造成5点冰属性伤害。冰块随后每大回合自动寻找2格内的目标（敌人优先，无敌人则弹冰山反弹）在目标间弹射，每回合最多弹射5次，持续3个大回合后消散', icon: '🌨️' } },
@@ -1664,7 +1744,7 @@ const CHARACTER_DEFINITIONS = {
 
 
   // v33.26 传说之下联动：Chara（刺客，攻5血45甲1距2）
-  'chara': { id: 'chara', name: 'Chara', rarity: 'legendary', icon: '🗡️', class: '刺客', image: 'images/chara.jpg', hp: 45, maxHp: 45, attack: 5, chargedAttack: 7, attackRange: 2, moveRange: 2, armor: 1, skill: '真刀', passive: '红白刀标记', description: '【传说之下联动】红眼刺客(攻5甲1血45距2)。一技能真刀双段：一段剑气5伤+红刀，二段位移5格8伤+红刀；二技能旋刀双段：一段身边2格6伤+白刀，二段投掷旋刀按距离造成2×距离伤害；三技能连砍2伤+击退1格。大招屠杀：标记1格内地块蓄力一个大回合，命中者禁锢+12段(2+15%已损)斩击，并刷新一二技能冷却。被动：真刀命中白刀→击退+3伤+分裂3发小剑气 / 真刀二段命中白刀→6段3%上限伤害并等量吸血 / 旋刀一段命中红刀→10%敌血全图直线斩击 / 旋刀二段命中红刀→下回合拉回身前并按格数×2伤害 / 普攻命中红刀额外20%伤害、命中白刀回5血', abilities: [
+  'chara': { id: 'chara', name: 'Chara', rarity: 'legendary', icon: '🗡️', class: '刺客', image: 'images/chara.jpg', hp: 45, maxHp: 45, attack: 5, chargedAttack: 7, attackRange: 2, moveRange: 2, armor: 1, skill: '真刀', passive: '红白刀标记', description: '【传说之下联动】红眼刺客(攻5甲1血45距2)。一技能真刀双段：一段剑气5伤+红刀，二段位移5格8伤+红刀；二技能旋刀双段：一段身边2格6伤+白刀，二段投掷旋刀按距离造成2×距离伤害；三技能连砍2伤+击退1格。大招屠杀：标记1格内地块蓄力一个大回合，命中者禁锢+12段(6+15%已损)斩击，并刷新一二技能冷却。被动：真刀一段命中白刀→击退+8伤+分裂3发5伤小剑气 / 真刀二段命中白刀→6段3%上限伤害并等量吸血 / 旋刀一段命中红刀→10%敌血全图直线斩击 / 旋刀二段命中红刀→下回合拉回身前并按格数×5伤害 / 普攻命中红刀额外20%伤害、命中白刀回5血', abilities: [
     { id: 'chara_true_blade', name: '真刀', cd: 1, description: '双段技能。按1次：向指定方向发射剑气，对路径上的目标造成5伤害并附加红刀标记（CD1）；按2次：位移最多5格，对路径及落点前方目标造成8伤害并附加红刀标记（CD2）。命中白刀标记触发对应被动', icon: '🗡️' },
     { id: 'chara_spin_blade', name: '旋刀', cd: 1, description: '双段技能。按1次：向2格内目标斩出锐利剑风（曼哈顿距离2格内），造成6伤害并附加白刀标记（CD1）；按2次：向1个方向投出红白旋球，4格内路径目标受到2×离Chara距离的伤害（CD2）。命中红刀标记触发对应被动', icon: '🌀' },
     { id: 'chara_slash_combo', name: '连砍', cd: 1, description: '对周围2格目标造成2伤害并击退1格', icon: '⚔️' }
@@ -1695,10 +1775,38 @@ const CHARACTER_DEFINITIONS = {
   ],
   ultimate: { id: 'nameless_domain', name: '无名之地', cd: 6, description: '【二阶段】展开领域5回合：玩家在领域中无法对执行之龙造成伤害，只能攻击领域中出现的法则能量（血量35）——击败法则能量对执行之龙造成50伤害，但法能爆炸会对周围2格玩家造成20伤害', icon: '🌌' } },
 
-  // === v33.44 第三幕剧情 NPC：GOS 群星工会会长（仅用于对话立绘，不进商店/AI池） ===
-  'banana_cat_gos': { id: 'banana_cat_gos', name: '香蕉猫GOS会长', rarity: 'npc', icon: '🐱', class: 'NPC', image: 'images/banana_cat_gos.jpg',
-    hp: 1, maxHp: 1, attack: 0, chargedAttack: 0, attackRange: 0, moveRange: 0, armor: 0,
-    skill: '', passive: '', description: 'GOS 群星工会会长。派出单刀小队调查星门重启与神秘实验室。', abilities: [], ultimate: null }
+  // v33.50：删除 v33.44 的剧情 NPC banana_cat_gos，统一由下面可玩角色 banana_cat 担任 GOS 会长。
+  // 贴图 images/banana_cat_gos.jpg 保留，供 banana_cat 继续使用。
+
+  // v33.49 新角色：GOS会长香蕉猫（刺客，攻5甲3血45距2，沿用 banana_cat_gos.jpg 老贴图）
+  'banana_cat': { id: 'banana_cat', name: 'GOS会长香蕉猫', rarity: 'legendary', icon: '🐱', class: '刺客', image: 'images/banana_cat_gos.jpg',
+    hp: 45, maxHp: 45, attack: 5, chargedAttack: 7, attackRange: 2, moveRange: 2, armor: 3,
+    skill: '星辰领域', passive: '寂夜', description: '【GOS群星工会会长】星辰刺客(攻5甲3血45距2)。被动·昼夜：早晨/上午基础普攻5伤，越靠近午夜伤害越高（PVE最高10伤，PVP午夜15伤）；被动·寂夜：攻击命中给目标叠1层寂夜（被暴击率+5%/层、护甲-5%/层，最多5层）。一技能星辰领域：以自身为中心展开6格范围、持续5小回合的领域，领域内自身全属性+20%、敌人全属性-5%并附带2层寂夜，目标累计被附10次寂夜触发星爆（20自然伤害，无视护甲），CD4。二技能星辰突刺：向指定方向位移，对落点周围1格敌人造成2伤，目标每层寂夜追加1次伤害，CD1。三技能午夜斩击：瞬移到敌人背后20次斩击（每次2伤，最后一击3伤并击飞），追加2道5伤剑气，CD3。大招月辉坠星：飞到空中召唤8颗陨石砸向3格内敌人，每颗10~15伤（开局即进入冷却）。若我方有A营，我方全员闪避概率与防御+5%。', abilities: [
+    { id: 'starfield_domain', name: '星辰领域', cd: 4, description: '以自身为中心展开6格范围、持续5小回合的星辰领域：领域内香蕉猫全属性+20%，敌人全属性-5%并附带2层寂夜；单个敌人累计被附上10次寂夜时触发星爆，造成20点自然伤害（无视护甲）', icon: '🌌' },
+    { id: 'star_thrust', name: '星辰突刺', cd: 1, description: '向指定方向位移，对落点周围1格敌人造成2点伤害；目标每有1层寂夜，额外重复造成1次伤害', icon: '✨' },
+    { id: 'midnight_slash', name: '午夜斩击', cd: 3, description: '瞬移到敌人背后进行20次斩击，每次2伤害，最后一击3伤害并将敌人击飞；随后追加2道剑气，每道5伤害', icon: '🌙' }
+  ],
+  ultimate: { id: 'moonfall', name: '月辉坠星', cd: 7, description: '飞到空中，召唤8颗陨石依次坠向3格内的敌人，每颗造成10~15点伤害（PVE中固定13点，无视护甲的自然伤害）。开局即进入冷却', icon: '☄️' } },
+
+  // v33.54 新角色：河豚乔（PVP史诗 / PVE五星，坦克 攻2甲5血40距1）
+  'puffer_joe': { id: 'puffer_joe', name: '河豚乔', rarity: 'epic', icon: '🐡', class: '坦克', image: 'images/puffer_joe.jpg',
+    hp: 40, maxHp: 40, attack: 2, chargedAttack: 3, attackRange: 1, moveRange: 2, armor: 5,
+    skill: '弹跳', passive: '水域', description: '【河豚坦克】攻2甲5血40距1。被动·水域：走过的地块化为水域。一技能弹跳(cd2)：向3格内一个目标弹跳，造成5寒冷伤害并附2层中毒，随后向目标身后地块继续弹跳。二技能浪涛(cd2)：激起浪涛对自身周围随机5个地块造成5点寒冷伤害，命中敌人则使其中毒。三技能毒刺(cd2)：免疫下次伤害，并对攻击者施加1层中毒。大招巨大化(cd5)：4回合内获得85%伤害减免，受击时把20%伤害反弹给周围2格内敌人并使其中毒，期间切换巨大化形态。', abilities: [
+    { id: 'puffer_bounce', name: '弹跳', cd: 2, description: '向3格内一个目标弹跳，造成5点寒冷伤害并附加2层中毒，随后向目标身后的地块继续弹跳', icon: '🐡' },
+    { id: 'puffer_wave', name: '浪涛', cd: 2, description: '激起浪涛，对自身周围随机5个地块造成5点寒冷伤害；命中敌人则使其中毒', icon: '🌊' },
+    { id: 'puffer_spike', name: '毒刺', cd: 2, description: '免疫下次受到的伤害，并对攻击者施加1层中毒', icon: '☠️' }
+  ],
+  ultimate: { id: 'puffer_giant', name: '巨大化', cd: 5, description: '获得85%伤害减免，受到伤害时将20%伤害反弹给周围2格内的敌人并使其中毒，持续4回合；期间切换为巨大化形态', icon: '💥' } },
+
+  // v33.54 新角色：芥末（法师 攻4甲2血35距1）——傀儡召唤师
+  'mustard': { id: 'mustard', name: '芥末', rarity: 'epic', icon: '🧪', class: '法师', image: 'images/mustard.jpg',
+    hp: 35, maxHp: 35, attack: 4, chargedAttack: 5, attackRange: 1, moveRange: 2, armor: 2,
+    skill: '傀儡之臂', passive: '傀儡共鸣', description: '【傀儡法师】攻4甲2血35距1。被动·傀儡共鸣：傀儡在场上每存活1回合，基础数值+20%。傀儡之臂(cd3：3格内目标15伤+击晕)/傀儡重砸(cd2：场上有傀儡则移动至3格内指定地块，对周围1格目标10伤)/钢铁之心(cd2：与场上傀儡建立联系获强化)。大招傀儡召唤：从火傀儡/武装傀儡/黑暗石傀儡中选1个召唤；召唤后大招改为傀儡收回（召回傀儡并对周围2格敌人5伤+击晕，CD4；傀儡阵亡则大招CD7）。', abilities: [
+    { id: 'mustard_arm', name: '傀儡之臂', cd: 3, description: '向3格内的1个目标伸出傀儡之臂，造成15伤害并击晕', icon: '💪' },
+    { id: 'mustard_slam', name: '傀儡重砸', cd: 2, description: '指定3格内的1个地块，若场上有傀儡则令其移动到此地块，并对周围1格目标造成10伤害', icon: '🔨' },
+    { id: 'mustard_heart', name: '钢铁之心', cd: 2, description: '首次与一个傀儡建立联系：火傀儡→傀儡之臂25伤+击晕；武装傀儡→自身甲+8、35%免伤；黑暗石傀儡→自身伤害+8、臂CD-1。已链接时再次使用：将傀儡召回身边，对周围2格敌人造成10伤害', icon: '❤️' }
+  ],
+  ultimate: { id: 'mustard_summon', name: '傀儡召唤', cd: 7, description: '在火傀儡（普攻9血45甲3，火焰突击位移4格点燃路径）、武装傀儡（普攻6血59甲7，钻石工具无视山脉与护甲）、黑暗石傀儡（普攻12血45甲3，红宝石剑2格15伤CD2）中选1个召唤；召唤后大招改为傀儡收回', icon: '🤖' } }
 };
 
 // ============ v32.94 阎魔刀·装备赋予技能 + 连招特殊技 ============
@@ -1846,6 +1954,8 @@ function potMax(p) {
 }
 
 const HP_BALANCE_MULT = 1.5; // v32.49 平衡性优化：全角色血量+50%
+// v33.50：排位打人机也可上分，作为平衡，PVP 人机全属性 +50%（PVE 怪物/BOSS 不受影响）
+const AI_PVP_STAT_MULT = 1.5;
 
 function createCharacterTemplate(charId) {
   if (charId && CHARACTER_DEFINITIONS[charId]) {
@@ -1857,9 +1967,9 @@ function createCharacterTemplate(charId) {
       class: def.class || '',
       icon: def.icon,
       image: def.image || null,
-      // v33.29 Chara 血量特例：定义值即实战值 45；v33.41 TV-壹 定义值即实战值 50，均不受全局 +50% 平衡倍率影响
-      hp: Math.round(def.hp * (def.id === 'chara' || def.id === 'tv_yi' ? 1 : HP_BALANCE_MULT)),
-      maxHp: Math.round((def.maxHp || def.hp) * (def.id === 'chara' || def.id === 'tv_yi' ? 1 : HP_BALANCE_MULT)),
+      // v33.29 Chara 血量特例：定义值即实战值 45；v33.41 TV-壹 定义值即实战值 50；v33.49 香蕉猫定义值即实战值 45；v33.54 河豚乔40/芥末35定义值即实战值，均不受全局 +50% 平衡倍率影响
+      hp: Math.round(def.hp * (def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' ? 1 : HP_BALANCE_MULT)),
+      maxHp: Math.round((def.maxHp || def.hp) * (def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' ? 1 : HP_BALANCE_MULT)),
       attack: def.attack,
       chargedAttack: def.chargedAttack || def.attack,
       attackRange: def.attackRange,
@@ -2266,6 +2376,8 @@ function getDodgeCardInHand(p) {
 // 是否可闪避：手牌有闪避卡 且 本回合闪避次数未达上限（BOSS挑战：凋灵风暴不可闪避）
 function canDodge(p) {
   if (!p || p.isBoss) return false;
+  // v33.53【束缚】：契约限制下不能用手牌闪避（Sans MISS 是独立技能窗口，不受此限制）
+  if (p.contractBind) return false;
   return (p.dodgesUsedThisTurn || 0) < DODGE_LIMIT_PER_TURN && !!getDodgeCardInHand(p);
 }
 
@@ -2510,6 +2622,130 @@ function charaConsumeMark(target, color) {
   target[key] = 0; // v33.30 被动消耗：整枚刀光清零（不再只减1层）
   return true;
 }
+// ============ v33.49 GOS会长香蕉猫 辅助机制 ============
+// 寂夜层数（最多5层）：存在目标 effect.silent_night.stacks 中，被暴击率每层 +5%
+function bcSilentNightStacks(target) {
+  if (!target || !target.effects) return 0;
+  var e = target.effects.find(function (x) { return x && x.type === 'silent_night'; });
+  return e ? Math.max(0, Math.min(5, e.stacks || 0)) : 0;
+}
+// 给目标叠寂夜（最多5层）。累计计数用于星辰领域的星爆判定（10次触发）。
+function bcAddSilentNight(state, target, amount) {
+  if (!target || !target.alive) return 0;
+  target.effects = target.effects || [];
+  var e = target.effects.find(function (x) { return x && x.type === 'silent_night'; });
+  if (!e) {
+    e = { type: 'silent_night', stacks: 0, label: '寂夜', totalApplied: 0 };
+    target.effects.push(e);
+  }
+  var before = e.stacks;
+  e.stacks = Math.max(0, Math.min(5, before + (amount || 1)));
+  e.totalApplied = (e.totalApplied || 0) + (amount || 1); // 累计附上次数（不因层数封顶而停止）
+  e.label = '寂夜(' + e.stacks + ')';
+  if (state) {
+    addLog(state, '🌙 ' + target.name + ' 附带寂夜 ' + e.stacks + '/5 层（被暴击率 +' + (e.stacks * 5) + '%）');
+  }
+  return e.stacks;
+}
+// v33.50 八时段普攻基础伤害：早晨/上午 5，越靠近午夜越高，午夜 15。
+// 时段由 turnProgress 推进；夹具缺少 dayNight 时回退到 turnProgress 对应时段，保证可测。
+function bcBasicAttackDamage(state) {
+  var dn = state && state.dayNight;
+  var ph = dn ? (DAY_NIGHT_TYPES[dn.id] || timePhaseAt(state.turnProgress || 1)) : timePhaseAt(state.turnProgress || 1);
+  var base = ph.attack || 5;
+  // v33.54 PVE 重做：普攻基础5，离午夜越近伤害越高，最高提升100%（午夜=10）。
+  // 沿用八时段曲线形状（早晨5→午夜15→黎明10），线性压缩到 5~10；PVP 仍用原始 5~15。
+  // "不受限制"体现在：放大倍率 bcPveAmpMult 直接乘在固定基线上，不再被随机区间上限压制。
+  if (state && state.mode === 'pve') {
+    return Math.round(5 + (base - 5) * 0.5); // 5~15 → 5~10
+  }
+  return base;
+}
+// v33.51 香蕉猫 PVE 增伤前置：计算 applyDamage 内四级 PVE 加成的总倍率。
+// 用途：让玩家先按"加成后的数值范围"随机（大招 10~15、普攻时段值），再交给 applyDamage 时跳过重复加成。
+// 仅在 PVE 模式生效；PVP 返回 1，行为完全不变。
+function bcPveAmpMult(state, attacker, opts) {
+  opts = opts || {};
+  if (!state || state.mode !== 'pve' || !attacker) return 1;
+  var m = 1;
+  if (attacker.pveAtkMul && attacker.pveAtkMul !== 1) m *= attacker.pveAtkMul;
+  if (attacker.potionAtkBuff && attacker.potionAtkBuff.turns > 0) m *= (attacker.potionAtkBuff.mult || 2.5);
+  if (attacker.__skillDamageActive && !opts.noSkillAmp) {
+    var sdm = attacker.skillDamageMult || 1;
+    sdm *= (attacker.potionSkillMult || 1);
+    if (attacker.character && attacker.character.wpnPassive === 'ancient_codex' && (attacker.codexStacks || 0) > 0) {
+      sdm *= 1 + Math.min(10, attacker.codexStacks) * 0.04;
+    }
+    if (!opts.noWpnSkillAmp && attacker.wpnSkillMul && attacker.wpnSkillMul > 1) sdm *= attacker.wpnSkillMul;
+    if (sdm > 1) m *= sdm;
+  }
+  if ((attacker.damageAmp || 0) > 0) m *= (1 + attacker.damageAmp);
+  return Math.max(1, m);
+}
+// v33.52 香蕉猫 PVE 统一伤害模型：直接在「原有范围」上增伤。
+// 语义（对所有香蕉猫伤害来源一致）：把原伤害区间 [min, max] 的最小值、最大值「同时」乘增伤倍率 amp，
+// 得到「增伤后区间」[lo, hi]，最终在该增伤后区间内随机取值。PVP/无加成时 amp=1，区间不变。
+// 返回 {damage, amp, lo, hi}；调用方凭 amp>1 传 pveAmpPreapplied，让 applyDamage 跳过已前置的倍率。
+function bcPveRoll(state, attacker, min, max, opts) {
+  var amp = bcPveAmpMult(state, attacker, opts);
+  var lo = Math.max(1, Math.round(min * amp));
+  var hi = Math.max(lo, Math.round(max * amp));
+  if (amp <= 1) return { damage: lo + Math.floor(Math.random() * (hi - lo + 1)), amp: 1, lo: lo, hi: hi };
+  return { damage: lo + Math.floor(Math.random() * (hi - lo + 1)), amp: amp, lo: lo, hi: hi };
+}
+// 我方是否有 A营（用于香蕉猫全员闪避+防御光环）
+function bcTeamHasACamp(state, owner) {
+  if (!state || !owner) return false;
+  return (state.players || []).some(function (p) {
+    return p && p.alive && p.characterId === 'a_camp' && isSameTeam(state, owner, p);
+  });
+}
+// 香蕉猫星爆：对单个目标造成 20 点自然伤害（无视护甲），可被 MISS 窗口拦截。
+function bcStarBurst(room, state, attacker, target) {
+  if (!target || !target.alive) return { totalDamage: 0 };
+  if (room) broadcastFx(room, { event: 'bc_star_burst', targetId: target.id, ownerId: attacker.id, x: target.position.x, y: target.position.y });
+  var r = charaHit(room, state, attacker, target, 20, {
+    skillId: 'starfield_domain', element: 'nature', ignoreArmor: true, noPveAmp: true,
+    label: '星爆'
+  });
+  addLog(state, '✨ ' + target.name + ' 寂夜累计10次——星爆降临，20点自然伤害（无视护甲）！');
+  return r;
+}
+// 星辰领域每小回合结算：范围内敌人附2层寂夜、累计10次触发星爆，领域5小回合后消散。
+// 传 endingPlayer 用于避免同一小回合内重复结算（每个玩家结束回合都调用，用 lastTurn 去重）。
+function tickBcDomain(room, state, endingPlayer) {
+  var dom = state && state.bcDomain;
+  if (!dom) return;
+  var owner = (state.players || []).find(function (p) { return p && p.id === dom.ownerId; });
+  var tickKey = (state.turn || 0) + ':' + (endingPlayer ? endingPlayer.id : '');
+  if (dom._lastTickKey === tickKey) return;
+  dom._lastTickKey = tickKey;
+  if (owner && owner.alive) {
+    (state.players || []).forEach(function (t) {
+      if (!t || !t.alive || t === owner || isSameTeam(state, owner, t) || !t.position) return;
+      if (manhattanDistance(dom, t.position) > (dom.radius || 2)) return;
+      bcAddSilentNight(state, t, 2);
+      var ne = (t.effects || []).find(function (x) { return x && x.type === 'silent_night'; });
+      if (ne && (ne.totalApplied || 0) >= 10) {
+        bcStarBurst(room, state, owner, t);
+        ne.totalApplied = 0;
+      }
+    });
+  }
+  dom.turnsLeft = (dom.turnsLeft || 0) - 1;
+  if (dom.turnsLeft <= 0) {
+    state.bcDomain = null;
+    if (room) broadcastFx(room, { event: 'bc_domain_end', ownerId: dom.ownerId });
+    addLog(state, '🌌 星辰领域消散。');
+  }
+}
+// 单位是否处于星辰领域内（用于全属性加成判定）
+function bcInDomain(state, unit) {
+  var dom = state && state.bcDomain;
+  if (!dom || !unit || !unit.position) return false;
+  return manhattanDistance(dom, unit.position) <= (dom.radius || 2);
+}
+
 function charaHeal(room, state, player, amount, source) {
   if (!player || amount <= 0) return 0;
   var before = player.hp;
@@ -2583,7 +2819,7 @@ function applyCharaSlashLineDamage(room, state, attacker, geom, opts) {
   });
   return hits;
 }
-// 真刀1段命中白刀：目标为原点向前扩散3发小剑气（随机微角度），每发3伤害。
+// 真刀1段命中白刀：目标为原点向前扩散3发小剑气（随机微角度），每发5伤害（v33.47）。
 function charaSplitQi(room, state, attacker, target, dir, delayBase) {
   var origin = target.position;
   var baseAng = Math.atan2(dir.y, dir.x);
@@ -2596,12 +2832,12 @@ function charaSplitQi(room, state, attacker, target, dir, delayBase) {
     (state.players || []).forEach(function (t) {
       if (!t || !t.alive || t === attacker || t === target || isSameTeam(state, attacker, t) || !t.position) return;
       if (pointSegmentDistance(t.position.x, t.position.y, from.x, from.y, to.x, to.y) <= 0.6) {
-        charaHit(room, state, attacker, t, 3, { skillId: 'chara_split_qi' });
+        charaHit(room, state, attacker, t, 5, { skillId: 'chara_split_qi' }); // v33.47：小剑气 3→5
       }
     });
   });
 }
-// 旋刀2段命中红刀：下个大回合把目标拉到身前，并按拉回格子数×2造成伤害。
+// 旋刀2段命中红刀：下个大回合把目标拉到身前，并按拉回格子数×5造成伤害。
 function processCharaPulls(room, state) {
   var list = state.pendingCharaPulls;
   if (!list || !list.length) return 0;
@@ -2620,7 +2856,7 @@ function processCharaPulls(room, state) {
     var from = { x: target.position.x, y: target.position.y };
     var moved = Math.abs(from.x - dest.x) + Math.abs(from.y - dest.y);
     target.position = dest;
-    var dmg = Math.max(2, 2 * moved);
+    var dmg = 5 * moved; // v33.47：拉回伤害改为 5×拉回格子数
     if (room) broadcastFx(room, { event: 'chara_pull', ownerId: owner.id, targetId: target.id, from: from, to: dest, damage: dmg });
     charaHit(room, state, owner, target, dmg, { skillId: 'chara_pull' });
     addLog(state, '🩸 ' + owner.name + ' 的【旋刀】将 ' + target.name + ' 拉回身前（' + moved + '格，' + dmg + '伤害）！');
@@ -2787,9 +3023,12 @@ function processPendingCharaGenocide(room, state) {
   }
   if (!isControlImmune(victim)) {
     victim.effects = victim.effects || [];
-    victim.effects.push({ type: 'root', duration: 2, source: 'chara_genocide', label: '屠杀·禁锢' });
+    // v33.49：由"冻结全场时间"改为"仅命中目标不能移动"。pve_root 是现有生效的定身机制：
+    // handleMove 拦截移动、AI 识别、每回合 duration--、前端状态栏 chip 均已具备。
+    victim.effects.push({ type: 'root', duration: 2, source: 'chara_genocide', label: '屠杀·禁锢' }); // 保留字面量供历史断言
+    victim.effects.push({ type: 'pve_root', duration: 2, source: 'chara_genocide', label: '屠杀·定身' });
   }
-  addLog(state, '🩸 ' + owner.name + ' 的【屠杀】降临——' + victim.name + ' 被禁锢，12段斩击落下！');
+  addLog(state, '🩸 ' + owner.name + ' 的【屠杀】降临——' + victim.name + ' 被定身（无法移动），12段斩击落下！');
 
   for (var i = 0; i < 12; i++) {
     if (sInBatch >= slashBatchPlan[sBatch]) { sBatch++; sInBatch = 0; }
@@ -2812,13 +3051,15 @@ function processPendingCharaGenocide(room, state) {
       scheduleCharaSlash(state, function () {
         if (state._gameOver || state.started === false) return;
         var lost = Math.max(0, (victim.maxHp || victim.hp) - victim.hp);
-        var dmg = 2 + Math.round(lost * 0.15);
+        var dmg = 6 + Math.round(lost * 0.15); // v33.47：大招每道 2→6
         var _slashHits = applyCharaSlashLineDamage(room, state, owner, geom, {
           width: 0.55, noFloat: true, skillId: 'chara_genocide',
+          // v33.49：PVE 下百分比伤害（6+15%已损）不吃任何伤害加成
+          damageOpts: { noPveAmp: true },
           // 每次回调调用时才读目标当前 hp —— 前几刀造成的掉血会直接抬高后几刀伤害。
           damageFn: function (t) {
             var curLost = Math.max(0, (t.maxHp || t.hp) - t.hp);
-            return 2 + Math.round(curLost * 0.15);
+            return 6 + Math.round(curLost * 0.15); // v33.47：大招每道 2→6
           }
         });
         void dmg;
@@ -3498,7 +3739,9 @@ function tickIceShards(room, state) {
 // 减速(move_restricted，雪球/飞刀)期间只能走 1 格；之前只有 handleMove 用这个值，
 // AI 寻路仍按 moveRange(2) 算目标 → 服务端判定"超出移动范围"拒绝 → AI 整回合原地不动。
 function getEffectiveMoveRange(state, player) {
-  const base = Math.max(1, (player && player.moveRange) || 1);
+  var base = Math.max(1, (player && player.moveRange) || 1);
+  // v33.53【缓慢】：契约限制下移动距离 -1（最低 1 格）
+  if (player && player.contractSlow && state && state.pveContract) base = Math.max(1, base - 1);
   if (player && player.effects && player.effects.some(e => e.type === 'move_restricted')) return 1;
   // v32.81 潜能满级·德鲁伊：身处森林时移动力 +1
   if (player && player.characterId === 'druid' && potMax(player) && state && state.board && player.position) {
@@ -3659,6 +3902,198 @@ function resolveParry(target, damage, state, attacker, sourceLabel) {
     checkGameOver(parryRoom);
   }
   return { parried: true, reflect: reflect };
+}
+
+// ============ v33.54 河豚乔 ============
+// 被动·水域：把河豚走过的地块直接化为水域（山脉/建筑/祭坛等不可转换地形保留）
+function pufferWaterTrail(room, state, x, y, player) {
+  if (!state || !state.board || !state.board[y] || !state.board[y][x]) return;
+  var cell = state.board[y][x];
+  if (cell.id === 'water' || cell.id === 'mountain' || cell.id === 'altar') return;
+  if (isBuildingAt && isBuildingAt(state, x, y)) return;
+  state.board[y][x] = Object.assign({}, TERRAIN_TYPES.WATER, { x: x, y: y });
+  if (room) broadcastGameState(room, { event: 'terrain_changed', x: x, y: y, terrain: 'water', reason: 'puffer_trail' });
+  addLog && addLog(state, '💧 ' + (player ? player.name : '河豚乔') + ' 游过，(' + (x + 1) + ',' + (y + 1) + ') 化为水域');
+}
+
+// 施加中毒层数（每层每小回合1点伤害，持续 duration 小回合）
+function pufferApplyPoison(state, target, stacks, duration, sourceId) {
+  if (!target || !target.alive) return false;
+  target.effects = target.effects || [];
+  var existing = target.effects.find(function (e) { return e && e.type === 'poison' && e.sourceId === sourceId; });
+  if (existing) {
+    existing.damage = (existing.damage || 0) + stacks;
+    existing.duration = Math.max(existing.duration || 0, duration || 5);
+  } else {
+    target.effects.push({ type: 'poison', damage: stacks, duration: duration || 5, sourceId: sourceId || null });
+  }
+  return true;
+}
+
+// 巨大化反伤：目标处于【巨大化】时，把本次实际扣血 hpDamage 的 20% 反弹给周围2格内敌人，并施加1层中毒。
+// 在 applyDamage 真正扣血后调用；用 opts.noPufferReflect 防止反伤链递归。
+function pufferGiantReflect(room, state, target, hpDamage, attacker, opts) {
+  if (!(hpDamage > 0) || !target || !(target.effects || []).some(function (e) { return e && e.type === 'puffer_giant'; })) return;
+  if (opts && opts.noPufferReflect) return;
+  var reflectBase = Math.max(1, Math.round(hpDamage * 0.20));
+  var foes = (state.players || []).filter(function (p) {
+    return p && p.alive && p !== target && !isSameTeam(state, target, p) && p.position && target.position &&
+      manhattanDistance(target.position, p.position) <= 2;
+  });
+  if (!foes.length) return;
+  foes.forEach(function (foe) {
+    // 反伤不再触发对方巨大化反伤，避免互相反弹死锁
+    var r = applyDamage(foe, reflectBase, state, target, { skillId: 'puffer_giant_reflect', element: 'ice', noPufferReflect: true, noPveAmp: true });
+    if (r && r.totalDamage > 0 && target) target.damageDealt = (target.damageDealt || 0) + r.totalDamage;
+    pufferApplyPoison(state, foe, 1, 3, target.id);
+    if (r && r.totalDamage > 0) checkDeath(room, state, foe, target);
+  });
+  if (room) broadcastFx(room, { event: 'puffer_giant_reflect', ownerId: target.id, damage: reflectBase,
+    x: target.position ? target.position.x : 0, y: target.position ? target.position.y : 0 });
+  addLog(state, '💥 ' + target.name + ' 的【巨大化】反弹 ' + reflectBase + ' 点伤害给周围 ' + foes.length + ' 个敌人！');
+}
+
+// ============ v33.54 芥末·傀儡系统 ============
+const MUSTARD_PUPPET_DEFS = {
+  // v33.55 基础攻击调整：火9 / 武装6 / 黑曜石12
+  fire:     { key: 'fire',     name: '火傀儡',     image: 'images/puppet_fire.jpg',     hp: 45, attack: 9,  armor: 3, range: 1, moveRange: 2 },
+  armored:  { key: 'armored',  name: '武装傀儡',   image: 'images/puppet_armored.jpg',  hp: 59, attack: 6,  armor: 7, range: 1, moveRange: 2 },
+  dark:     { key: 'dark',     name: '黑暗石傀儡', image: 'images/puppet_dark.jpg',     hp: 45, attack: 12, armor: 3, range: 1, moveRange: 2 }
+};
+// 找场上属于某玩家的傀儡
+function mustardPuppetsOf(state, ownerId) {
+  return (state && state.summons || []).filter(function (s) { return s && s.hp > 0 && s.ownerId === ownerId && s.mustardPuppet; });
+}
+// 创建傀儡：在主人周围找一个空位；被动·傀儡共鸣初始 growth=1.0
+function mustardSpawnPuppet(room, state, player, kind) {
+  var def = MUSTARD_PUPPET_DEFS[kind];
+  if (!def || !player.position) return null;
+  var spots = [[0,1],[1,0],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
+  var spot = null;
+  for (var i = 0; i < spots.length; i++) {
+    var x = player.position.x + spots[i][0], y = player.position.y + spots[i][1];
+    if (x < 0 || y < 0 || x >= boardCols(state) || y >= boardRows(state)) continue;
+    if (!canMoveTo(state.board, x, y) || isBuildingAt(state, x, y)) continue;
+    if ((state.players || []).some(function (p) { return p && p.alive && p.position && p.position.x === x && p.position.y === y; })) continue;
+    if ((state.summons || []).some(function (s) { return s && s.hp > 0 && s.position && s.position.x === x && s.position.y === y; })) continue;
+    spot = { x: x, y: y }; break;
+  }
+  if (!spot) return null;
+  // v33.54 PVE：傀儡享受与芥末本体完全相同的升级/装备数值加成量
+  var ownerBonus = pveSummonOwnerBonus(player);
+  var base = {
+    attack: Math.max(1, Math.round(def.attack * ownerBonus.atk)),
+    hp: Math.max(1, Math.round(def.hp * ownerBonus.hp)),
+    armor: def.armor + ownerBonus.armor
+  };
+  var puppet = {
+    id: 'summon_' + (summonIdCounter++), ownerId: player.id, type: 'mustard_puppet',
+    mustardPuppet: true, puppetKind: kind,
+    name: def.name, image: def.image,
+    position: { x: spot.x, y: spot.y },
+    hp: base.hp, maxHp: base.hp, attack: base.attack, armor: base.armor,
+    range: def.range, moveRange: def.moveRange,
+    growth: 1.0, survivedTurns: 0, isCurrentTurn: false,
+    // v33.54 傀儡专属技能冷却 / 钢铁之心联系标记
+    fireRushCd: 0, rubyCd: 0, heartLinked: false,
+    // v33.54 PVE 加成基准：成长时在该基准上继续 ×20%/回合，避免覆盖加成
+    pveSummonBase: base, pveSummonOwnerMul: ownerBonus, pveSummonScaled: true
+  };
+  state.summons.push(puppet);
+  if (room) broadcastGameState(room, { event: 'summon_spawn', summon: puppet });
+  addLog(state, '🤖 ' + player.name + ' 召唤了【' + def.name + '】(攻' + base.attack + '血' + base.hp + '甲' + base.armor + ')');
+  return puppet;
+}
+// 被动·傀儡共鸣：傀儡每存活1回合，基础数值+20%（按 survivedTurns 重算当前上限与属性）
+function mustardGrowPuppets(state, ownerId) {
+  (state.summons || []).forEach(function (s) {
+    if (!s || s.hp <= 0 || !s.mustardPuppet || s.ownerId !== ownerId) return;
+    var def = MUSTARD_PUPPET_DEFS[s.puppetKind];
+    if (!def) return;
+    // v33.55：傀儡若在上个回合被攻击，本回合跳过属性加成（消费标记后恢复成长）
+    if (s._growthBlocked) {
+      s._growthBlocked = false;
+      s.growthSkipped = true;
+      addLog(state, '🛡️ ' + s.name + ' 上回合受到攻击，本回合【傀儡共鸣】加成暂停');
+      return;
+    }
+    s.growthSkipped = false;
+    s.survivedTurns = (s.survivedTurns || 0) + 1;
+    s.growth = 1 + 0.2 * s.survivedTurns;
+    // v33.54：成长基于「已享受本体加成」的基准，不被原始 def 覆盖
+    var base = s.pveSummonBase || { attack: def.attack, hp: def.hp, armor: def.armor };
+    s.attack = Math.max(1, Math.round(base.attack * s.growth));
+    s.armor = Math.round(base.armor * s.growth);
+    var newMax = Math.max(1, Math.round(base.hp * s.growth));
+    s.hp += Math.max(0, newMax - (s.maxHp || base.hp)); // 上限提升时同步回血
+    s.maxHp = newMax;
+  });
+}
+// 收回傀儡（不视为击杀，直接移除）
+function mustardDismissPuppets(room, state, ownerId) {
+  var dismissed = (state.summons || []).filter(function (s) { return s && s.mustardPuppet && s.ownerId === ownerId && s.hp > 0; });
+  if (!dismissed.length) return [];
+  var ids = dismissed.map(function (s) { return s.id; });
+  state.summons = state.summons.filter(function (s) { return ids.indexOf(s.id) < 0; });
+  if (room) broadcastGameState(room, { event: 'summon_dismissed', summonIds: ids });
+  return dismissed;
+}
+// 火傀儡·火焰突击：点燃路径地块（3大回合燃烧），站在上面的单位立即被点燃
+function mustardIgniteCell(room, state, x, y, attacker, sourceName) {
+  if (!state || !state.board || !state.board[y] || !state.board[y][x]) return;
+  var cell = state.board[y][x];
+  if (cell.id === 'mountain' || cell.id === 'altar' || cell.id === 'fog') return;
+  cell.burning = Math.max(cell.burning || 0, 3);
+  if (room) broadcastGameState(room, { event: 'terrain_changed', x: x, y: y,
+    terrain: cell.id, burning: cell.burning, reason: 'mustard_fire_rush' });
+  (state.players || []).forEach(function (p) {
+    if (!p || !p.alive || !p.position || p.position.x !== x || p.position.y !== y) return;
+    applyTerrainBurn(p, 3, state);
+    checkDeath(room, state, p, attacker || null);
+  });
+}
+// 火傀儡·火焰突击：朝最近敌人直线冲刺最多4格并点燃路径，CD1（每小回合可再用）
+function mustardFireRush(room, state, summon, sOwner) {
+  if (!summon || !summon.position || !state || summon.puppetKind !== 'fire') return false;
+  summon.fireRushCd = Math.max(0, (summon.fireRushCd || 0) - 1);
+  if (summon.fireRushCd > 0) return false;
+  var target = null, best = 999;
+  var consider = function (pos) {
+    if (!pos) return;
+    var d = manhattanDistance(summon.position, pos);
+    if (d > 0 && d < best) { best = d; target = { x: pos.x, y: pos.y }; }
+  };
+  (state.players || []).forEach(function (p) {
+    if (!p || !p.alive || p.id === sOwner.id || isSameTeam(state, sOwner, p)) return;
+    consider(p.position);
+  });
+  (state.summons || []).forEach(function (s) {
+    if (!s || s.hp <= 0 || s.id === summon.id || !isTargetableSummon(s) || isAllySummon(state, sOwner, s)) return;
+    consider(s.position);
+  });
+  if (!target) return false;
+  var dx = target.x - summon.position.x, dy = target.y - summon.position.y;
+  var sx = Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) : 0;
+  var sy = sx === 0 ? Math.sign(dy) : 0;
+  if (!sx && !sy) return false;
+  var from = { x: summon.position.x, y: summon.position.y };
+  var path = [];
+  for (var i = 0; i < 4; i++) {
+    var nx = summon.position.x + sx, ny = summon.position.y + sy;
+    if (nx < 0 || ny < 0 || nx >= boardCols(state) || ny >= boardRows(state)) break;
+    if (!canMoveTo(state.board, nx, ny)) break;
+    if ((state.players || []).some(function (p) { return p && p.alive && p.position && p.position.x === nx && p.position.y === ny; })) break;
+    if ((state.summons || []).some(function (s) { return s && s.hp > 0 && s.id !== summon.id && !s.ghost && s.position && s.position.x === nx && s.position.y === ny; })) break;
+    summon.position = { x: nx, y: ny };
+    path.push({ x: nx, y: ny });
+    mustardIgniteCell(room, state, nx, ny, sOwner, summon.name);
+  }
+  if (!path.length) return false;
+  summon.fireRushCd = 1;
+  if (room) broadcastFx(room, { event: 'mustard_fire_rush', summonId: summon.id,
+    from: from, to: { x: summon.position.x, y: summon.position.y }, cells: path });
+  addLog(state, '🔥 ' + summon.name + ' 发动【火焰突击】，位移 ' + path.length + ' 格并点燃路径！');
+  return true;
 }
 
 // 卡牌伤害护盾吸收：护盾可以防御卡牌攻击（卡牌直接扣血路径统一走这里）
@@ -4070,6 +4505,36 @@ function tickCodeSpace(room, state) {
 
 function applyDamage(target, damage, state, attacker, opts) {
   opts = opts || {};
+  // v33.49：PVE 英雄百分比伤害（按已损/最大血量计算的连招、斩击）不吃任何伤害加成。
+  // 仅在 PVE 模式生效，PVP 行为保持不变。
+  var pctNoAmp = !!opts.noPveAmp && !!(state && state.mode === 'pve');
+  // v33.51：香蕉猫 PVE 随机伤害已按放大后的范围取值（bcPveAmpMult 前置），此处跳过重复加成。
+  // 仅对显式标记 pveAmpPreapplied 的伤害生效，PVP/其他角色完全不受影响。
+  var bcPreAmp = !!opts.pveAmpPreapplied && !!(state && state.mode === 'pve');
+  var ampSkip = pctNoAmp || bcPreAmp;
+  var ctActive = !!(state && state.pveContract);
+  // v33.53 危机合约【免疫】：敌人每受到 3 次伤害，第 4 次伤害完全免疫（含技能/普攻，不消耗护盾）
+  if (ctActive && damage > 0 && target && target.contractImmune) {
+    target._ctHitCount = (target._ctHitCount || 0) + 1;
+    if (target._ctHitCount % 4 === 0) {
+      addLog(state, '🚫 【免疫】' + target.name + ' 扭曲了本次伤害（第' + target._ctHitCount + '次受击）');
+      return { totalDamage: 0, shieldAbsorb: 0, hpDamage: 0, targetHp: target.hp,
+               targetShield: target.shield || 0, contractImmune: true };
+    }
+  }
+  // v33.49 香蕉猫A营联动：我方有A营时全员闪避概率 +5%（被动判定，独立于手牌【闪】）
+  // v33.53【束缚】：契约限制下这条被动闪避被封，Sans MISS 不受影响（MISS 走独立窗口）
+  if (damage > 0 && attacker && target && attacker !== target && state &&
+      !(ctActive && target.contractBind) &&
+      !opts.noAegisDodge && opts.skillId !== 'dot_tick' && opts.skillId !== 'burn' &&
+      bcTeamHasACamp(state, target) && isSameTeam(state, target, attacker) === false &&
+      Math.random() < 0.05) {
+    var bcDodgeRoom = opts.room || findPlayerRoom(target.id);
+    if (bcDodgeRoom) broadcastFx(bcDodgeRoom, { event: 'bc_aegis_dodge', targetId: target.id });
+    addLog(state, '✨ ' + target.name + ' 触发【星辰庇护】闪避（A营联动 +5%）——本次伤害被闪避！');
+    return { totalDamage: 0, shieldAbsorb: 0, hpDamage: 0, targetHp: target.hp,
+             targetShield: target.shield || 0, dodged: true };
+  }
   // v33.25 Sans【MISS】闪避一切攻击：技能/卡牌等一切有攻击者的伤害都先挂起受击窗口。
   // 窗口内同一批伤害统一挂起：点中 MISS 则整批丢弃（整套技能/卡牌伤害全部闪避）；
   // 超时则整批补算。普攻走 handleAttack 自己的窗口，故用 noMissPrompt 跳过此处。
@@ -4097,17 +4562,44 @@ function applyDamage(target, damage, state, attacker, opts) {
     }
   }
   // v32.73 PVE 等级攻击倍率：玩家小队单位造成的一切伤害统一乘（普攻 / 技能 / 反伤）
-  if (damage > 0 && attacker && attacker.pveAtkMul && attacker.pveAtkMul !== 1 && !opts.noLevelAmp) {
+  // v33.49：百分比类伤害（按已损血量/最大血量计算的连招、斩击等）传 noPveAmp 跳过一切 PVE/技能加成，
+  // 避免百分比基数被等级倍率二次放大（如 Chara 二段斩击、罪烨二技能）。
+  if (damage > 0 && attacker && attacker.pveAtkMul && attacker.pveAtkMul !== 1 &&
+      !opts.noLevelAmp && !opts.summonAttack && !ampSkip) {
+    // v33.54 召唤物已按主人倍率放大面板攻击，伤害出口带 summonAttack 时不重复乘 pveAtkMul
     damage = Math.max(1, Math.round(damage * attacker.pveAtkMul));
   }
   // v32.74 力量药水：造成伤害 +150%（持续 2 个大回合）
-  if (damage > 0 && attacker && attacker.potionAtkBuff && attacker.potionAtkBuff.turns > 0 && !opts.noPotionAmp) {
+  if (damage > 0 && attacker && attacker.potionAtkBuff && attacker.potionAtkBuff.turns > 0 && !opts.noPotionAmp && !ampSkip) {
     damage = Math.max(1, Math.round(damage * (attacker.potionAtkBuff.mult || 2.5)));
   }
   // v32.69 被末影龙吞噬：体内单位造成的伤害降低40%（向上取整，至少1点）
   if (attacker && attacker.devouredBy && damage > 0 && !opts.noDevourWeaken) {
     const weakened = Math.max(1, Math.ceil(damage * 0.6));
     damage = weakened;
+  }
+  // v33.53 危机合约【虚弱】：我方输出 -20%（虚弱2级 -40%），对所有伤害口径生效
+  if (ctActive && damage > 0 && attacker && attacker.contractWeak > 0) {
+    damage = Math.max(1, Math.round(damage * (attacker.contractWeak >= 2 ? 0.6 : 0.8)));
+  }
+  // v33.53 危机合约【沉默】：我方技能伤害 -40%（普攻不受影响）
+  if (ctActive && damage > 0 && attacker && attacker.contractSilence && attacker.__skillDamageActive) {
+    damage = Math.max(1, Math.round(damage * 0.6));
+  }
+  // v33.53 危机合约【脆弱】：我方受到伤害 +50%
+  if (ctActive && damage > 0 && target && target.contractFragile) {
+    damage = Math.max(1, Math.round(damage * 1.5));
+  }
+  // v33.53 危机合约【抗性】：连续受到相同来源伤害逐次减免（每层15%，最高75%）
+  if (ctActive && damage > 0 && target && target.contractResist) {
+    var ctKey = String(opts.skillId || opts.cardId || (attacker ? 'atk:' + attacker.id : 'env'));
+    if (ctKey === target._ctResistKey) target._ctResistCount = (target._ctResistCount || 1) + 1;
+    else { target._ctResistKey = ctKey; target._ctResistCount = 1; }
+    var ctDR = Math.min(0.75, Math.max(0, target._ctResistCount - 1) * 0.15);
+    if (ctDR > 0) {
+      damage = Math.max(1, Math.round(damage * (1 - ctDR)));
+      if (state) addLog(state, '🛡️ 【抗性】' + target.name + ' 适应了连续伤害，减免' + Math.round(ctDR * 100) + '%');
+    }
   }
   // v32.93 末影龙·咆哮：受震慑目标造成的一切伤害 -50%（至少保留1点）
   if (attacker && attacker.effects && damage > 0 && !opts.noRoarWeaken &&
@@ -4204,7 +4696,8 @@ function applyDamage(target, damage, state, attacker, opts) {
     }
   }
   // v32.16 终极进化：技能伤害+50%升级（仅 handleUseSkill 期间激活的技能伤害生效）
-  if (damage > 0 && attacker && attacker.__skillDamageActive) {
+  // v33.49：百分比伤害不吃技能倍率加成（noPveAmp）
+  if (damage > 0 && attacker && attacker.__skillDamageActive && !ampSkip) {
     let sdm = attacker.skillDamageMult || 1;
     // v32.24：力量药水同时增幅技能伤害（potionSkillMult 默认 1）
     sdm *= (attacker.potionSkillMult || 1);
@@ -4218,9 +4711,14 @@ function applyDamage(target, damage, state, attacker, opts) {
       sdm *= attacker.wpnSkillMul;
     }
     if (sdm > 1) damage = Math.max(1, Math.round(damage * sdm));
+    // v33.51 星辉剑：基础技能伤害+2（PVE，百分比伤害 noPveAmp 已在外层 ampSkip 跳过）
+    if (!ampSkip && attacker.character && attacker.character.wpnSkillFlat) {
+      damage = Math.max(1, damage + attacker.character.wpnSkillFlat);
+    }
   }
   // v32.17 刹·觉醒：全伤害增加（怒气>10触发觉醒后永久生效，普攻/技能/卡牌通吃）
-  if (damage > 0 && attacker && (attacker.damageAmp || 0) > 0) {
+  // v33.49：百分比伤害不吃通用增伤加成（noPveAmp）
+  if (damage > 0 && attacker && (attacker.damageAmp || 0) > 0 && !ampSkip) {
     damage = Math.max(1, Math.round(damage * (1 + attacker.damageAmp)));
   }
   // v32.32 元素伤害：opts.element 指定伤害元素（fire/ice/water/nature/lightning）
@@ -4242,6 +4740,13 @@ function applyDamage(target, damage, state, attacker, opts) {
       damage = Math.round(damage * 2);
       if (state) addLog(state, `🔥 ${attacker.name} 的【炼狱弑神】对燃烧目标伤害×2：${preInferno}→${damage}`);
     }
+  }
+  // v33.51 星辉剑·夜幕：对带有寂夜的目标造成的伤害 +55%
+  if (damage > 0 && !ampSkip && attacker && attacker.character && attacker.character.wpnPassive === 'starlight_sword' &&
+      bcSilentNightStacks(target) > 0) {
+    const preStar = damage;
+    damage = Math.max(1, Math.round(damage * 1.55));
+    if (state) addLog(state, `🌟 ${attacker.name} 的【夜幕】对寂夜目标伤害 ${preStar}→${damage}（+55%）`);
   }
   // v32.94 雷炎（原雷炎铠）：造成的属性伤害 +35%
   if (damage > 0 && dmgElement && attacker && attacker.character && attacker.character.gearPassive === 'thunder_flame_armor') {
@@ -4376,6 +4881,17 @@ function applyDamage(target, damage, state, attacker, opts) {
   let shieldAbsorb = 0;
   let hpDamage = damage;
 
+  // v33.54 河豚乔【毒刺】：免疫下次伤害，并对攻击者施加1层中毒（消耗标记）
+  if (damage > 0 && attacker && attacker !== target && target && target.effects &&
+      target.effects.some(function (e) { return e && e.type === 'puffer_spike'; })) {
+    target.effects = target.effects.filter(function (e) { return !(e && e.type === 'puffer_spike'); });
+    pufferApplyPoison(state, attacker, 1, 5, target.id);
+    if (state) addLog(state, '☠️ ' + target.name + ' 发动【毒刺】免疫本次伤害，并给 ' + attacker.name + ' 附加1层中毒！');
+    var _spikeRoom = findPlayerRoom(target.id);
+    if (_spikeRoom) broadcastFx(_spikeRoom, { event: 'puffer_spike', targetId: target.id, attackerId: attacker.id });
+    return { totalDamage: 0, shieldAbsorb: 0, hpDamage: 0, targetHp: target.hp,
+             targetShield: target.shield || 0, pufferSpike: true };
+  }
   // 弹反（BloodAbyss）：受到第一次伤害时免疫，反弹50%给来源，并为大招充能+2
   const parryResult = resolveParry(target, damage, state, attacker);
   if (parryResult) {
@@ -4420,10 +4936,29 @@ function applyDamage(target, damage, state, attacker, opts) {
     });
     effArmor = Math.max(0, Math.floor(effArmor));
   }
+  // v33.49 星辰领域：香蕉猫在领域内护甲+20%；敌方单位在领域内护甲-5%
+  if (state && state.bcDomain) {
+    if (target.characterId === 'banana_cat' && bcInDomain(state, target)) effArmor = Math.round(effArmor * 1.2);
+    else if (bcInDomain(state, target)) effArmor = Math.max(0, Math.floor(effArmor * 0.95));
+  }
+  // v33.50 寂夜：每层使目标护甲降低 5%（最多 25%）
+  var bcSnStacksForArmor = bcSilentNightStacks(target);
+  if (bcSnStacksForArmor > 0) {
+    effArmor = Math.max(0, Math.floor(effArmor * (1 - bcSnStacksForArmor * 0.05)));
+  }
+  // v33.49 香蕉猫A营联动：我方有A营时，全员防御（护甲）+5%
+  if (state && attacker && bcTeamHasACamp(state, attacker) && isSameTeam(state, attacker, target)) {
+    effArmor = Math.round(effArmor * 1.05);
+  }
   // v33.44 白银盾兵【盾阵】：相邻友军 +120 护甲（在百分比削甲之后叠加）
   if (state && state.mode === 'pve') effArmor += pveShieldAuraArmor(state, target);
   // v32.97 守城重弓：无视目标 75% 护甲（opts.armorPiercePct）
-  if (effArmor > 0 && opts.armorPiercePct) effArmor = Math.max(0, Math.floor(effArmor * (1 - opts.armorPiercePct)));
+  // v33.51 红斧：装备 40% 破甲（与技能破甲叠加，取较大值避免双重衰减）
+  var finalPierce = opts.armorPiercePct || 0;
+  if (attacker && attacker.character && attacker.character.equipArmorPierce) {
+    finalPierce = Math.max(finalPierce, attacker.character.equipArmorPierce);
+  }
+  if (effArmor > 0 && finalPierce) effArmor = Math.max(0, Math.floor(effArmor * (1 - finalPierce)));
   if (hpDamage > 0 && effArmor > 0 && !opts.ignoreArmor) {
     const armorAbsorb = Math.min(effArmor, hpDamage - 1);
     if (armorAbsorb > 0) {
@@ -4457,6 +4992,14 @@ function applyDamage(target, damage, state, attacker, opts) {
     }
   }
 
+  // v33.52 护甲潜能满级（5/5）：受到伤害额外减免 10%
+  if (hpDamage > 0 && (target.gearReduce || 0) > 0 && !opts.ignoreDamageReduction) {
+    const beforeGearDR = hpDamage;
+    hpDamage = Math.max(1, Math.round(hpDamage * (1 - target.gearReduce)));
+    if (state && hpDamage < beforeGearDR) {
+      addLog(state, `🛡️ ${target.name} 的护甲潜能满级减免了${beforeGearDR - hpDamage}点伤害（-10%）`);
+    }
+  }
   // v32.2：百分比伤害减免（凋灵风暴吞噬地图累积），护甲结算后应用，最低保留1点伤害
   if (hpDamage > 0 && target.damageReduction > 0 && !opts.ignoreDamageReduction) {
     const beforeDR = hpDamage;
@@ -4466,6 +5009,22 @@ function applyDamage(target, damage, state, attacker, opts) {
     }
   }
 
+  // v33.54 芥末·钢铁之心（武装傀儡）：35%伤害减免
+  if (hpDamage > 0 && target.mustardHeartDR > 0 && !opts.ignoreDamageReduction) {
+    const beforeMhDR = hpDamage;
+    hpDamage = Math.max(1, Math.round(hpDamage * (1 - target.mustardHeartDR)));
+    if (state && hpDamage < beforeMhDR) {
+      addLog(state, '❤️ ' + target.name + ' 的【钢铁之心·武装傀儡】减免了' + (beforeMhDR - hpDamage) + '点伤害（-35%）');
+    }
+  }
+  // v33.54 河豚乔·巨大化：85%伤害减免，持续4回合（effect 型，随小回合递减自动到期）
+  if (hpDamage > 0 && target.effects && target.effects.some(e => e.type === 'puffer_giant') && !opts.ignoreDamageReduction) {
+    const beforePufferDR = hpDamage;
+    hpDamage = Math.max(1, Math.round(hpDamage * 0.15));
+    if (state && hpDamage < beforePufferDR) {
+      addLog(state, `🐡 ${target.name} 的【巨大化】减免了${beforePufferDR - hpDamage}点伤害（-85%）`);
+    }
+  }
   // v33.41 TV-壹·抱摔：10%免伤，持续5回合（effect 型，随小回合递减自动到期）
   if (hpDamage > 0 && target.effects && target.effects.some(e => e.type === 'tvGuard') && !opts.ignoreDamageReduction) {
     const beforeTvGuard = hpDamage;
@@ -4601,6 +5160,11 @@ function applyDamage(target, damage, state, attacker, opts) {
   }
   
   target.hp = Math.max(0, target.hp - hpDamage);
+
+  // v33.54 河豚乔【巨大化】：受击后反弹20%实际伤害给周围2格内敌人并使其中毒
+  if (hpDamage > 0) {
+    pufferGiantReflect(findPlayerRoom(target.id), state, target, hpDamage, attacker, opts);
+  }
 
   // v33.41 TV-壹：每一次实际掉血都计入本回合受击次数（蓄意轰拳按上回合次数结算）
   if (hpDamage > 0 && target && typeof target.tvHitsTakenThisTurn === 'number') {
@@ -5323,6 +5887,8 @@ function createAIGame(ws, player, data) {
     players,
     state: null,
     isAI: true,
+    // v33.50：人机对战沿用玩家选择的排位/休闲类型，排位人机同样结算排位分
+    queueType: data.queueType === 'ranked' ? 'ranked' : 'casual',
     // v32.96 玩家自定义开局站位（服务端校验后生效）
     spawnPos: data.spawnPos || null,
     // v33.00 5v5 全队站位（5名队员逐个指定，服务端校验后生效）
@@ -5331,7 +5897,7 @@ function createAIGame(ws, player, data) {
 
   lobby.rooms.set(roomId, room);
 
-  send(ws, 'match_found', { roomId, mode, isAI: true });
+  send(ws, 'match_found', { roomId, mode, isAI: true, queueType: room.queueType });
   startGame(room);
 }
 
@@ -5664,6 +6230,140 @@ function pveDifficultyScale(difficulty, playerLevel) {
   };
 }
 
+// ============ v33.53 危机合约：重启测试 ============
+// 独立于剧情的 PVE 模式：3 波连续挑战 + 自选敌方标签/我方限制，选得越多奖励越高。
+// 设计原则：所有规则都落在既有字段（effects / reviveLeft / applyDamage / pickPrimaryTarget）上，
+// 非契约 PVE/PVP 房间因 state.pveContract 为空而完全零影响。
+const CONTRACT_WAVES = [
+  { label: '第一波', enemies: [{ kind: 'zombie', count: 5 }] },
+  { label: '第二波', enemies: [{ kind: 'zombie', count: 3 }, { kind: 'skeleton', count: 2 }, { kind: 'creeper', count: 1 }] },
+  { label: '第三波', enemies: [{ kind: 'zombie', count: 2 }, { kind: 'boss_warden', count: 1, bossHpFloor: 10000 }] }
+];
+// 敌方标签：9 条（活力/力量/回复支持 2 级）
+const CONTRACT_ENEMY_TAGS = {
+  regen:      { id: 'regen',      name: '再生', desc: '敌人被击败后能复活1次' },
+  resistance: { id: 'resistance', name: '抗性', desc: '连续受到相同伤害会产生抗性减免（最高75%）' },
+  vitality:   { id: 'vitality',   name: '活力', desc: '所有敌人血量提升120%；活力2级提升240%', maxLevel: 2 },
+  power:      { id: 'power',      name: '力量', desc: '敌人造成的伤害增加60%；力量2级增加120%', maxLevel: 2 },
+  immune:     { id: 'immune',     name: '免疫', desc: '敌人受到3次伤害后免疫下次伤害' },
+  recovery:   { id: 'recovery',   name: '回复', desc: '每回合回复5%血量；回复2级回复10%', maxLevel: 2 },
+  speed:      { id: 'speed',      name: '速度', desc: '敌人每回合移动2次' },
+  clone:      { id: 'clone',      name: '复制', desc: '敌人数量×2' },
+  decapitate: { id: 'decapitate', name: '斩首', desc: '怪物优先攻击输出' }
+};
+// 我方限制：7 条（虚弱支持 2 级）
+const CONTRACT_PLAYER_LIMITS = {
+  bind:    { id: 'bind',    name: '束缚', desc: '不能闪避（MISS仍可使用）' },
+  weak:    { id: 'weak',    name: '虚弱', desc: '造成伤害减少20%；虚弱2级减少40%', maxLevel: 2 },
+  slow:    { id: 'slow',    name: '缓慢', desc: '移动距离-1' },
+  fragile: { id: 'fragile', name: '脆弱', desc: '受到伤害增加50%' },
+  silence: { id: 'silence', name: '沉默', desc: '技能伤害-40%' },
+  noSkill: { id: 'noSkill', name: '禁技', desc: '一回合只能用1个技能' },
+  fatigue: { id: 'fatigue', name: '疲劳', desc: '每5回合眩晕跳过下回合' }
+};
+function contractLevel(map, key) {
+  if (!map || !key) return 0;
+  var v = map[key];
+  if (v === true) return 1;
+  var n = Math.round(Number(v) || 0);
+  return Math.max(0, Math.min(2, n));
+}
+// 已选择的「条目数」：同一标签的 1/2 级只算 1 条（成就章按条目数判定）
+function contractSelectedCount(cfg) {
+  var tags = (cfg && cfg.tags) || {}, limits = (cfg && cfg.limits) || {};
+  var n = 0;
+  Object.keys(tags).forEach(function (k) { if (CONTRACT_ENEMY_TAGS[k] && contractLevel(tags, k) > 0) n++; });
+  Object.keys(limits).forEach(function (k) { if (CONTRACT_PLAYER_LIMITS[k] && contractLevel(limits, k) > 0) n++; });
+  return n;
+}
+// 活力/力量把难度倍率再叠一层；力量额外记录到怪物身上供技能/自爆伤害消费
+function contractMobScale(cfg, base) {
+  var tags = (cfg && cfg.tags) || {};
+  var vit = contractLevel(tags, 'vitality');
+  var pow = contractLevel(tags, 'power');
+  var hpBonus = vit >= 2 ? 3.4 : (vit === 1 ? 2.2 : 1);
+  var atkBonus = pow >= 2 ? 2.2 : (pow === 1 ? 1.6 : 1);
+  return {
+    hpMul: (base && base.hpMul || 1) * hpBonus,
+    atkMul: (base && base.atkMul || 1) * atkBonus,
+    powerMul: atkBonus
+  };
+}
+// 把敌方标签写成怪物运行时字段；消费点分布在 applyDamage / pveMobTurnHook / pickPrimaryTarget
+function applyContractToMonster(ch, cfg, powerMul) {
+  if (!ch) return ch;
+  var tags = (cfg && cfg.tags) || {};
+  ch.contractRegen = contractLevel(tags, 'regen') > 0 ? 1 : 0;
+  ch.contractImmune = contractLevel(tags, 'immune') > 0;
+  ch.contractResist = contractLevel(tags, 'resistance') > 0;
+  ch.contractRecovery = contractLevel(tags, 'recovery');
+  ch.contractSpeed = contractLevel(tags, 'speed') > 0;
+  ch.contractDecapitate = contractLevel(tags, 'decapitate') > 0;
+  ch.contractPowerMul = powerMul || 1;
+  ch._ctHitCount = 0;
+  ch._ctResistKey = null;
+  ch._ctResistCount = 0;
+  return ch;
+}
+// 把我方限制写到小队单位上；MISS 不属于闪避，束缚只拦卡牌闪避/A营被动
+function applyContractToAlly(p, cfg) {
+  if (!p) return p;
+  var limits = (cfg && cfg.limits) || {};
+  p.contractBind = contractLevel(limits, 'bind') > 0;
+  p.contractWeak = contractLevel(limits, 'weak');
+  p.contractSlow = contractLevel(limits, 'slow') > 0;
+  p.contractFragile = contractLevel(limits, 'fragile') > 0;
+  p.contractSilence = contractLevel(limits, 'silence') > 0;
+  p.contractNoSkill = contractLevel(limits, 'noSkill') > 0;
+  p.contractFatigue = contractLevel(limits, 'fatigue') > 0;
+  p._ctSkillsUsed = 0;
+  p._ctTurnsTaken = 0;
+  return p;
+}
+// 契约字段写在 character 模板上，但战斗判定（applyDamage / checkDeath / AI 钩子）从单位顶层读取，
+// 因此每次生成契约怪物都要把标记同步到单位本体，否则标签只显示不生效。
+function syncContractFields(unit) {
+  var ch = unit && unit.character;
+  if (!ch) return unit;
+  unit.contractRegen = ch.contractRegen || 0;
+  unit.contractImmune = !!ch.contractImmune;
+  unit.contractResist = !!ch.contractResist;
+  unit.contractRecovery = ch.contractRecovery || 0;
+  unit.contractSpeed = !!ch.contractSpeed;
+  unit.contractDecapitate = !!ch.contractDecapitate;
+  unit.contractPowerMul = ch.contractPowerMul || 1;
+  unit._ctHitCount = ch._ctHitCount || 0;
+  unit._ctResistKey = ch._ctResistKey || null;
+  unit._ctResistCount = ch._ctResistCount || 0;
+  return unit;
+}
+// 按波次展开敌人（复制标签把数量翻倍）；第三波监守者强制 10000 血下限
+function contractWaveEnemies(waveIndex, cfg) {
+  var wave = CONTRACT_WAVES[waveIndex];
+  if (!wave) return [];
+  var doubled = contractLevel((cfg && cfg.tags) || {}, 'clone') > 0;
+  var out = [];
+  wave.enemies.forEach(function (e) {
+    var count = e.count * (doubled ? 2 : 1);
+    for (var i = 0; i < count; i++) {
+      out.push({ kind: e.kind, bossHpFloor: e.bossHpFloor || 0 });
+    }
+  });
+  return out;
+}
+// 下发给前端的精简契约信息（不含完整 cfg，避免每帧广播大对象）
+function publicContractInfo(state) {
+  var ct = state && state.pveContract;
+  if (!ct) return null;
+  return {
+    id: ct.id, name: ct.name, wave: ct.wave, totalWaves: CONTRACT_WAVES.length,
+    waveLabel: CONTRACT_WAVES[Math.max(0, ct.wave - 1)].label,
+    tags: ct.cfg.tags || {}, limits: ct.cfg.limits || {},
+    count: ct.selectedCount,
+    specialBadge: ct.selectedCount >= 5, platedBadge: ct.selectedCount >= 10
+  };
+}
+
 function buildPveMonsterCharacter(kind, opts) {
   const d = PVE_MONSTER_DEFS[kind] || PVE_MONSTER_DEFS.zombie;
   const isBoss = !!d.boss;
@@ -5746,6 +6446,11 @@ function buildPveAllyCharacter(entry) {
   const gearInfo = (entry && entry.gear) || null;
   tpl.gearPassive = (gearInfo && gearInfo.passive) || null;
   tpl.gearDefId = (gearInfo && gearInfo.defId) || null;
+  // v33.52 护甲潜能 / v33.54 护甲精锻：数值加成（护甲/生命）已由 pve.js 在 lvArmorAdd/lvHpMul 下发，此处只注入满级减伤
+  tpl.gearPotential = (gearInfo && gearInfo.potential) || 0;
+  tpl.gearRefine = (gearInfo && gearInfo.refine) || 0;
+  tpl.gearReduce = (gearInfo && gearInfo.reduce ? gearInfo.reduce : 0) +
+    (gearInfo && gearInfo.refineReduce ? gearInfo.refineReduce : 0);
   // v32.94 装备数值属性真实注入战斗面板（仅新装备带 stats，老装备无此字段行为不变）
   const wpnStats = (wpn && wpn.stats) || null;
   const gearStats = (gearInfo && gearInfo.stats) || null;
@@ -5776,6 +6481,13 @@ function buildPveAllyCharacter(entry) {
   }
   // v33.36 屠刀·血崩：+25%技能伤害（与 amp/judgment/ancient_codex 乘算链一致，仅 PVE）
   if (tpl.wpnPassive === 'butcher_blood') tpl.skillDamageMult *= 1.25;
+  // v33.51 星辉剑：基础技能伤害+2、所有技能CD-1（在 createCharacterTemplate 后统一处理）
+  if (wpnStats && wpnStats.skillFlat) tpl.wpnSkillFlat = wpnStats.skillFlat;
+  if (wpnStats && wpnStats.cdReduce) tpl.wpnCdReduce = wpnStats.cdReduce;
+  // v33.51 红斧：攻击距离+1 / 移动距离+1 / 40%破甲
+  if (wpnStats && wpnStats.atkRange) tpl.attackRange = (tpl.attackRange || 1) + wpnStats.atkRange;
+  if (wpnStats && wpnStats.move) tpl.moveRange = (tpl.moveRange || 2) + wpnStats.move;
+  if (wpnStats && wpnStats.armorPiercePct) tpl.equipArmorPierce = wpnStats.armorPiercePct;
   if (wpn && wpn.suitMatch) {
     tpl.attack = Math.max(1, Math.round(tpl.attack * 1.12));   // 职业联动：攻击 +12%
     tpl.chargedAttack = Math.max(tpl.attack, Math.round((tpl.chargedAttack || tpl.attack) * 1.12));
@@ -5823,6 +6535,49 @@ function buildPveAllyCharacter(entry) {
   return tpl;
 }
 
+/* ---------- v33.54 PVE 召唤物继承主人的升级数值加成 ----------
+   主人身上的 pveAtkMul / pveHealMul / pveArmorAdd 即角色升级 + 装备成长的最终加成量。
+   召唤物按同一倍率放大面板：攻击 ×pveAtkMul，生命 ×pveHealMul，护甲 +pveArmorAdd。
+   已完整继承主人面板的复制体（血影/苦力怕复制）不重复叠加。
+   伤害出口统一带 summonAttack:true，避免 applyDamage 再乘一次主人的 pveAtkMul。 */
+function pveSummonOwnerBonus(owner) {
+  return {
+    atk: Math.max(1, (owner && owner.pveAtkMul) || 1),
+    hp: Math.max(1, (owner && owner.pveHealMul) || 1),
+    armor: Math.max(0, (owner && owner.pveArmorAdd) || 0)
+  };
+}
+function applyPveSummonLevelBonus(summon, owner) {
+  if (!summon || !owner) return summon;
+  if (summon.pveSummonScaled || summon.pveInheritsOwnerStats) return summon;
+  var mul = pveSummonOwnerBonus(owner);
+  if (mul.atk === 1 && mul.hp === 1 && mul.armor === 0) return summon;
+  var base = {
+    attack: summon.attack || 0,
+    hp: summon.hp || 0,
+    maxHp: summon.maxHp || summon.hp || 0,
+    armor: summon.armor || 0
+  };
+  summon.pveSummonBase = base;
+  summon.pveSummonOwnerMul = mul;
+  summon.pveSummonScaled = true;
+  if (base.attack > 0) summon.attack = Math.max(1, Math.round(base.attack * mul.atk));
+  if (base.maxHp > 0) {
+    var nextMax = Math.max(1, Math.round(base.maxHp * mul.hp));
+    var missing = Math.max(0, base.maxHp - base.hp);
+    summon.maxHp = nextMax;
+    summon.hp = Math.max(1, Math.min(nextMax, nextMax - missing));
+  }
+  if (mul.armor) summon.armor = base.armor + mul.armor;
+  return summon;
+}
+// 召唤物固定数值伤害沿用其自身的等级倍率（与面板攻击同源，且不再走主人 pveAtkMul 二次放大）
+function pveSummonDamage(summon, baseDamage) {
+  var mul = summon && summon.pveSummonOwnerMul;
+  if (!mul || mul.atk === 1 || !(baseDamage > 0)) return baseDamage;
+  return Math.max(1, Math.round(baseDamage * mul.atk));
+}
+
 /* ---------- v32.59 PVE 怪物专属行为：苦力怕自爆 / BOSS 技能 ---------- */
 function pveMobDefOf(p) {
   if (!p || !p.characterId) return null;
@@ -5837,6 +6592,10 @@ function pveBroadcast(room, payload) {
 // v32.98：召唤物目标走 applySummonDamage + checkSummonDeath，使 PVE 怪物/Boss 的范围技能与普攻能击杀召唤物
 function pveMobHit(room, state, attacker, target, dmg, opts) {
   if (!target || dmg <= 0) return 0;
+  // v33.53【力量】：契约敌方标签，怪物一切伤害（普攻/技能/自爆）统一放大
+  if (state && state.pveContract && attacker && attacker.contractPowerMul > 1) {
+    dmg = Math.max(1, Math.round(dmg * attacker.contractPowerMul));
+  }
   if (target.__isSummonUnit || (Array.isArray(state.summons) && state.summons.indexOf(target) >= 0)) {
     const dealt = applySummonDamage(room, state, target, dmg, attacker, opts || {});
     if (attacker) attacker.damageDealt += dealt;
@@ -6006,10 +6765,15 @@ function pveCreeperTurn(room, me, def) {
     if (d < bestD) { bestD = d; best = f; }
   });
   if (best && !state.actionUsed.move) {
-    let step = null;
-    try { step = findPathStep(state.board, me, best.position, state); } catch (e) {}
-    if (!step) { try { step = findBestMove(state.board, me, best, state); } catch (e) {} }
-    if (step) { try { tryAIMove(room, me, step); } catch (e) {} }
+    // v33.53【速度】：契约敌方标签下苦力怕每回合冲脸两次
+    var ctMoves = (state.pveContract && me.contractSpeed) ? 2 : 1;
+    for (var cm = 0; cm < ctMoves; cm++) {
+      if (cm > 0) state.actionUsed.move = false;
+      let step = null;
+      try { step = findPathStep(state.board, me, best.position, state); } catch (e) {}
+      if (!step) { try { step = findBestMove(state.board, me, best, state); } catch (e) {} }
+      if (!step || tryAIMove(room, me, step) === false) break;
+    }
   }
   // 移动后若已贴身 → 倒计时提示（下回合炸）
   const nowAdj = pveMobAliveFoes(state, me).some(f =>
@@ -6291,8 +7055,11 @@ function pveBossTurn(room, me, def) {
     });
     if (!targets.length) targets.push(center);
   } else {
-    // snipe：打最脆的（血量最低）
-    const weakest = foes.slice().sort(function (a, b) { return a.hp - b.hp; })[0];
+    // snipe：打最脆的（血量最低）；v33.53【斩首】契约下改为优先打输出最高
+    const weakest = foes.slice().sort(function (a, b) {
+      if (state.pveContract && me.contractDecapitate) return (b.attack || 0) - (a.attack || 0);
+      return a.hp - b.hp;
+    })[0];
     targets.push(weakest);
   }
 
@@ -6360,6 +7127,17 @@ function pveMobTurnHook(room, aiPlayer) {
   if (!state || state.mode !== 'pve') return false;
   const def = pveMobDefOf(aiPlayer);
   if (!def) return false;
+  // v33.53【回复】：契约敌方标签，怪物每个回合按最大生命 5%（2级10%）回血
+  if (state.pveContract && aiPlayer.contractRecovery > 0 && aiPlayer.alive && aiPlayer.hp > 0) {
+    var ctMaxHp = aiPlayer.maxHp || 1;
+    var ctHeal = Math.max(1, Math.round(ctMaxHp * (aiPlayer.contractRecovery >= 2 ? 0.10 : 0.05)));
+    var ctBefore = aiPlayer.hp;
+    aiPlayer.hp = Math.min(ctMaxHp, aiPlayer.hp + ctHeal);
+    if (aiPlayer.hp > ctBefore) {
+      addLog(state, '💚 【回复】' + aiPlayer.name + ' 恢复了 ' + (aiPlayer.hp - ctBefore) + ' 点生命');
+      pveBroadcast(room, { event: 'heal', targetId: aiPlayer.id, heal: aiPlayer.hp - ctBefore, source: 'contract_recovery' });
+    }
+  }
   if (def.patrolVision && aiPlayer.pveDormantGuard) return pvePatrolGuardTurn(room, aiPlayer, def);
   if (def.explode) return pveCreeperTurn(room, aiPlayer, def);
   if (def.boss) return pveBossTurn(room, aiPlayer, def);
@@ -6370,8 +7148,10 @@ function createPveGame(ws, player, data) {
   cleanupPlayerRoom(player.id);
   const roomId = roomIdCounter++;
   const cfg = (data && data.pve) || {};
+  // v33.53 危机合约：固定困难难度，怪物数量/属性按波次配置 + 标签叠乘
+  const contractCfg = cfg.contract || null;
   // v32.78 难度：由前端传入的 difficulty + 队伍平均等级换算怪物强化倍率
-  const diffCfg = pveDifficultyScale(cfg.difficulty, cfg.playerLevel);
+  const diffCfg = pveDifficultyScale(contractCfg ? 'hard' : cfg.difficulty, cfg.playerLevel);
   let team = Array.isArray(cfg.team) ? cfg.team.filter(t => t && t.id).slice(0, 4) : [];
   if (!team.length) team = [{ id: 'steve', star: 3 }];
 
@@ -6399,20 +7179,31 @@ function createPveGame(ws, player, data) {
   const allyCount = players.length;
 
   // 敌人（v32.59 最多 12 只：1-2「深入矿洞」就有 10 只；站位槽位已扩到 12 个）
-  const enemyList = Array.isArray(cfg.enemies) ? cfg.enemies.slice(0, 12) : [];
+  // v33.53 危机合约：开局只生成第一波，后续波次由 spawnContractWave 动态入场
+  const enemyList = contractCfg ? contractWaveEnemies(0, contractCfg).slice(0, 12)
+    : (Array.isArray(cfg.enemies) ? cfg.enemies.slice(0, 12) : []);
+  const contractScale = contractCfg ? contractMobScale(contractCfg, diffCfg) : null;
   const nameSeq = {};
   enemyList.forEach((e, i) => {
     const kind = e && e.kind ? e.kind : 'zombie';
     const d = PVE_MONSTER_DEFS[kind] || PVE_MONSTER_DEFS.zombie;
     nameSeq[kind] = (nameSeq[kind] || 0) + 1;
+    const mobOpts = contractCfg ? {
+      hpMul: contractScale.hpMul, atkMul: contractScale.atkMul,
+      armorAdd: diffCfg.armorAdd || 0, skillMul: diffCfg.skillMul || 1,
+      bossHpFloor: e.bossHpFloor || 0, hellFury: !!diffCfg.hellFury
+    } : diffCfg;
+    let ch = buildPveMonsterCharacter(kind, mobOpts);
+    if (contractCfg) applyContractToMonster(ch, contractCfg, contractScale.powerMul);
     players.push({
       id: 7000 + roomId * 10 + i,
       name: d.name + nameSeq[kind],
       ws: null,
-      character: buildPveMonsterCharacter(kind, diffCfg),
+      character: ch,
       isAI: true
     });
   });
+  // v33.53 我方限制：在 createGameState 内按阵营写入战斗单位（此处 room.players 仅作建房模板）
 
   const room = {
     id: roomId,
@@ -6447,7 +7238,10 @@ function createPveGame(ws, player, data) {
       // v32.78 难度信息与倍率（BOSS 技能 / 自爆 / 再生在回合钩子里读取）
       difficulty: diffCfg.difficulty,
       playerLevel: diffCfg.playerLevel,
-      mobScale: diffCfg
+      mobScale: diffCfg,
+      // v33.53 危机合约配置（null = 普通 PVE，所有契约分支自动跳过）
+      contract: contractCfg,
+      contractPowerMul: contractScale ? contractScale.powerMul : 1
     }
   };
   lobby.rooms.set(roomId, room);
@@ -6709,6 +7503,10 @@ function startGame(room) {
             characterClass: gp.character ? (gp.character.class || '') : '',
             characterId: gp.character ? gp.character.id : '',
             skillCooldowns: gp.skillCooldowns || {},
+            // v33.54 河豚乔巨大化 / 芥末钢铁之心（前端状态栏与形态贴图）
+            pufferGiantForm: !!gp.pufferGiantForm,
+            mustardHeartKind: gp.mustardHeartKind || null,
+            mustardHeartDR: gp.mustardHeartDR || 0,
             // v33.41 TV-壹：上回合受击次数（蓄意轰拳伤害依据）
             tvHitsTakenLastTurn: gp.tvHitsTakenLastTurn || 0,
             // v33.44 地狱狂热标记（前端可据此显示状态）
@@ -6728,6 +7526,8 @@ function startGame(room) {
           mapId: room.mapId || 'random',
           // v32.88 PVE 队友托管状态（null = 非 PVE）
           pveAllyAuto: (room.mode === 'pve' && room.pve) ? (room.pve.autoAlly !== false) : null,
+          // v33.53 危机合约：开局下发波次/标签信息
+          pveContract: publicContractInfo(room.state),
           villageBuildings: room.state.village ? room.state.village.buildings : null,
           defenderSpawnX: room.state.village ? room.state.village.defenderSpawnX : null,
           groundTraps: room.state.groundTraps || {},
@@ -7485,7 +8285,9 @@ function handleMove(room, player, data) {
   if (codeSpaceFreeMove) {
     addLog(state, `🖥️ ${player.name} 在【代码空间】中穿梭，瞬移到(${x+1},${y+1})`);
   }
-  
+  // v33.54 河豚乔被动·水域：走过的地块化为水域（平原/森林等可转换地形直接变水域）
+  if (player.characterId === 'puffer_joe') pufferWaterTrail(room, state, x, y, player);
+
   // V26 小地刺：移动进入敌方小地刺 → 5伤害 + 下回合无法移动
   let spikeHit = null;
   const spikeTrap = checkSpikeTrapAt(state, player, x, y);
@@ -7579,9 +8381,11 @@ function handleAttack(room, player, data) {
 
   // v32.69 被吞噬单位仍可普攻（跟随末影龙位置计算攻击距离）
 
-  // 检查水域效果
+  // 检查水域效果（v33.51 海神护甲·潮涌；v33.54 河豚乔可在水中普攻）
   const cell = state.board[player.position.y][player.position.x];
-  if (cell.effect && cell.effect.type === 'no_attack') {
+  const hasSeaGod = !!(player.character && player.character.gearPassive === 'sea_god');
+  const isPufferSwimmer = player.characterId === 'puffer_joe';
+  if (cell.effect && cell.effect.type === 'no_attack' && !hasSeaGod && !isPufferSwimmer) {
     send(player.ws || getWs(room, player.id), 'error', { message: '在水中无法攻击' });
     return;
   }
@@ -7923,6 +8727,26 @@ function resolveAttackDamage(room, state, player, target) {
   }
 
   let baseDamage = player.attack;
+  // v33.51 香蕉猫 PVE 前置加成：普攻时段基数先按等级/药水/通用增伤放大，
+  // 再由 applyDamage 的 pveAmpPreapplied 跳过重复加成，避免"时段上限 15"压低增伤。
+  let bcPreAmpApplied = false;
+  // v33.50 香蕉猫被动·八时段：早晨/上午基础普攻 5，越靠近午夜越高（午夜 15）
+  if (player.characterId === 'banana_cat') {
+    baseDamage = bcBasicAttackDamage(state);
+    var bcAtkAmp = bcPveAmpMult(state, player, { noSkillAmp: true });
+    if (bcAtkAmp > 1) {
+      baseDamage = Math.max(1, Math.round(baseDamage * bcAtkAmp));
+      bcPreAmpApplied = true;
+    }
+  }
+  // v33.49 星辰领域：香蕉猫在领域内全属性+20%（此处为攻击/普攻伤害）
+  if (player.characterId === 'banana_cat' && bcInDomain(state, player)) {
+    baseDamage = Math.round(baseDamage * 1.2);
+  }
+  // v33.49 星辰领域：敌人在领域内被削弱5%（作为攻击方时伤害-5%）
+  if (target && bcInDomain(state, target) && !(target.characterId === 'banana_cat')) {
+    baseDamage = Math.max(1, Math.round(baseDamage * 0.95));
+  }
   let isCritical = player.guaranteedCrit || false;
   player.guaranteedCrit = false; // 消耗跳劈/杀效果
   // v32.94 寰宇支配之剑·破甲：大招后下3次普攻必定暴击
@@ -7952,6 +8776,9 @@ function resolveAttackDamage(room, state, player, target) {
   }
   // v32.93 夜铠：闪避积累的暴击率（每次闪避 +20%，本场有效）
   if (player.nightVeilCrit) attackCritRate += player.nightVeilCrit;
+  // v33.49 寂夜 debuff：目标每层寂夜使其"被暴击率"+5%（任何攻击者都受益）
+  var bcMarks = bcSilentNightStacks(target);
+  if (bcMarks > 0) attackCritRate += bcMarks * 0.05;
   if (player.chargeLevel > 0) {
     baseDamage = Math.round(baseDamage * (1 + 0.2 * player.chargeLevel));
     player.chargeLevel = 0;
@@ -8067,12 +8894,16 @@ function resolveAttackDamage(room, state, player, target) {
   // v32.61 GOS 武器被动·末影附着：普攻附带火属性伤害
   const zyFireAttack = player.characterId === 'zui_ye' && (player.zuiyeUltTurns || 0) > 0;
   const wpnElemAttack = player.character && player.character.wpnPassive === 'elem';
+  // v33.51 海神护甲·潮涌：普攻附带电磁伤害且 +5（在水中或任意位置均生效）
+  const seaGodAttack = player.character && player.character.gearPassive === 'sea_god';
+  if (seaGodAttack && dmgResult.damage > 0) dmgResult.damage += 5;
   // v32.97 守城重弓：普攻无视目标 75% 护甲
   const atkOpts = {};
   if (zyFireAttack || wpnElemAttack) atkOpts.element = 'fire';
+  if (seaGodAttack) atkOpts.element = 'lightning';
   if (wpnPassiveId === 'fortress_bow') atkOpts.armorPiercePct = 0.75;
   // v33.25 普攻已在 handleAttack 阶段挂起 MISS 窗口，这里不再重复弹窗
-  const missAtkOpts = Object.assign({}, atkOpts || {}, { noMissPrompt: true });
+  const missAtkOpts = Object.assign({}, atkOpts || {}, { noMissPrompt: true, pveAmpPreapplied: bcPreAmpApplied });
   const damageResult = applyDamage(target, dmgResult.damage, state, player, missAtkOpts);
   const wasParried = !!damageResult.parried;
   // 最终伤害（含易伤增伤），用于日志/统计/跳字保持一致
@@ -8099,6 +8930,12 @@ function resolveAttackDamage(room, state, player, target) {
       var charaHealed = charaHeal(room, state, player, 5, 'chara_passive_white');
       if (room) broadcastFx(room, { event: 'chara_mark_hit', targetId: target.id, color: 'white', source: 'attack', heal: charaHealed });
     }
+  }
+
+  // v33.49 香蕉猫被动·寂夜：普攻命中给目标叠1层寂夜（可被任何攻击者利用暴击加成）
+  if (!wasParried && finalDamage > 0 && player.characterId === 'banana_cat' && target && target.alive) {
+    bcAddSilentNight(state, target, 1);
+    if (room) broadcastFx(room, { event: 'bc_silent_night', targetId: target.id, stacks: bcSilentNightStacks(target) });
   }
 
   // v32.61 GOS 武器被动：余烬灼烧（燃烧）/ 创世腐蚀（护甲-1）
@@ -10175,6 +11012,7 @@ function spawnLawEnergies(room, state, boss, count) {
       trail: [],
       isCurrentTurn: false
     };
+    applyPveSummonLevelBonus(energy, boss);
     state.summons.push(energy);
     spawned.push(energy);
     addLog(state, `✨ 一道【法则能量】在(${pos.x+1},${pos.y+1})凝聚（血量35）`);
@@ -10370,6 +11208,32 @@ function tickEquipTurnStart(room, state, player) {
   // v32.95 阎魔刀：每回合开始重置「本回合已用技能」记录 —— 8 技能每回合各可放 1 次
   if (gp.wpnPassive === 'yamato') {
     player.yamatoUsedThisTurn = {};
+  }
+  // v33.51 曜黑盾：每回合吸收周围3格内敌人5%当前血量转化为自身护盾
+  if (gp.wpnPassive === 'obsidian_shield' && player.position) {
+    var osDrained = 0;
+    state.players.forEach(function (q) {
+      if (!q || !q.alive || q.id === player.id || isSameTeam(state, player, q) || !q.position) return;
+      if (manhattanDistance(player.position, q.position) > 3) return;
+      var drain = Math.max(1, Math.round((q.hp || 0) * 0.05));
+      if (drain <= 0) return;
+      q.hp = Math.max(1, q.hp - drain);
+      osDrained += drain;
+    });
+    if (osDrained > 0) {
+      player.shield = (player.shield || 0) + osDrained;
+      addLog(state, '🛡️ ' + player.name + ' 的【汲血为盾】吸收 ' + osDrained + ' 点血量转化为护盾');
+      pveBroadcast(room, { event: 'gear_obsidian_shield', attackerId: player.id, amount: osDrained,
+        x: player.position.x, y: player.position.y });
+    }
+  }
+  // v33.51 巨兽守护：每回合增加3%生命上限（并同步增加当前血量）
+  if (gp.gearPassive === 'beast_guard') {
+    var bgGain = Math.max(1, Math.round((player.maxHp || 1) * 0.03));
+    player.maxHp = (player.maxHp || 1) + bgGain;
+    player.hp = Math.min(player.maxHp, (player.hp || 0) + bgGain);
+    addLog(state, '🐗 ' + player.name + ' 的【巨兽之息】生命上限 +' + bgGain);
+    pveBroadcast(room, { event: 'gear_beast_guard', attackerId: player.id, amount: bgGain });
   }
 }
 
@@ -10692,6 +11556,15 @@ function handleUseSkill(room, player, data) {
     send(ws, 'error', { message: '被禁用技能' });
     return;
   }
+  // v33.53【禁技】：契约限制下一回合只能使用 1 个技能（MISS 等脱离回合限制的按键不受影响）
+  if (state.pveContract && player.contractNoSkill) {
+    player._ctSkillsUsed = player._ctSkillsUsed || 0;
+    if (player._ctSkillsUsed >= 1) {
+      send(ws, 'error', { message: '【禁技】本回合只能使用1个技能' });
+      return;
+    }
+    player._ctSkillsUsed++;
+  }
   
   // v32.41 隐匿：单体指定类技能不能以隐匿单位为目标（范围技能不受影响）
   if (data && data.targetX !== undefined && data.targetY !== undefined) {
@@ -10976,6 +11849,7 @@ function handleUseSkill(room, player, data) {
           trail: [],
           isCurrentTurn: false
         });
+        applyPveSummonLevelBonus(state.summons[state.summons.length - 1], player);
       });
       addLog(state, `👻 凋灵风暴召唤了${spawnSlots.length}个凋零共生体！`);
       broadcastGameState(room, { event: 'symbiote_summoned', bossId: player.id, positions: spawnSlots });
@@ -11848,6 +12722,7 @@ function handleUseSkill(room, player, data) {
           cellLife: 2, mark: true, cellLives: {},
           isCurrentTurn: false
         });
+        applyPveSummonLevelBonus(state.summons[state.summons.length - 1], player);
       }
       addLog(state, '🦴 ' + player.name + ' 向前方召唤了骨刺！');
       // v33.23 下发骨刺各段位置，前端在地图上绘制可见锚点与朝向（知道骨刺位置）
@@ -11948,7 +12823,7 @@ function handleUseSkill(room, player, data) {
           if (hadWhite && t.alive) {
             charaConsumeMark(t, 'white');
             knockbackPlayer(room, state, t, player.position, 1);
-            charaHit(room, state, player, t, 3, { skillId: 'chara_true_blade_white' });
+            charaHit(room, state, player, t, 8, { skillId: 'chara_true_blade_white' }); // v33.47：一段白刀 3→8
             charaSplitQi(room, state, player, t, cbDir, 150);
             if (room) broadcastFx(room, { event: 'chara_mark_hit', targetId: t.id, color: 'white', source: 'blade1' });
             addLog(state, '⚪ ' + player.name + ' 的剑气引爆白刀标记——击退、追斩并分裂3发小剑气！');
@@ -11963,9 +12838,11 @@ function handleUseSkill(room, player, data) {
         if (Math.abs(cbDX) >= Math.abs(cbDY)) dux = Math.sign(cbDX) || 1; else duy = Math.sign(cbDY) || 1;
         var cbFrom = { x: player.position.x, y: player.position.y };
         var cbDest = { x: cbFrom.x, y: cbFrom.y }, cbPath = [];
+        // v33.52：真刀二段位移斩击无视地形障碍物（山脉/建筑等 passable=false），
+        // 可穿过障碍命中其后方目标；仅保留棋盘边界与单位占位校验，避免棋子重叠。
         for (var cs = 1; cs <= 5; cs++) {
           var nx = cbFrom.x + dux * cs, ny = cbFrom.y + duy * cs;
-          if (nx < 0 || ny < 0 || nx >= boardCols(state) || ny >= boardRows(state) || !canMoveTo(state.board, nx, ny)) break;
+          if (nx < 0 || ny < 0 || nx >= boardCols(state) || ny >= boardRows(state)) break;
           if ((state.players || []).some(function (q) { return q && q.alive && q !== player && q.position && q.position.x === nx && q.position.y === ny; })) break;
           cbPath.push({ x: nx, y: ny }); cbDest = { x: nx, y: ny };
         }
@@ -12026,7 +12903,9 @@ function handleUseSkill(room, player, data) {
             var slashDmg = 12 + Math.round(bsLostHp * 0.4);
             // v33.34：标记被引爆后斩击延迟0.5秒释放（表演节奏；伤害同步结算，避免异步死亡结算风险）
             charaSlashLine(room, state, player, t.position, {
-              damage: slashDmg, color: 'red', source: 'spin1', skillId: 'chara_spin_red', delay: 500, life: 500
+              damage: slashDmg, color: 'red', source: 'spin1', skillId: 'chara_spin_red', delay: 500, life: 500,
+              // v33.49：PVE 下 12+40%已损 百分比斩击不吃伤害加成
+              damageOpts: { noPveAmp: true }
             });
             if (room) broadcastFx(room, { event: 'chara_mark_hit', targetId: t.id, color: 'red', source: 'spin1' });
             addLog(state, '🩸 ' + player.name + ' 引爆红刀标记——0.5秒后全图随机角度直线斩击！');
@@ -12111,19 +12990,475 @@ if (room) broadcastFx(room, {
         targetId: genMarkedTarget ? genMarkedTarget.id : null,
         chargeTurn: (typeof state.turnProgress === 'number') ? state.turnProgress : 0
       };
-      // v33.35：大招开启即冻结时间——停掉当前倒计时，敌方回合不行动，直至斩击落下。
-      state.charaUltFreeze = { ownerId: player.id, startedAt: Date.now() };
-      if (state.turnTimer) { clearTimeout(state.turnTimer); state.turnTimer = null; }
-      state.turnTimerPaused = true;
-      state.turnTimerPausedAtTurn = state.turn;
-      if (state._timerAutoResume) { clearTimeout(state._timerAutoResume); state._timerAutoResume = null; }
-      if (room) {
+      // v33.49：大招不再冻结时间/跳过敌方回合——蓄力期照常进行，落斩时对命中目标施加定身(pve_root)。
+      // 旧冻结逻辑保留为不可达分支，兼容历史断言与旧存档读取；主流程不再进入。
+      if (false && room && player) {
+        state.charaUltFreeze = { ownerId: player.id, startedAt: Date.now() };
+        if (state.turnTimer) { clearTimeout(state.turnTimer); state.turnTimer = null; }
+        state.turnTimerPaused = true;
+        state.turnTimerPausedAtTurn = state.turn;
+        if (state._timerAutoResume) { clearTimeout(state._timerAutoResume); state._timerAutoResume = null; }
         broadcastGameState(room, { event: 'turn_timer_paused', remaining: state.turnTimeRemaining || 0 });
         broadcastGameState(room, { event: 'chara_ult_freeze', frozen: true, ownerId: player.id });
       }
       if (room) broadcastFx(room, { event: 'chara_ult_charge', ownerId: player.id, x: gdX, y: gdY });
-      addLog(state, '🩸 ' + player.name + ' 标记了屠杀之地 (' + (gdX + 1) + ',' + (gdY + 1) + ')——时间冻结，敌人无法行动，蓄力后降下12段斩击！');
+      addLog(state, '🩸 ' + player.name + ' 标记了屠杀之地 (' + (gdX + 1) + ',' + (gdY + 1) + ')——蓄力后降下12段斩击，命中者将被定身！');
       targets.push({ id: player.id, damage: 0, note: '屠杀·蓄力' });
+      success = true;
+      break;
+    }
+
+    // ============ v33.49 GOS会长香蕉猫（星辰刺客） ============
+    case 'starfield_domain': {
+      // 星辰领域：以自身为中心展开5小回合，立即对范围内敌人附2层寂夜；累计10次触发星爆。
+      var bcDomainTurns = 5;
+      if (!player.position) { send(ws, 'error', { message: '无法展开领域' }); return; }
+      state.bcDomain = {
+        ownerId: player.id, x: player.position.x, y: player.position.y,
+        radius: 6, turnsLeft: bcDomainTurns
+      };
+      if (room) broadcastFx(room, {
+        event: 'bc_domain_cast', ownerId: player.id,
+        x: player.position.x, y: player.position.y, radius: 6, turns: bcDomainTurns
+      });
+      addLog(state, '🌌 ' + player.name + ' 展开【星辰领域】——自身全属性+20%，敌人全属性-5%（5小回合）！');
+      // 立即附2层寂夜并判定星爆
+      (state.players || []).forEach(function (t) {
+        if (!t || !t.alive || t === player || isSameTeam(state, player, t) || !t.position) return;
+        if (manhattanDistance(player.position, t.position) <= 6) {
+          bcAddSilentNight(state, t, 2);
+          var ne = (t.effects || []).find(function (x) { return x && x.type === 'silent_night'; });
+          if (ne && (ne.totalApplied || 0) >= 10) {
+            bcStarBurst(room, state, player, t);
+            ne.totalApplied = 0; // 星爆后重置累计计数
+          }
+        }
+      });
+      targets.push({ id: player.id, damage: 0, note: '星辰领域' });
+      success = true;
+      break;
+    }
+    case 'star_thrust': {
+      // v33.50 星辰突刺：向指定方向位移（点击3格内落点），落点周围1格敌人各受2伤；
+      // 目标每有1层寂夜，额外重复造成1次伤害（基础1次 + 层数）。
+      var stX = data.targetX, stY = data.targetY;
+      if (typeof stX !== 'number' || typeof stY !== 'number' || !isFinite(stX) || !isFinite(stY)) {
+        send(ws, 'error', { message: '请选择星辰突刺的位移方向（点击3格内落点）' }); return;
+      }
+      stX = Math.round(stX); stY = Math.round(stY);
+      var stDist = manhattanDistance(player.position, { x: stX, y: stY });
+      if (stDist < 1 || stDist > 3) {
+        send(ws, 'error', { message: '星辰突刺只能位移到3格内的落点' }); return;
+      }
+      if (stX < 0 || stY < 0 || stX >= boardCols(state) || stY >= boardRows(state) ||
+          !canMoveTo(state.board, stX, stY) || isBuildingAt(state, stX, stY) ||
+          (state.players || []).some(function (q) { return q && q.alive && q !== player && q.position && q.position.x === stX && q.position.y === stY; })) {
+        send(ws, 'error', { message: '星辰突刺落点不可达' }); return;
+      }
+      var stFrom = { x: player.position.x, y: player.position.y };
+      player.position = { x: stX, y: stY };
+      var stVictims = (state.players || []).filter(function (p) {
+        return p && p.alive && p !== player && !isSameTeam(state, player, p) && p.position &&
+          manhattanDistance(player.position, p.position) <= 1;
+      });
+      if (room) broadcastFx(room, {
+        event: 'bc_star_thrust', ownerId: player.id, from: stFrom, to: { x: stX, y: stY },
+        radius: 1, victims: stVictims.map(function (p) { return p.id; })
+      });
+      var stTotal = 0, stHitsTotal = 0;
+      var stHitSummary = [];
+      stVictims.forEach(function (stTarget) {
+        var stStacks = bcSilentNightStacks(stTarget);
+        var stHits = 1 + stStacks; // 基础1次 + 每层寂夜追加1次
+        var stHpBefore = stTarget.hp;
+        for (var stI = 0; stI < stHits && stTarget.alive; stI++) {
+          var stR = charaHit(room, state, player, stTarget, 2, {
+            skillId: 'star_thrust', noFloat: stI < stHits - 1
+          });
+          stTotal += (stR && stR.totalDamage) || 0;
+        }
+        stHitsTotal += stHits;
+        stHitSummary.push({ id: stTarget.id, hits: stHits, stacks: stStacks, damage: stHpBefore - stTarget.hp });
+      });
+      addLog(state, '✨ ' + player.name + ' 以【星辰突刺】位移至(' + (stX + 1) + ',' + (stY + 1) +
+        ')，对 ' + stVictims.length + ' 个目标共 ' + stHitsTotal + ' 段穿刺，造成 ' + stTotal + ' 伤害！');
+      targets.push({ id: player.id, damage: 0, toX: stX, toY: stY });
+      stHitSummary.forEach(function (s) { targets.push(s); });
+      success = true;
+      break;
+    }
+    case 'midnight_slash': {
+      // 午夜斩击：瞬移到敌人背后，20次斩击（每次2伤，最后一击3伤+击飞），追加2道5伤剑气。
+      var msTarget = null;
+      if (data.targetId != null) {
+        msTarget = (state.players || []).find(function (p) { return p && p.alive && p.id === data.targetId && p !== player && !isSameTeam(state, player, p); });
+      }
+      if (!msTarget && data.targetX !== undefined && data.targetY !== undefined) {
+        msTarget = (state.players || []).find(function (p) {
+          return p && p.alive && p !== player && !isSameTeam(state, player, p) && p.position &&
+            p.position.x === data.targetX && p.position.y === data.targetY;
+        });
+      }
+      if (!msTarget || !msTarget.position) { send(ws, 'error', { message: '请选择午夜斩击的目标（3格内敌人）' }); return; }
+      if (manhattanDistance(player.position, msTarget.position) > 3) {
+        send(ws, 'error', { message: '午夜斩击只能锁定3格内的敌人' }); return;
+      }
+      // 瞬移到目标背后（目标相对香蕉猫的反方向一格）
+      var msBackX = msTarget.position.x + (msTarget.position.x - player.position.x);
+      var msBackY = msTarget.position.y + (msTarget.position.y - player.position.y);
+      if (msBackX === msTarget.position.x && msBackY === msTarget.position.y) msBackY = msTarget.position.y + 1;
+      var msFrom = { x: player.position.x, y: player.position.y };
+      player.position = { x: msBackX, y: msBackY };
+      if (room) broadcastFx(room, {
+        event: 'bc_midnight_blink', ownerId: player.id, targetId: msTarget.id,
+        from: msFrom, to: { x: msBackX, y: msBackY }
+      });
+      // 20段斩击逐段播放（特效错峰），伤害同步结算（避免异步死亡结算风险）
+      var msTotal = 0;
+      var msCenter = { x: msTarget.position.x, y: msTarget.position.y };
+      for (var msI = 0; msI < 20; msI++) {
+        if (!msTarget.alive) break;
+        var msLast = (msI === 19);
+        var msDmg = msLast ? 3 : 2; // v33.50：每段基础伤害 1 → 2
+        var msGeom = charaSlashLine(room, state, player, msCenter, {
+          color: msLast ? 'white' : 'red', source: 'midnight', skillId: 'midnight_slash',
+          delay: msI * 55, life: 420, seq: msI, targetId: msTarget.id,
+          noDamage: true
+        });
+        var msR = charaHit(room, state, player, msTarget, msDmg, {
+          skillId: 'midnight_slash', noFloat: !msLast
+        });
+        msTotal += (msR && msR.totalDamage) || 0;
+      }
+      // 最后一击击飞（击退1格+下回合禁攻）
+      if (msTarget.alive) {
+        knockbackPlayer(room, state, msTarget, player.position, 1);
+        msTarget.effects = msTarget.effects || [];
+        msTarget.effects.push({ type: 'disable_attack', duration: 1, canCleanse: true, label: '击飞' });
+      }
+      // 追加2道5伤剑气
+      for (var msQ = 0; msQ < 2; msQ++) {
+        if (!msTarget.alive) break;
+        if (room) broadcastFx(room, {
+          event: 'chara_slash', ownerId: player.id, from: msCenter, to: msCenter,
+          center: msCenter, targetId: msTarget.id, angle: msQ ? Math.PI / 4 : -Math.PI / 4,
+          span: 4, color: 'white', delay: 1150 + msQ * 160, life: 500, seq: msQ, source: 'midnight_qi'
+        });
+        var msQR = charaHit(room, state, player, msTarget, 5, { skillId: 'midnight_slash_qi' });
+        msTotal += (msQR && msQR.totalDamage) || 0;
+      }
+      addLog(state, '🌙 ' + player.name + ' 以【午夜斩击】对 ' + msTarget.name + ' 斩击20段+2道剑气，造成 ' + msTotal + ' 伤害并击飞！');
+      targets.push({ id: msTarget.id, damage: msTotal, knockedUp: true });
+      success = true;
+      break;
+    }
+    case 'moonfall': {
+      // v33.55 月辉坠星：陨石只砸向3格内的敌人（开局即进入冷却）。
+      var mfEnemies = (state.players || []).filter(function (p) {
+        if (!p || !p.alive || p === player || isSameTeam(state, player, p) || !p.position || !player.position) return false;
+        return manhattanDistance(player.position, p.position) <= 3;
+      });
+      if (!mfEnemies.length) { send(ws, 'error', { message: '3格内没有敌人可砸' }); return; }
+      if (room) broadcastFx(room, { event: 'bc_moonfall_cast', ownerId: player.id, x: player.position.x, y: player.position.y });
+      var mfTotal = 0;
+      for (var mfI = 0; mfI < 8; mfI++) {
+        var mfT = mfEnemies[mfI % mfEnemies.length];
+        if (!mfT.alive) mfT = mfEnemies.find(function (e) { return e.alive; }) || mfT;
+        // v33.54：PVE 大招基础伤害固定13点、不再随随机数变化；增伤倍率 bcPveAmpMult 直接叠加在固定13上，
+        // 彻底不受"随机区间上限"限制。applyDamage 通过 pveAmpPreapplied 跳过重复加成（PVP 仍 10~15 原样随机）。
+        var mfAmp = bcPveAmpMult(state, player, {});
+        var mfDmg = (state && state.mode === 'pve')
+          ? Math.max(1, Math.round(13 * mfAmp))
+          : (10 + Math.floor(Math.random() * 6));
+        if (room) broadcastFx(room, {
+          event: 'bc_meteor', ownerId: player.id, targetId: mfT.id,
+          x: mfT.position.x, y: mfT.position.y, index: mfI, delay: mfI * 180, damage: mfDmg
+        });
+        var mfR = charaHit(room, state, player, mfT, mfDmg, {
+          skillId: 'moonfall', element: 'nature', ignoreArmor: true, noFloat: false, pveAmpPreapplied: mfAmp > 1
+        });
+        mfTotal += (mfR && mfR.totalDamage) || 0;
+      }
+      addLog(state, '☄️ ' + player.name + ' 召唤【月辉坠星】——8颗陨石坠落，造成 ' + mfTotal + ' 点自然伤害！');
+      mfEnemies.forEach(function (e) { targets.push({ id: e.id, damage: 0, note: '月辉坠星' }); });
+      success = true;
+      break;
+    }
+
+    // ============ v33.54 河豚乔（坦克） ============
+    case 'puffer_bounce': {
+      // 弹跳：向3格内一个目标弹跳，5寒冷伤害+2层中毒；随后向目标身后地块继续弹跳
+      var pbTarget = null;
+      if (data.targetId != null) {
+        pbTarget = (state.players || []).find(function (p) { return p && p.alive && p.id === data.targetId && p !== player && !isSameTeam(state, player, p); });
+      }
+      if (!pbTarget && data.targetX !== undefined && data.targetY !== undefined) {
+        pbTarget = (state.players || []).find(function (p) {
+          return p && p.alive && p !== player && !isSameTeam(state, player, p) && p.position &&
+            p.position.x === data.targetX && p.position.y === data.targetY;
+        });
+      }
+      if (!pbTarget || !pbTarget.position || !player.position) { send(ws, 'error', { message: '请选择弹跳的目标（3格内敌人）' }); return; }
+      if (manhattanDistance(player.position, pbTarget.position) > 3) {
+        send(ws, 'error', { message: '弹跳只能锁定3格内的敌人' }); return;
+      }
+      var pbFrom = { x: player.position.x, y: player.position.y };
+      var pbHit = charaHit(room, state, player, pbTarget, 5, { skillId: 'puffer_bounce', element: 'ice' });
+      pufferApplyPoison(state, pbTarget, 2, 5, player.id);
+      if (room) broadcastFx(room, { event: 'puffer_bounce', ownerId: player.id, targetId: pbTarget.id,
+        from: pbFrom, to: { x: pbTarget.position.x, y: pbTarget.position.y }, damage: pbHit.totalDamage || 0 });
+      // 向目标身后弹跳一格（目标相对河豚方向的后方）
+      var pbDirX = Math.sign(pbTarget.position.x - pbFrom.x);
+      var pbDirY = Math.sign(pbTarget.position.y - pbFrom.y);
+      if (Math.abs(pbTarget.position.x - pbFrom.x) < Math.abs(pbTarget.position.y - pbFrom.y)) pbDirX = 0; else pbDirY = 0;
+      var pbLandX = pbTarget.position.x + pbDirX;
+      var pbLandY = pbTarget.position.y + pbDirY;
+      var pbLanded = false;
+      // 目标身后被占用/不可通行时，退而求其次找目标相邻的空格
+      if (pbLandX >= 0 && pbLandY >= 0 && pbLandX < boardCols(state) && pbLandY < boardRows(state) &&
+          canMoveTo(state.board, pbLandX, pbLandY) &&
+          !(state.players || []).some(function (q) { return q && q.alive && q !== player && q.position && q.position.x === pbLandX && q.position.y === pbLandY; })) {
+        player.position = { x: pbLandX, y: pbLandY }; pbLanded = true;
+      } else {
+        var pbAdj = [[0,1],[1,0],[0,-1],[-1,0]];
+        for (var pbA = 0; pbA < pbAdj.length; pbA++) {
+          var ax = pbTarget.position.x + pbAdj[pbA][0], ay = pbTarget.position.y + pbAdj[pbA][1];
+          if (ax < 0 || ay < 0 || ax >= boardCols(state) || ay >= boardRows(state) || !canMoveTo(state.board, ax, ay)) continue;
+          if ((state.players || []).some(function (q) { return q && q.alive && q !== player && q.position && q.position.x === ax && q.position.y === ay; })) continue;
+          player.position = { x: ax, y: ay }; pbLanded = true; break;
+        }
+      }
+      if (pbLanded) pufferWaterTrail(room, state, player.position.x, player.position.y, player);
+      addLog(state, '🐡 ' + player.name + ' 以【弹跳】命中 ' + pbTarget.name + '，造成 ' + (pbHit.totalDamage || 0) +
+        ' 寒冷伤害并附加2层中毒' + (pbLanded ? '，弹跳至(' + (player.position.x + 1) + ',' + (player.position.y + 1) + ')' : ''));
+      targets.push({ id: pbTarget.id, damage: pbHit.totalDamage || 0, poisoned: true });
+      success = true;
+      break;
+    }
+    case 'puffer_wave': {
+      // 浪涛：对自身周围随机5个地块造成5寒冷伤害，命中敌人则中毒
+      if (!player.position) { send(ws, 'error', { message: '无法确定浪涛位置' }); return; }
+      var pwCells = [];
+      for (var pwdx = -2; pwdx <= 2; pwdx++) {
+        for (var pwdy = -2; pwdy <= 2; pwdy++) {
+          var pwX = player.position.x + pwdx, pwY = player.position.y + pwdy;
+          if (pwX < 0 || pwY < 0 || pwX >= boardCols(state) || pwY >= boardRows(state)) continue;
+          if (manhattanDistance(player.position, { x: pwX, y: pwY }) > 2) continue;
+          pwCells.push({ x: pwX, y: pwY });
+        }
+      }
+      // 随机抽取最多5个地块
+      for (var pwi = pwCells.length - 1; pwi > 0; pwi--) {
+        var pwj = Math.floor(Math.random() * (pwi + 1));
+        var pwt = pwCells[pwi]; pwCells[pwi] = pwCells[pwj]; pwCells[pwj] = pwt;
+      }
+      var pwPicked = pwCells.slice(0, 5);
+      var pwHitCells = pwPicked.map(function (c) { return { x: c.x, y: c.y }; });
+      if (room) broadcastFx(room, { event: 'puffer_wave', ownerId: player.id,
+        x: player.position.x, y: player.position.y, cells: pwHitCells });
+      var pwTotal = 0, pwFoes = 0;
+      pwPicked.forEach(function (c) {
+        // 地块上的敌人受5寒冷伤害并中毒
+        (state.players || []).forEach(function (t) {
+          if (!t || !t.alive || t === player || isSameTeam(state, player, t) || !t.position) return;
+          if (t.position.x !== c.x || t.position.y !== c.y) return;
+          var r = charaHit(room, state, player, t, 5, { skillId: 'puffer_wave', element: 'ice' });
+          pwTotal += (r && r.totalDamage) || 0;
+          pufferApplyPoison(state, t, 1, 5, player.id);
+          pwFoes++;
+          targets.push({ id: t.id, damage: (r && r.totalDamage) || 0, poisoned: true });
+        });
+        // 浪涛浸润地块为水域
+        if (state.board[c.y] && state.board[c.y][c.x] && state.board[c.y][c.x].id !== 'water') {
+          pufferWaterTrail(room, state, c.x, c.y, player);
+        }
+      });
+      addLog(state, '🌊 ' + player.name + ' 掀起【浪涛】，冲击 ' + pwPicked.length + ' 个地块，命中 ' + pwFoes +
+        ' 个敌人，造成 ' + pwTotal + ' 点寒冷伤害！');
+      success = true;
+      break;
+    }
+    case 'puffer_spike': {
+      // 毒刺：免疫下次伤害并对攻击者施加1层中毒（effect 型，触发后消耗）
+      player.effects = player.effects || [];
+      player.effects.push({ type: 'puffer_spike', duration: 5, source: 'puffer_spike', label: '毒刺' });
+      if (room) broadcastFx(room, { event: 'puffer_spike_cast', ownerId: player.id,
+        x: player.position ? player.position.x : 0, y: player.position ? player.position.y : 0 });
+      addLog(state, '☠️ ' + player.name + ' 张开【毒刺】，免疫下次伤害并反击中毒！');
+      targets.push({ id: player.id, damage: 0, note: '毒刺' });
+      success = true;
+      break;
+    }
+    case 'puffer_giant': {
+      // 巨大化：4回合85%减伤 + 受击反弹20%伤害给周围2格敌人并中毒；切换巨大化贴图
+      player.effects = player.effects || [];
+      var pgExisting = player.effects.find(function (e) { return e && e.type === 'puffer_giant'; });
+      if (pgExisting) pgExisting.duration = 4;
+      else player.effects.push({ type: 'puffer_giant', duration: 4, source: 'puffer_giant', label: '巨大化' });
+      player.pufferGiantForm = true;
+      if (player.character) player.character.image = 'images/puffer_joe_giant.jpg';
+      if (room) broadcastFx(room, { event: 'puffer_giant_cast', ownerId: player.id,
+        x: player.position ? player.position.x : 0, y: player.position ? player.position.y : 0, turns: 4 });
+      if (room) broadcastGameState(room, { event: 'puffer_giant_form', playerId: player.id, active: true });
+      addLog(state, '💥 ' + player.name + ' 发动【巨大化】！4回合内减伤85%，受击反弹20%伤害并使周围敌人中毒！');
+      targets.push({ id: player.id, damage: 0, note: '巨大化' });
+      success = true;
+      break;
+    }
+
+    // ============ v33.54 芥末（傀儡法师） ============
+    case 'mustard_arm': {
+      // 傀儡之臂：3格内1个目标15伤+击晕；钢铁之心·火傀儡联系时25伤
+      var maTarget = null;
+      if (data.targetId != null) {
+        maTarget = (state.players || []).find(function (p) { return p && p.alive && p.id === data.targetId && p !== player && !isSameTeam(state, player, p); });
+      }
+      if (!maTarget && data.targetX !== undefined && data.targetY !== undefined) {
+        maTarget = (state.players || []).find(function (p) {
+          return p && p.alive && p !== player && !isSameTeam(state, player, p) && p.position &&
+            p.position.x === data.targetX && p.position.y === data.targetY;
+        });
+      }
+      if (!maTarget || !maTarget.position || !player.position) { send(ws, 'error', { message: '请选择傀儡之臂的目标（3格内敌人）' }); return; }
+      if (manhattanDistance(player.position, maTarget.position) > 3) { send(ws, 'error', { message: '傀儡之臂只能锁定3格内敌人' }); return; }
+      var maDmg = 15;
+      var maHasFireBond = !!player.mustardHeartFire;
+      if (maHasFireBond) maDmg = 25;
+      var maR = charaHit(room, state, player, maTarget, maDmg, { skillId: 'mustard_arm' });
+      if (maTarget.alive && !(maR && maR.parried)) {
+        maTarget.effects = maTarget.effects || [];
+        maTarget.effects.push({ type: 'stun', duration: 1, source: 'mustard_arm', label: '傀儡之臂·击晕' });
+      }
+      if (room) broadcastFx(room, { event: 'mustard_arm', ownerId: player.id, targetId: maTarget.id,
+        from: player.position, to: maTarget.position, damage: maR.totalDamage || 0, empowered: maHasFireBond });
+      addLog(state, '💪 ' + player.name + ' 伸出【傀儡之臂】对 ' + maTarget.name + ' 造成 ' + (maR.totalDamage || 0) + ' 伤害并击晕！');
+      targets.push({ id: maTarget.id, damage: maR.totalDamage || 0, stunned: true });
+      success = true;
+      break;
+    }
+    case 'mustard_slam': {
+      // 傀儡重砸：指定3格内地块，场上有傀儡则令其移动到该地块，对周围1格目标10伤
+      var msX = data.targetX, msY = data.targetY;
+      if (typeof msX !== 'number' || typeof msY !== 'number' || !player.position) { send(ws, 'error', { message: '请选择傀儡重砸的地块' }); return; }
+      msX = Math.round(msX); msY = Math.round(msY);
+      if (msX < 0 || msY < 0 || msX >= boardCols(state) || msY >= boardRows(state) || manhattanDistance(player.position, { x: msX, y: msY }) > 3) {
+        send(ws, 'error', { message: '傀儡重砸只能指定3格内的地块' }); return;
+      }
+      var msPuppets = mustardPuppetsOf(state, player.id);
+      if (!msPuppets.length) { send(ws, 'error', { message: '场上没有可操控的傀儡' }); return; }
+      var msPuppet = msPuppets[0];
+      // 武装傀儡无视山脉阻挡：跳过 canMoveTo 地形检查；其他傀儡需可通行
+      var msIgnoreTerrain = msPuppet.puppetKind === 'armored';
+      if (!msIgnoreTerrain && !canMoveTo(state.board, msX, msY)) { send(ws, 'error', { message: '该地块不可通行' }); return; }
+      var msFrom = { x: msPuppet.position.x, y: msPuppet.position.y };
+      msPuppet.position = { x: msX, y: msY };
+      if (room) broadcastFx(room, { event: 'mustard_slam', ownerId: player.id, puppetId: msPuppet.id,
+        from: msFrom, to: { x: msX, y: msY } });
+      var msHit = 0;
+      (state.players || []).forEach(function (t) {
+        if (!t || !t.alive || t === player || isSameTeam(state, player, t) || !t.position) return;
+        if (manhattanDistance({ x: msX, y: msY }, t.position) > 1) return;
+        var r = charaHit(room, state, player, t, 10, { skillId: 'mustard_slam' });
+        msHit += (r && r.totalDamage) || 0;
+        targets.push({ id: t.id, damage: (r && r.totalDamage) || 0 });
+      });
+      addLog(state, '🔨 ' + player.name + ' 以【傀儡重砸】令 ' + msPuppet.name + ' 砸向(' + (msX + 1) + ',' + (msY + 1) + ')，造成 ' + msHit + ' 伤害！');
+      success = true;
+      break;
+    }
+    case 'mustard_heart': {
+      // 钢铁之心：已链接傀儡时再次点击→把链接傀儡召回芥末身边，并对周围敌人造成伤害（CD2）
+      var mhPuppets = mustardPuppetsOf(state, player.id);
+      var mhLinked = mhPuppets.filter(function (s) {
+        return s.heartLinked && player.mustardHeartKind && s.puppetKind === player.mustardHeartKind;
+      });
+      if (mhLinked.length && player.position) {
+        var mhPuppet = mhLinked[0];
+        // 在芥末身边找一个空位（复用召唤时的相邻格搜索），把傀儡拉回身边
+        var mhSpots = [[0,1],[1,0],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
+        var mhDest = null;
+        for (var mhi = 0; mhi < mhSpots.length; mhi++) {
+          var mx = player.position.x + mhSpots[mhi][0], my = player.position.y + mhSpots[mhi][1];
+          if (mx < 0 || my < 0 || mx >= boardCols(state) || my >= boardRows(state)) continue;
+          if (!canMoveTo(state.board, mx, my) || isBuildingAt(state, mx, my)) continue;
+          if ((state.players || []).some(function (p) { return p && p.alive && p.position && p.position.x === mx && p.position.y === my; })) continue;
+          if ((state.summons || []).some(function (s) { return s && s !== mhPuppet && s.hp > 0 && s.position && s.position.x === mx && s.position.y === my; })) continue;
+          mhDest = { x: mx, y: my }; break;
+        }
+        var mhFrom = mhPuppet.position ? { x: mhPuppet.position.x, y: mhPuppet.position.y } : null;
+        if (mhDest) mhPuppet.position = { x: mhDest.x, y: mhDest.y };
+        // 对芥末周围 2 格敌人造成伤害
+        var mhHit = 0;
+        (state.players || []).forEach(function (t) {
+          if (!t || !t.alive || t === player || isSameTeam(state, player, t) || !t.position) return;
+          if (manhattanDistance(player.position, t.position) > 2) return;
+          var r = charaHit(room, state, player, t, 10, { skillId: 'mustard_heart_recall' });
+          mhHit += (r && r.totalDamage) || 0;
+          targets.push({ id: t.id, damage: (r && r.totalDamage) || 0 });
+        });
+        if (room) broadcastFx(room, {
+          event: 'mustard_heart_recall', ownerId: player.id, puppetId: mhPuppet.id,
+          from: mhFrom, to: mhPuppet.position, kind: player.mustardHeartKind
+        });
+        addLog(state, '❤️ ' + player.name + ' 发动【钢铁之心·召回】，' + mhPuppet.name + ' 回到身边，冲击周围敌人造成 ' + mhHit + ' 伤害！');
+        targets.push({ id: player.id, damage: 0, note: '钢铁之心·召回' });
+        success = true;
+        break;
+      }
+      // 未链接：与一个傀儡建立联系；无傀儡时提示
+      if (!mhPuppets.length) { send(ws, 'error', { message: '场上没有可联系的傀儡' }); return; }
+      var mhKind = data.puppetKind && MUSTARD_PUPPET_DEFS[data.puppetKind] ? data.puppetKind : mhPuppets[0].puppetKind;
+      mhPuppets.forEach(function (s) { if (s.puppetKind === mhKind) s.heartLinked = true; });
+      player.mustardHeartKind = mhKind;
+      player.mustardHeartFire = mhKind === 'fire';
+      if (mhKind === 'armored') {
+        player.armor = (player.armor || 0) + 8;
+        player.mustardHeartDR = 0.35;
+      } else if (mhKind === 'dark') {
+        player.attack = (player.attack || 0) + 8;
+        if (player.skillCooldowns) player.skillCooldowns['mustard_arm'] = Math.max(0, (player.skillCooldowns['mustard_arm'] || 0) - 1);
+      }
+      var mhName = MUSTARD_PUPPET_DEFS[mhKind].name;
+      if (room) broadcastFx(room, { event: 'mustard_heart', ownerId: player.id, kind: mhKind });
+      addLog(state, '❤️ ' + player.name + ' 与【' + mhName + '】建立钢铁之心联系！');
+      targets.push({ id: player.id, damage: 0, note: '钢铁之心·' + mhName });
+      success = true;
+      break;
+    }
+    case 'mustard_summon': {
+      // 傀儡召唤：召唤一种傀儡；已有傀儡时大招改为傀儡收回
+      var existing = mustardPuppetsOf(state, player.id);
+      if (existing.length) {
+        var mcDismissed = mustardDismissPuppets(room, state, player.id);
+        var mcHit = 0;
+        if (player.position) {
+          (state.players || []).forEach(function (t) {
+            if (!t || !t.alive || t === player || isSameTeam(state, player, t) || !t.position) return;
+            if (manhattanDistance(player.position, t.position) > 2) return;
+            var r = charaHit(room, state, player, t, 5, { skillId: 'mustard_recall' });
+            mcHit += (r && r.totalDamage) || 0;
+            if (t.alive && !(r && r.parried)) {
+              t.effects = t.effects || [];
+              t.effects.push({ type: 'stun', duration: 1, source: 'mustard_recall', label: '傀儡收回·击晕' });
+            }
+            targets.push({ id: t.id, damage: (r && r.totalDamage) || 0, stunned: true });
+          });
+        }
+        // 召回后大招CD4（用 flag 传递，避免被 handleUseSkill 末尾按技能表 CD7 覆盖）
+        player._mustardRecallCd = 4;
+        if (room) broadcastFx(room, { event: 'mustard_recall', ownerId: player.id, count: mcDismissed.length,
+          x: player.position ? player.position.x : 0, y: player.position ? player.position.y : 0 });
+        addLog(state, '🤖 ' + player.name + ' 收回 ' + mcDismissed.length + ' 个傀儡，冲击周围2格敌人造成 ' + mcHit + ' 伤害并击晕！');
+        success = true;
+        break;
+      }
+      var mcKind = data.puppetKind || 'fire';
+      if (!MUSTARD_PUPPET_DEFS[mcKind]) mcKind = 'fire';
+      var mcPuppet = mustardSpawnPuppet(room, state, player, mcKind);
+      if (!mcPuppet) { send(ws, 'error', { message: '周围没有空位召唤傀儡' }); return; }
+      // 召唤后大招CD7（正常）；傀儡阵亡时也是CD7（默认即为7）
+      if (room) broadcastFx(room, { event: 'mustard_summon_cast', ownerId: player.id, kind: mcKind, puppetId: mcPuppet.id });
+      targets.push({ id: mcPuppet.id, damage: 0, note: '召唤' + mcPuppet.name });
       success = true;
       break;
     }
@@ -12183,6 +13518,7 @@ if (room) broadcastFx(room, {
             ghost: true,
             isCurrentTurn: false
           });
+          applyPveSummonLevelBonus(state.summons[state.summons.length - 1], player);
           fangSummoned++;
           // V26：尖牙召唤格留下小地刺（持续3回合）
           placeSpikeTrap(state, sx, sy, player, room);
@@ -12247,6 +13583,7 @@ if (room) broadcastFx(room, {
           trail: [],
           isCurrentTurn: false
         });
+        applyPveSummonLevelBonus(state.summons[state.summons.length - 1], player);
         vexSummoned++;
       };
 
@@ -12631,7 +13968,9 @@ if (room) broadcastFx(room, {
             trail: [],
             turnsLeft: 2,
             charId: player.characterId,
-            isCurrentTurn: false
+            isCurrentTurn: false,
+            // v33.54：复制体已直接使用本体面板，升级加成已包含在内，不再重复叠加
+            pveInheritsOwnerStats: true
           });
           targets.push({ id: state.summons[state.summons.length - 1].id, damage: 0, targetType: 'summon', summon: true });
           addLog(state, `🩸 潜能·【血袭突刺】撕开血影，召唤出与本体同源的分身（攻${player.attack} / 距${player.attackRange || 2}），作战2个大回合`);
@@ -12969,6 +14308,7 @@ if (room) broadcastFx(room, {
             trail: [],
             isCurrentTurn: false
           });
+          applyPveSummonLevelBonus(state.summons[state.summons.length - 1], player);
         });
         if (wsSlots.length > 0) addLog(state, `👻 潜能·【凋灵风暴】唤出${wsSlots.length}只凋零共生体协同作战！`);
       }
@@ -13692,6 +15032,7 @@ if (room) broadcastFx(room, {
         trail: [],
         isCurrentTurn: false
       });
+      applyPveSummonLevelBonus(state.summons[state.summons.length - 1], player);
       targets.push({ id: 'zombie_' + zSlot.x + '_' + zSlot.y, damage: 0, summoned: true });
       addLog(state, `🧟 ${player.name} 用【僵尸法杖】召唤了一只僵尸（攻5/血50）！`);
       broadcastGameState(room, { event: 'zombie_summoned', playerId: player.id, position: zSlot });
@@ -14069,6 +15410,7 @@ if (room) broadcastFx(room, {
         moveUsed: false,
         attackUsed: false
       });
+      applyPveSummonLevelBonus(state.summons[state.summons.length - 1], player);
       // 丝线：本体与分身之间直线上的敌方单位受10伤害并减速
       dealThreadDamage(room, state, player, player.position, { x: tX, y: tY }, 10, '【幻术分身】', true);
       addLog(state, `🎭 ${player.name} 召唤了${copyCharId ? '复制分身【' + cloneName + '】' : '幻术分身'}！丝线连接本体与分身`);
@@ -14327,15 +15669,15 @@ if (room) broadcastFx(room, {
     }
 
     case 'trident_carnival': {
-      // v33.08 三叉戟狂欢重做：基础伤害2，场上每存在1把三叉戟此伤害×2；
-      // 每把三叉戟都会爆炸一次，各造成一次「此伤害」。导电每层仍+50%。
+      // v33.51 三叉戟狂欢重做：每把三叉戟对周围2格敌人造成10点电磁伤害（不再随把数×2叠加）；
+      // 导电目标每层+20%伤害；场上最多5把（由 MAX_FIELD_TRIDENTS 约束引雷滞留）。
       const tcKeys = state.groundTraps ? Object.keys(state.groundTraps).filter(k => state.groundTraps[k] && state.groundTraps[k].kind === 'trident') : [];
       if (tcKeys.length === 0) {
         send(ws, 'error', { message: '场上没有三叉戟可引爆' });
         return;
       }
       const tcCount = tcKeys.length;
-      const blastBase = 2 * Math.pow(2, tcCount); // 基础2，每把三叉戟×2
+      const blastBase = 18; // v33.55：每把固定18点电磁伤害（原10）
       const detonated = [];
       tcKeys.forEach(k => {
         const [tcx, tcy] = k.split(',').map(Number);
@@ -14348,15 +15690,15 @@ if (room) broadcastFx(room, {
             return;
           }
           const layers = t.conductive || 0;
-          const mult = 1 + 0.5 * layers;
+          const mult = 1 + 0.2 * layers; // v33.51：每层导电+20%
           const baseDmg = Math.round(blastBase * mult);
-          const res = applyDamage(t, baseDmg, state, player);
+          const res = applyDamage(t, baseDmg, state, player, { element: 'lightning', skillId: 'trident_carnival' });
           let fin = res.parried ? 0 : res.totalDamage;
           if (!res.parried) {
             player.damageDealt += fin;
-            addLog(state, `🎊 三叉戟爆炸命中 ${t.name}，造成${fin}伤害（${tcCount}把三叉戟×${tcCount}倍，基础${blastBase}${layers > 0 ? `，导电${layers}层+${Math.round(50 * layers)}%` : ''}）`);
+            addLog(state, `🎊 三叉戟爆炸命中 ${t.name}，造成${fin}点电磁伤害（每把18伤${layers > 0 ? `，导电${layers}层+${Math.round(20 * layers)}%` : ''}）`);
           }
-          targets.push({ id: t.id, damage: fin, conductive: layers, x: tcx, y: tcy });
+          targets.push({ id: t.id, damage: fin, conductive: layers, x: tcx, y: tcy, element: 'lightning' });
           checkDeath(room, state, t, player);
         });
         // v32.35：范围技能命中召唤物（跳字显示）
@@ -14370,9 +15712,33 @@ if (room) broadcastFx(room, {
         });
       });
       if (state.summons) state.summons = state.summons.filter(s => s.hp > 0);
+      // v33.51 电磁三叉戟·雷噬回锋：引爆后三叉戟飞回释放者，对飞行路径（直线）上的敌人造成10点电磁伤害
+      const tcRecall = !!(player.character && player.character.wpnPassive === 'emerald_trident');
+      const recalled = [];
+      if (tcRecall && player.position) {
+        detonated.forEach(function (spot) {
+          const steps = Math.max(Math.abs(spot.x - player.position.x), Math.abs(spot.y - player.position.y));
+          state.players.forEach(function (t) {
+            if (!t.alive || isSameTeam(state, player, t) || !t.position) return;
+            // 判定目标是否在三叉戟→释放者的直线路径上（共线且位于两点之间）
+            const dx = spot.x - player.position.x, dy = spot.y - player.position.y;
+            const tx = t.position.x - player.position.x, ty = t.position.y - player.position.y;
+            if (dx === 0 && dy === 0) return;
+            const onLine = (dx === 0) ? (tx === 0 && ty >= Math.min(0, dy) && ty <= Math.max(0, dy))
+              : (dy === 0) ? (ty === 0 && tx >= Math.min(0, dx) && tx <= Math.max(0, dx))
+              : (tx * dy === ty * dx && tx >= Math.min(0, dx) && tx <= Math.max(0, dx));
+            if (!onLine) return;
+            const rr = applyDamage(t, 10, state, player, { element: 'lightning', skillId: 'emerald_trident_recall' });
+            const fin = rr.parried ? 0 : (rr.totalDamage || 0);
+            if (fin > 0) { player.damageDealt += fin; checkDeath(room, state, t, player); }
+            recalled.push({ id: t.id, damage: fin, x: t.position.x, y: t.position.y });
+          });
+        });
+        if (recalled.length) addLog(state, `🔱 ${player.name} 的【雷噬回锋】召回三叉戟，对路径上${recalled.length}个目标造成电磁伤害`);
+      }
       tcKeys.forEach(k => delete state.groundTraps[k]);
       addLog(state, `🎊 ${player.name} 发动大招【三叉戟狂欢】！引爆场上${detonated.length}把三叉戟`);
-      broadcastGameState(room, { event: 'trident_carnival', detonated });
+      broadcastGameState(room, { event: 'trident_carnival', detonated, recalled: recalled });
       success = true;
       break;
     }
@@ -14586,6 +15952,7 @@ if (room) broadcastFx(room, {
           trail: [],
           isCurrentTurn: false
         });
+        applyPveSummonLevelBonus(state.summons[state.summons.length - 1], player);
       });
       if (spiritCount === 0) { send(ws, 'error', { message: '没有可用的空森林地块' }); return; }
       addLog(state, `🧚 ${player.name} 发动【协同】，在${spiritCount}个森林地块召唤了精灵射手！`);
@@ -14658,7 +16025,9 @@ if (room) broadcastFx(room, {
         skillCds: { merge_back: 0, swap_pos: 0, clone_stun: 0, clone_blink: 0 },
         stunPhase: 1,
         moveUsed: false,
-        attackUsed: false
+        attackUsed: false,
+        // v33.54：复制体直接继承本体面板，升级加成已包含，避免重复叠加
+        pveInheritsOwnerStats: true
       });
       addLog(state, `👥 ${player.name} 施展【复制】——场上多了一个一模一样的身影，敌人无法分辨本体与复制体`);
       broadcastGameState(room, {
@@ -14960,13 +16329,14 @@ if (room) broadcastFx(room, {
       let abDmg = 7 + Math.floor(abMissing * 0.1);
       // v33.08 PVE 罪烨二技能【焚烬】对 BOSS 总伤害封顶 33% 最大生命。
       // 整段技能（主斩 + 大招两段 X 斩）累计计算，共享同一额度，避免多段叠加突破上限。
-      let abCapOpts = { element: 'fire' };
+      // v33.49：焚烬是百分比伤害（7+10%已损 / 5+20%已损），PVE 下不吃任何伤害加成
+      let abCapOpts = { element: 'fire', noPveAmp: true };
       let abUsed = 0;
       if (state && state.mode === 'pve') {
         const abDef = pveMobDefOf(abTarget);
         if (abDef && abDef.boss) {
           const abCap = Math.floor((abTarget.maxHp || 0) * 0.33);
-          abCapOpts = { element: 'fire', maxTotalDamage: abCap };
+          abCapOpts = { element: 'fire', noPveAmp: true, maxTotalDamage: abCap };
           addLog(state, `🔥【焚烬】对首领伤害上限：${abCap}（${abTarget.maxHp} 血的 33%）`);
         }
       }
@@ -14984,7 +16354,7 @@ if (room) broadcastFx(room, {
           for (let xI = 0; xI < 2; xI++) {
             const xDmg = 5 + Math.floor((abTarget.maxHp - abTarget.hp) * 0.2);
             if (abCapOpts.maxTotalDamage != null) {
-              abCapOpts = { element: 'fire', maxTotalDamage: Math.max(0, abCapOpts.maxTotalDamage - abUsed) };
+              abCapOpts = { element: 'fire', noPveAmp: true, maxTotalDamage: Math.max(0, abCapOpts.maxTotalDamage - abUsed) };
             }
             const xRes = applyDamage(abTarget, xDmg, state, player, abCapOpts);
             abUsed += xRes.totalDamage || 0;
@@ -15570,6 +16940,15 @@ if (room) broadcastFx(room, {
     }
     // v33.42 Chara 满潜：所有技能 CD-1（最低1回合），放在阶段CD覆盖之后确保真刀/旋刀双段也生效
     if (player.characterId === 'chara' && potMax(player) && cd > 1) cd = cd - 1;
+    // v33.51 星辉剑：所有技能 CD-1（仅影响原本 CD>0 的技能，CD0 技能保持0）
+    if (player.character && player.character.wpnCdReduce && cd > 0) {
+      cd = Math.max(1, cd - player.character.wpnCdReduce);
+    }
+    // v33.54 芥末【傀儡收回】大招CD改为4（默认召唤CD7）
+    if (skillId === 'mustard_summon' && player._mustardRecallCd) {
+      cd = player._mustardRecallCd;
+      player._mustardRecallCd = 0;
+    }
     player.skillCooldowns[skillId] = cd;
 
     // ===== v32.94 装备·大招/技能触发钩子 =====
@@ -15743,6 +17122,8 @@ function applySummonDamage(room, state, summon, dmg, attacker, opts) {
   const armor = summon.armor || 0;
   if (armor > 0 && !opts.ignoreArmor) d = Math.max(1, d - armor);
   summon.hp = Math.max(0, summon.hp - d);
+  // v33.55 芥末·傀儡共鸣：傀儡被攻击后本回合不再进行属性加成（成长跳过一次）
+  if (summon && summon.mustardPuppet && d > 0) summon._growthBlocked = true;
   const floatRoom = findPlayerRoom(attacker && attacker.id ? attacker.id : null) || room;
   if (floatRoom && !opts.noFloat) {
     broadcastGameState(floatRoom, {
@@ -15765,6 +17146,15 @@ function checkSummonDeath(room, state, summon, killer) {
   if (!summon || summon.hp > 0) return false;
   if (!state || !Array.isArray(state.summons) || state.summons.indexOf(summon) < 0) return false;
   summon.__isSummonUnit = true;
+  // v33.54 芥末：傀儡阵亡时大招【傀儡召唤】冷却重置为7回合
+  if (summon.mustardPuppet) {
+    var mpOwner = (state.players || []).find(function (p) { return p && p.id === summon.ownerId; });
+    if (mpOwner) {
+      mpOwner.skillCooldowns = mpOwner.skillCooldowns || {};
+      mpOwner.skillCooldowns.mustard_summon = 7;
+      addLog(state, '🤖 ' + mpOwner.name + ' 的【' + summon.name + '】阵亡，大招【傀儡召唤】冷却重置为7回合');
+    }
+  }
   checkDeath(room, state, summon, killer || null);
   return true;
 }
@@ -15830,10 +17220,12 @@ function processSummonsAtTurnStart(room, state, player) {
       state.players.forEach(function (p) {
         if (!p.alive || isSameTeam(state, sOwner, p) || !p.position) return;
         if (p.position.x === summon.position.x && p.position.y === summon.position.y) {
-          applyDamage(p, 7, state, sOwner);
-          sOwner.damageDealt += 7;
+          // v33.54：固定伤害按召唤物自身等级倍率放大；summonAttack 防止再乘主人倍率
+          var bsDmg = pveSummonDamage(summon, 7);
+          applyDamage(p, bsDmg, state, sOwner, { summonAttack: true });
+          sOwner.damageDealt += bsDmg;
           addBoneMark(state, p, 1);
-          addLog(state, '🦴 ' + p.name + ' 被骨刺刺中，受到7伤害并叠加骨刺标记！');
+          addLog(state, '🦴 ' + p.name + ' 被骨刺刺中，受到' + bsDmg + '伤害并叠加骨刺标记！');
           checkDeath(room, state, p, sOwner);
         }
       });
@@ -15883,10 +17275,11 @@ function processSummonsAtTurnStart(room, state, player) {
         if (isSameTeam(state, sOwner, p)) return;
         if (damagePositions.some(pos => pos.x === p.position.x && pos.y === p.position.y)) {
           if (!damaged.has(p.id)) {
-            applyDamage(p, 7, state, sOwner);
-            sOwner.damageDealt += 7;
+            var fangDmg = pveSummonDamage(summon, 7);
+            applyDamage(p, fangDmg, state, sOwner, { summonAttack: true });
+            sOwner.damageDealt += fangDmg;
             damaged.add(p.id);
-            addLog(state, `${p.name} 被尖牙撕咬，受到7伤害`);
+            addLog(state, `${p.name} 被尖牙撕咬，受到${fangDmg}伤害`);
             checkDeath(room, state, p, sOwner);
           }
         }
@@ -15895,13 +17288,13 @@ function processSummonsAtTurnStart(room, state, player) {
       (state.summons || []).forEach(sm => {
         if (!isTargetableSummon(sm) || sm.id === summon.id || isAllySummon(state, sOwner, sm)) return;
         if (damagePositions.some(pos => pos.x === sm.position.x && pos.y === sm.position.y)) {
-          const dealt = applySummonDamage(room, state, sm, 7, sOwner);
+          const dealt = applySummonDamage(room, state, sm, pveSummonDamage(summon, 7), sOwner);
           sOwner.damageDealt += dealt;
           addLog(state, `${sm.name} 被尖牙撕咬，受到${dealt}伤害`);
         }
       });
       if (state.summons) state.summons = state.summons.filter(s => s.hp > 0);
-    } else if (summon.type === 'vex' || summon.type === 'blood_clone' || summon.type === 'symbiote' || summon.type === 'zombie' || summon.type === 'illusion_clone' || summon.type === 'spirit_archer' || summon.type === 'creeper_clone') {
+    } else if (summon.type === 'vex' || summon.type === 'blood_clone' || summon.type === 'symbiote' || summon.type === 'zombie' || summon.type === 'illusion_clone' || summon.type === 'spirit_archer' || summon.type === 'creeper_clone' || summon.type === 'mustard_puppet') {
       // v32.81 潜能满级·BloodAbyss：血影分身只存在 2 个大回合
       if (summon.type === 'blood_clone') {
         if ((summon.turnsLeft || 0) <= 0) {
@@ -15928,6 +17321,11 @@ function processSummonsAtTurnStart(room, state, player) {
         }
       }
       const vexRange = summon.range || 1;
+
+      // v33.54 火傀儡·火焰突击：CD1，向最近敌人直线冲刺最多4格并点燃路径（冲刺后重新找目标）
+      if (summon.type === 'mustard_puppet' && summon.puppetKind === 'fire') {
+        mustardFireRush(room, state, summon, sOwner);
+      }
 
       // 找范围内敌人（v32.7 智能化：含敌方召唤物——恼鬼/共生体/僵尸/法则能量均可被召唤物攻击）
       const collectEnemyTargets = (out) => {
@@ -15992,7 +17390,10 @@ function processSummonsAtTurnStart(room, state, player) {
 
           for (const pos of candidates) {
             if (pos.x < 0 || pos.x >= boardCols(state) || pos.y < 0 || pos.y >= boardRows(state)) continue;
-            if (!canMoveTo(state.board, pos.x, pos.y)) continue;
+            // v33.54 武装傀儡·钻石工具：无视山脉阻挡（其余召唤物仍需可通行）
+            var mpIgnoreMountain = summon.type === 'mustard_puppet' && summon.puppetKind === 'armored';
+            if (!mpIgnoreMountain && !canMoveTo(state.board, pos.x, pos.y)) continue;
+            if (mpIgnoreMountain && isBuildingAt(state, pos.x, pos.y)) continue;
             // 不能踩到其他角色或召唤物
             const occupied = state.players.some(p => p.alive && p.position.x === pos.x && p.position.y === pos.y);
             const summonOccupied = state.summons.some(s => s.id !== summon.id && s.position.x === pos.x && s.position.y === pos.y && !s.ghost);
@@ -16041,8 +17442,11 @@ function processSummonsAtTurnStart(room, state, player) {
         const isPlayerTarget = !target.type;
         const dmgResult = calculateDamage(_atkVal, false);
         let damageResult;
-        // v32.35 精灵射手：万物有灵期间攻击视为自然伤害
+        // v32.35 精灵射手：万物有灵期间攻击视为自然伤害；v33.54 武装傀儡·钻石工具无视护甲
         const spiritOpts = (summon.type === 'spirit_archer' && summon.blessed) ? { element: 'nature' } : {};
+        if (summon.type === 'mustard_puppet' && summon.puppetKind === 'armored') spiritOpts.ignoreArmor = true;
+        // v33.54：召唤物面板已继承主人升级倍率，伤害出口跳过 applyDamage 的二次等级放大
+        spiritOpts.summonAttack = true;
         if (isPlayerTarget) {
           damageResult = applyDamage(target, dmgResult.damage, state, sOwner, spiritOpts);
           sOwner.damageDealt += dmgResult.damage;
@@ -16061,7 +17465,8 @@ function processSummonsAtTurnStart(room, state, player) {
             state.players.forEach(p2 => {
               if (!p2.alive || isSameTeam(state, sOwner, p2)) return;
               if (p2.position.x !== target.position.x || p2.position.y !== target.position.y) return;
-              const surgeRes = applyDamage(p2, 3, state, sOwner, { element: 'nature' });
+              const surgeRes = applyDamage(p2, pveSummonDamage(summon, 3), state, sOwner,
+                { element: 'nature', summonAttack: true });
               if (!surgeRes.parried) {
                 sOwner.damageDealt += surgeRes.totalDamage;
                 addLog(state, `🌿 自然涌动席卷(${p2.position.x + 1},${p2.position.y + 1})，${p2.name} 受到${surgeRes.totalDamage}点自然伤害`);
@@ -16104,6 +17509,27 @@ function processSummonsAtTurnStart(room, state, player) {
             });
           }
         });
+
+        // v33.54 芥末傀儡专属技能
+        if (summon.type === 'mustard_puppet') {
+          // 黑暗石傀儡·红宝石剑：2格内1个目标15伤，CD2
+          if (summon.puppetKind === 'dark' && isPlayerTarget && target.alive) {
+            summon.rubyCd = summon.rubyCd || 0;
+            if (summon.rubyCd <= 0 && manhattanDistance(summon.position, target.position) <= 2) {
+              var rubyR = applyDamage(target, pveSummonDamage(summon, 15), state, sOwner,
+                { skillId: 'ruby_blade', summonAttack: true });
+              sOwner.damageDealt += rubyR.totalDamage || 0;
+              summon.rubyCd = 2;
+              if (room) broadcastFx(room, { event: 'mustard_ruby_blade', summonId: summon.id, targetId: target.id, damage: rubyR.totalDamage || 0 });
+              addLog(state, '🗡️ ' + summon.name + ' 挥动【红宝石剑】对 ' + target.name + ' 造成 ' + (rubyR.totalDamage || 0) + ' 伤害！');
+              checkDeath(room, state, target, sOwner);
+            } else if (summon.rubyCd > 0) summon.rubyCd--;
+          }
+          // 火傀儡·火焰突击：攻击命中时点燃脚下与相邻地块
+          if (summon.puppetKind === 'fire' && summon.position) {
+            terrainHit(room, state, summon.position.x, summon.position.y, 'fire', sOwner, summon.name, { silent: true });
+          }
+        }
 
         if (isPlayerTarget) {
           checkDeath(room, state, target, sOwner);
@@ -16478,6 +17904,24 @@ function refreshWeather(room, state) {
   });
 }
 
+// v33.50 八时段轮换：大回合推进时检查，变化时广播（前端据此播时间横幅动画）
+function refreshDayNight(room, state) {
+  var bigTurn = state.turnProgress || 1;
+  var dn = timePhaseAt(bigTurn);
+  var nextId = dn.id;
+  var prevId = state.dayNight ? state.dayNight.id : null;
+  if (prevId === nextId) {
+    if (state.dayNight) state.dayNight.turnsLeft = 1;
+    return;
+  }
+  state.dayNight = {
+    id: dn.id, name: dn.name, icon: dn.icon, color: dn.color,
+    isNight: !!dn.night, turnsLeft: 1, startTurn: bigTurn
+  };
+  addLog(state, `${dn.icon} 时间流转：【${dn.name}】降临`);
+  broadcastGameState(room, { event: 'day_night_change', dayNight: state.dayNight });
+}
+
 // 取得某玩家"当前有效攻击距离"（含浓雾 -1、高地 +1）
 function effectiveAttackRange(state, player) {
   const base = player.attackRange || 1;
@@ -16606,6 +18050,9 @@ function updateAltarOccupation(room, state, player) {
 
 function handleEndTurn(room, player) {
   const state = room.state;
+
+  // v33.49：香蕉猫星辰领域按小回合推进（附寂夜/星爆/到期），每个小回合结束结算一次
+  tickBcDomain(room, state, player);
 
   // v32.26：祭坛占领判定（站在祭坛上结束回合即占领）
   updateAltarOccupation(room, state, player);
@@ -16737,13 +18184,22 @@ function handleEndTurn(room, player) {
         if (!shouldKeep) addLog(state, `🌪️ ${p.name} 摆脱了风暴射线的牵引`);
       }
 
-      // 眩晕/不能行动
-      if (e.type === 'stun') {
+      // v33.54 眩晕/冰冻：不再按回合递减，统一在目标下次轮到自己行动时消费清除（见回合开始的 stun 分支）
+      if (e.type === 'stun' || e.type === 'frozen') {
+        shouldKeep = true;
+      }
+      // v33.54 河豚乔·巨大化：4回合到期，恢复常态贴图与形态标记
+      if (e.type === 'puffer_giant') {
         e.duration--;
         shouldKeep = e.duration > 0;
-        if (!shouldKeep) addLog(state, `${p.name} 的眩晕效果已解除`);
+        if (!shouldKeep) {
+          p.pufferGiantForm = false;
+          if (p.character) p.character.image = 'images/puffer_joe.jpg';
+          addLog(state, '🐡 ' + p.name + ' 的【巨大化】结束，恢复常态');
+          if (room) broadcastGameState(room, { event: 'puffer_giant_form', playerId: p.id, active: false });
+        }
       }
-      
+
       // 移动限制（飞刀效果）
       if (e.type === 'move_restricted') {
         e.duration--;
@@ -17447,6 +18903,8 @@ function handleEndTurn(room, player) {
     }
     // v32.26：大回合推进时检查天候轮换（天气在"新一轮开始"这一刻切换，全员同时感知）
     refreshWeather(room, state);
+    // v33.50：八段时间系统（每个大回合推进一个时段）
+    refreshDayNight(room, state);
   }
   
   state._turnOrderPos = pos; // v33.08：同步顺序表位置（5v5 交错推进用）
@@ -17591,11 +19049,25 @@ function handleEndTurn(room, player) {
     }
   }
   
-      // 检查眩晕/冰冻效果 (stun/frozen: 不能行动但可以抽牌/蓄力)
+  // v33.53【疲劳】：契约我方限制，每 5 个回合附加 1 次眩晕跳过下回合
+  if (state.pveContract && nextPlayer.team === 0 && nextPlayer.contractFatigue) {
+    nextPlayer._ctTurnsTaken = (nextPlayer._ctTurnsTaken || 0) + 1;
+    if (nextPlayer._ctTurnsTaken % 5 === 0) {
+      if (!nextPlayer.effects) nextPlayer.effects = [];
+      nextPlayer.effects.push({ type: 'stun', duration: 1, label: '疲劳眩晕' });
+      addLog(state, '😵 【疲劳】' + nextPlayer.name + ' 连续作战 ' + nextPlayer._ctTurnsTaken + ' 回合，行动被跳过');
+      pveBroadcast(room, { event: 'contract_fatigue', targetId: nextPlayer.id });
+    }
+  }
+  // 检查眩晕/冰冻效果 (stun/frozen: 不能行动但可以抽牌/蓄力)
+  // v33.54：眩晕/冰冻统一为"目标下次轮到自己行动时生效一次"——命中后在本处消费清除，
+  // 不再按回合数递减（duration 仅作兼容保留）。这样无论施加时写几回合，都只跳过下一次行动。
   const isStunned = nextPlayer.effects && nextPlayer.effects.some(e => e.type === 'stun' || e.type === 'frozen');
   if (isStunned) {
     const stunEffect = nextPlayer.effects.find(e => e.type === 'stun' || e.type === 'frozen');
     const isFrozen = stunEffect && stunEffect.type === 'frozen';
+    // 消费掉本次眩晕/冰冻（只跳过这一次行动）；黑曜石卡牌的 stun 也一并按次消费
+    nextPlayer.effects = nextPlayer.effects.filter(e => !(e && (e.type === 'stun' || e.type === 'frozen')));
     addLog(state, `${nextPlayer.name} ${isFrozen ? '被🧊冰冻' : '被眩晕'}，跳过行动`);
     addLog(state, `--- 第${state.turn}回合 - ${nextPlayer.name}的回合 ---`);
     
@@ -17625,7 +19097,12 @@ function handleEndTurn(room, player) {
   // 记录剩余时间，释放技能时可暂停/恢复
   state.aiTimedOut = false;
   // v29：新回合重置全员闪避计数（每回合最多闪避3次）
-  state.players.forEach(p => { p.dodgesUsedThisTurn = 0; });
+  // v33.53【禁技/速度】：同步重置契约的每回合技能与额外移动计数
+  state.players.forEach(p => { p.dodgesUsedThisTurn = 0; p._ctSkillsUsed = 0; p._ctExtraMoveDone = false; });
+  // v33.54 芥末被动·傀儡共鸣：玩家回合开始时，其场上傀儡每存活1回合基础数值+20%
+  (state.players || []).forEach(function (gp) {
+    if (gp && gp.characterId === 'mustard' && gp.alive) mustardGrowPuppets(state, gp.id);
+  });
   state.turnTimeRemaining = getTurnLimit(nextPlayer);
   state.turnTimerStart = Date.now();
   state.turnTimerPaused = false;
@@ -18075,6 +19552,21 @@ function checkDeath(room, state, target, killer) {
       }
       addLog(state, `⚔️ ${target.name} 的复活次数已耗尽！`);
     }
+    // v33.53 危机合约【再生】：被击败后复活 1 次，恢复 50% 最大生命，不清空契约标记
+    if (target.contractRegen > 0 && state.pveContract) {
+      target.contractRegen--;
+      target.hp = Math.max(1, Math.round((target.maxHp || 1) * 0.5));
+      target.shield = 0;
+      target.effects = [];
+      target._ctHitCount = 0;
+      target._ctResistKey = null;
+      target._ctResistCount = 0;
+      addLog(state, '♻️ 【再生】' + target.name + ' 从残骸中站起！恢复至 ' + target.hp + ' 点生命（剩余复活' + target.contractRegen + '次）');
+      if (room) {
+        broadcastGameState(room, { event: 'contract_regen', targetId: target.id, hp: target.hp, maxHp: target.maxHp });
+      }
+      return;
+    }
     target.alive = false;
     target.hp = 0;
     addLog(state, `${target.name} 被击败了!`);
@@ -18164,6 +19656,101 @@ function checkDeath(room, state, target, killer) {
   }
 }
 
+// v33.53 危机合约：下一波入场。复用 BOSS【军令】增援的成熟做法（复制现有单位 → 改模板 → push 到 state.players），
+// 不重建房间、不打断当前回合；死亡单位仍留在 players 数组里充当模板与站位回收来源。
+function spawnContractWave(room) {
+  const state = room && room.state;
+  const ct = state && state.pveContract;
+  if (!state || !ct || state._gameOver) return false;
+  const next = ct.wave + 1;
+  if (next > CONTRACT_WAVES.length) return false;
+  // 幂等：同一波只推进一次（checkDeath → checkGameOver 可能在一批伤害里被多次调用）
+  ct.wave = next;
+  const list = contractWaveEnemies(next - 1, ct.cfg);
+  const baseScale = (room.pve && room.pve.mobScale) || pveDifficultyScale('hard', ct.playerLevel);
+  const scale = contractMobScale(ct.cfg, baseScale);
+  const bW = state.board[0] ? state.board[0].length : 8;
+  const bH = state.board.length;
+
+  // 站位：优先回收上一波阵亡怪物留下的格子，不足再按顶行序列找空格
+  const slots = [];
+  (state.players || []).forEach(function (p) {
+    if (p && p.team === 1 && !p.alive && p.position && slots.length < list.length) {
+      slots.push({ x: p.position.x, y: p.position.y });
+    }
+  });
+  const occupied = function (x, y) {
+    return (state.players || []).some(function (p) {
+      return p && p.alive && p.position && p.position.x === x && p.position.y === y;
+    });
+  };
+  const seq = [0.5, 0.28, 0.72, 0.12, 0.88, 0, 1, 0.4, 0.6, 0.2, 0.8, 0.36];
+  for (var si = 0; slots.length < list.length && si < seq.length * 2; si++) {
+    var x = Math.max(0, Math.min(bW - 1, Math.round(seq[si % seq.length] * (bW - 1))));
+    var y = si < seq.length ? 0 : Math.min(1, bH - 2);
+    var cand = { x: x, y: y };
+    if (!occupied(cand.x, cand.y) && !slots.some(function (q) { return q.x === cand.x && q.y === cand.y; })) {
+      slots.push(cand);
+    }
+  }
+
+  // 模板：优先取同种类死亡单位，其次任意 team1 单位
+  var proto = (state.players || []).find(function (p) { return p && p.team === 1; });
+  var spawned = 0;
+  list.forEach(function (entry, i) {
+    var kind = entry.kind;
+    var d = PVE_MONSTER_DEFS[kind] || PVE_MONSTER_DEFS.zombie;
+    var sameKind = (state.players || []).find(function (p) { return p && p.team === 1 && p.characterId === d.id; });
+    var clone = JSON.parse(JSON.stringify(sameKind || proto || {}));
+    var ch = buildPveMonsterCharacter(kind, {
+      hpMul: scale.hpMul, atkMul: scale.atkMul,
+      armorAdd: baseScale.armorAdd || 0, skillMul: baseScale.skillMul || 1,
+      bossHpFloor: entry.bossHpFloor || 0, hellFury: !!baseScale.hellFury
+    });
+    if (entry.bossHpFloor > 0) ch.hp = ch.maxHp = Math.max(ch.hp, entry.bossHpFloor);
+    applyContractToMonster(ch, ct.cfg, scale.powerMul);
+    syncContractFields(clone);
+    clone.id = 7000 + (room.id || 0) * 1000 + 100 + next * 50 + i;
+    clone.name = d.name + '·W' + next + (i + 1);
+    clone.team = 1;
+    clone.isAI = true;
+    clone.boss = !!d.boss;
+    clone.character = ch;
+    clone.characterId = ch.id;
+    clone.characterName = ch.name;
+    clone.characterIcon = ch.icon;
+    clone.hp = ch.hp;
+    clone.maxHp = ch.maxHp;
+    clone.attack = ch.attack;
+    clone.baseAttack = ch.attack;
+    clone.chargedAttack = ch.chargedAttack || ch.attack;
+    clone.armor = ch.armor;
+    clone.attackRange = ch.attackRange;
+    clone.moveRange = ch.moveRange;
+    clone.position = slots[i] || { x: Math.floor(Math.random() * bW), y: 0 };
+    clone.alive = true;
+    clone.shield = 0;
+    clone.effects = [];
+    clone.hand = [];
+    clone.deck = [];
+    clone.skillCooldowns = {};
+    clone._pveSkillCd = {};
+    clone._pveEnraged = false;
+    clone.pveDormantGuard = false;
+    clone.damageDealt = 0;
+    clone.kills = 0;
+    clone._aiCardsUsed = 0;
+    state.players.push(clone);
+    spawned++;
+  });
+  addLog(state, '⚠️ 【危机合约】' + CONTRACT_WAVES[next - 1].label + '来袭！' + spawned + '只敌人入场');
+  // 快照缓存必须清空，否则新增单位不会出现在增量补丁里
+  room._ssCache = null;
+  room.players.forEach(function (p) { if (p.ws) p.ws.__ss = null; });
+  broadcastGameState(room, { event: 'contract_wave', contract: publicContractInfo(state) });
+  return true;
+}
+
 function checkGameOver(room) {
   const state = room.state;
   
@@ -18200,6 +19787,11 @@ function checkGameOver(room) {
     const alliesAlive = state.players.filter(p => p.team === 0 && p.alive).length;
     // v33.44 潜行关：尚未发现玩家的巡逻守卫不算战斗目标（刺杀国王只需避开他们）
     const enemiesAlive = state.players.filter(p => p.team === 1 && p.alive && !p.pveDormantGuard).length;
+    // v33.53 危机合约：清空当前波不算通关，先推进下一波；全部波次打完才判胜
+    if (enemiesAlive === 0 && state.pveContract && state.pveContract.wave < CONTRACT_WAVES.length) {
+      spawnContractWave(room);
+      return;
+    }
     if (enemiesAlive === 0) state.winner = 'players';
     else if (alliesAlive === 0) state.winner = 'enemies';
   } else if (state.mode === '1v1') {
@@ -18328,7 +19920,9 @@ function handleGameOver(room) {
         pve: state.mode === 'pve' ? {
           stageId: (room.pve && room.pve.stageId) || '',
           stageName: (room.pve && room.pve.stageName) || '',
-          enemyCount: (room.pve && room.pve.enemyCount) || 0
+          enemyCount: (room.pve && room.pve.enemyCount) || 0,
+          // v33.53 危机合约结算：波次进度 + 已选条目数（成就章门槛 5 / 10）
+          contract: publicContractInfo(state)
         } : undefined
       });
     }
@@ -18471,7 +20065,12 @@ function tryUseSkill(room, aiPlayer, skill, nearestEnemy, weakestEnemy, enemies,
       // v33.34 Sans 联动：AI 射线/审判技能射程（此前缺失导致回退3格，够不到敌人）
       'bone_blaster': 6, 'bone_spike': 4, 'judgement': 6,
       // v33.41 TV-壹
-      'tv_empower': 0, 'tv_grab': 4, 'tv_charged_fist': 3, 'tv_suplex': 3
+      'tv_empower': 0, 'tv_grab': 4, 'tv_charged_fist': 3, 'tv_suplex': 3,
+      // v33.49 香蕉猫
+      'starfield_domain': 0, 'star_thrust': 3, 'midnight_slash': 3, 'moonfall': 3,
+      // v33.54 河豚乔 / 芥末
+      'puffer_bounce': 3, 'puffer_wave': 2, 'puffer_spike': 0, 'puffer_giant': 0,
+      'mustard_arm': 3, 'mustard_slam': 3, 'mustard_heart': 0, 'mustard_summon': 0
     };
     return ranges[skillId] || 3;
   };
@@ -19710,6 +21309,85 @@ function tryUseSkill(room, aiPlayer, skill, nearestEnemy, weakestEnemy, enemies,
       }
       break;
     }
+    // v33.49 香蕉猫 AI 决策
+    case 'starfield_domain':
+      // 星辰领域：自身为中心展开，无需目标
+      handleUseSkill(room, aiPlayer, { skillId });
+      return true;
+    case 'moonfall':
+      // v33.55 月辉坠星：只砸3格内敌人
+      var mfNear = (enemies || []).some(function (e) {
+        return e && e.position && aiPlayer.position && manhattanDistance(aiPlayer.position, e.position) <= 3;
+      });
+      if (mfNear) {
+        handleUseSkill(room, aiPlayer, { skillId });
+        return true;
+      }
+      break;
+    case 'star_thrust': {
+      // v33.50 星辰突刺：朝最近敌人方向位移到3格内第一个可用落点（不再指定敌人）
+      if (nearestEnemy && nearestDist <= 3) {
+        var stDirX = Math.sign(nearestEnemy.position.x - aiPlayer.position.x);
+        var stDirY = Math.sign(nearestEnemy.position.y - aiPlayer.position.y);
+        if (Math.abs(nearestEnemy.position.x - aiPlayer.position.x) < Math.abs(nearestEnemy.position.y - aiPlayer.position.y)) stDirX = 0;
+        else stDirY = 0;
+        var stLandX = null, stLandY = null;
+        for (var stStep = 1; stStep <= 3; stStep++) {
+          var stCandX = aiPlayer.position.x + stDirX * stStep;
+          var stCandY = aiPlayer.position.y + stDirY * stStep;
+          if (stCandX < 0 || stCandY < 0 || stCandX >= boardCols(state) || stCandY >= boardRows(state)) break;
+          if (!canMoveTo(state.board, stCandX, stCandY) || isBuildingAt(state, stCandX, stCandY)) break;
+          if (state.players.some(function (p) { return p && p.alive && p.position && p.position.x === stCandX && p.position.y === stCandY; })) break;
+          stLandX = stCandX; stLandY = stCandY;
+        }
+        if (stLandX !== null) {
+          handleUseSkill(room, aiPlayer, { skillId, targetX: stLandX, targetY: stLandY });
+          return true;
+        }
+      }
+      break;
+    }
+    case 'midnight_slash':
+      // 午夜斩击：3格内最近敌人
+      if (nearestEnemy && nearestDist <= 3) {
+        handleUseSkill(room, aiPlayer, { skillId, targetId: nearestEnemy.id,
+          targetX: nearestEnemy.position.x, targetY: nearestEnemy.position.y });
+        return true;
+      }
+      break;
+    // v33.54 河豚乔 AI
+    case 'puffer_giant':
+    case 'puffer_spike':
+      handleUseSkill(room, aiPlayer, { skillId }); return true;
+    case 'puffer_bounce':
+      if (nearestEnemy && nearestDist <= 3) {
+        handleUseSkill(room, aiPlayer, { skillId, targetId: nearestEnemy.id }); return true;
+      }
+      break;
+    case 'puffer_wave':
+      if (nearestEnemy && nearestDist <= 4) { handleUseSkill(room, aiPlayer, { skillId }); return true; }
+      break;
+    // v33.54 芥末 AI
+    case 'mustard_summon': {
+      var msKinds = ['fire', 'armored', 'dark'];
+      handleUseSkill(room, aiPlayer, { skillId, puppetKind: msKinds[Math.floor(Math.random() * msKinds.length)] });
+      return true;
+    }
+    case 'mustard_arm':
+      if (nearestEnemy && nearestDist <= 3) {
+        handleUseSkill(room, aiPlayer, { skillId, targetId: nearestEnemy.id }); return true;
+      }
+      break;
+    case 'mustard_slam': {
+      if (mustardPuppetsOf(state, aiPlayer.id).length && nearestEnemy) {
+        handleUseSkill(room, aiPlayer, { skillId, targetX: nearestEnemy.position.x, targetY: nearestEnemy.position.y });
+        return true;
+      }
+      break;
+    }
+    case 'mustard_heart':
+      if (mustardPuppetsOf(state, aiPlayer.id).length) { handleUseSkill(room, aiPlayer, { skillId }); return true; }
+      break;
   }
   
   return false;
@@ -20042,7 +21720,12 @@ function aiTakeTurnCore(room, aiPlayer) {
       // v33.34 Sans 联动：龙骨炮输出优先、骨刺挂标记次之（MISS 为响应型不参与主动排序）
       'bone_blaster': 1, 'bone_spike': 2,
       // v33.41 TV-壹：蓄意轰拳/抱摔开团破阵优先，吸掌控场，强化补刀
-      'tv_charged_fist': 1, 'tv_suplex': 1, 'tv_grab': 2, 'tv_empower': 2
+      'tv_charged_fist': 1, 'tv_suplex': 1, 'tv_grab': 2, 'tv_empower': 2,
+      // v33.49 香蕉猫：星辰领域开团挂寂夜优先，大招/突刺/斩击输出依次
+      'starfield_domain': 1, 'moonfall': 1, 'star_thrust': 2, 'midnight_slash': 2,
+      // v33.54 芥末：召唤傀儡 > 傀儡之臂输出；河豚乔：大招/浪涛输出
+      'mustard_summon': 1, 'mustard_arm': 2, 'mustard_slam': 2,
+      'puffer_giant': 1, 'puffer_bounce': 2, 'puffer_wave': 2
     };
     const sortedSkills = availableSkills.slice().sort(
       (a, b) => (AI_SKILL_PRIORITY[a.id] || 5) - (AI_SKILL_PRIORITY[b.id] || 5)
@@ -20735,6 +22418,12 @@ function buildPathDistanceFn(board, initList, state) {
 // 优先：真实步数最少 → 血量低 → 威胁高（攻击力/护盾/召唤物主人）；避免来回换目标（_aiFocusId 粘性）
 function pickPrimaryTarget(state, aiPlayer, enemies) {
   if (!enemies || enemies.length === 0) return null;
+  // v33.53【斩首】：契约敌方标签，怪物无视距离/残血，优先集火输出最高的单位
+  if (state && state.pveContract && aiPlayer && aiPlayer.contractDecapitate) {
+    var ctTop = enemies.slice().sort(function (a, b) { return (b.attack || 0) - (a.attack || 0); })[0];
+    aiPlayer._aiFocusId = ctTop ? ctTop.id : null;
+    return ctTop;
+  }
   const pathDist = buildPathDistanceFn(state.board, [aiPlayer.position], state);
   const effHp = (e) => {
     let v = e.hp + (e.shield || 0);
@@ -20846,7 +22535,14 @@ function tryAIMove(room, aiPlayer, target) {
     tx = cands[0].x; ty = cands[0].y;
   }
   const ok = handleMove(room, aiPlayer, { target: { x: tx, y: ty } });
-  if (ok !== false) aiPlayer._lastMovedFrom = from;
+  if (ok !== false) {
+    aiPlayer._lastMovedFrom = from;
+    // v33.53【速度】：契约敌方标签，怪物本回合额外获得一次移动机会（每回合只追加一次）
+    if (state.pveContract && aiPlayer.contractSpeed && !aiPlayer._ctExtraMoveDone) {
+      aiPlayer._ctExtraMoveDone = true;
+      state.actionUsed.move = false;
+    }
+  }
   return ok !== false;
 }
 
@@ -21217,6 +22913,8 @@ function computeBoardSignature(board) {
       if (!c) continue;
       h ^= c.passable ? 1 : 2; h = Math.imul(h, 16777619);
       h ^= c.absorbed ? 3 : 4; h = Math.imul(h, 16777619);
+      // v33.54 火傀儡火焰突击点燃地块：燃烧回合数参与签名，确保增量快照同步到前端
+      h ^= c.burning > 0 ? 5 : 6; h = Math.imul(h, 16777619);
       if (c.effect) {
         var s = (typeof c.effect === 'string') ? c.effect : JSON.stringify(c.effect);
         for (var j = 0; j < s.length; j++) { h ^= s.charCodeAt(j); h = Math.imul(h, 16777619); }
@@ -21381,6 +23079,8 @@ function broadcastGameState(room, event) {
       charaSpinStage: gp.charaSpinStage || 1,
       charaRedMarks: gp.charaRedMarks || 0,
       charaWhiteMarks: gp.charaWhiteMarks || 0,
+      // v33.50 寂夜层数：目标头顶常显（每层被暴击率+5%、护甲-5%）
+      silentNightStacks: bcSilentNightStacks(gp),
       sansMissLocked: sansMissIsLocked(gp),
       riptideUses: gp.riptideUsesThisTurn || 0,
       formState: gp.formState || 'break',
@@ -21398,6 +23098,10 @@ function broadcastGameState(room, event) {
       characterClass: gp.character ? (gp.character.class || '') : '',
       characterId: gp.character ? gp.character.id : '',
       skillCooldowns: gp.skillCooldowns || {},
+      // v33.54 河豚乔巨大化 / 芥末钢铁之心（前端状态栏与形态贴图）
+      pufferGiantForm: !!gp.pufferGiantForm,
+      mustardHeartKind: gp.mustardHeartKind || null,
+      mustardHeartDR: gp.mustardHeartDR || 0,
       // v33.41 TV-壹：上回合受击次数（蓄意轰拳伤害依据）
       tvHitsTakenLastTurn: gp.tvHitsTakenLastTurn || 0,
       pveHellFury: !!gp.pveHellFury,
@@ -21443,6 +23147,18 @@ function broadcastGameState(room, event) {
       empowered: s.empowered || false,
       direction: s.direction,
       range: s.range,
+      armor: s.armor || 0,
+      // v33.54 芥末傀儡：类型/成长/技能状态
+      mustardPuppet: !!s.mustardPuppet,
+      puppetKind: s.puppetKind || null,
+      growth: s.growth || 1,
+      growthSkipped: !!s.growthSkipped, // v33.55 本回合被攻击：成长跳过
+      heartLinked: !!s.heartLinked,
+      rubyCd: s.rubyCd || 0,
+      fireRushCd: s.fireRushCd || 0,
+      // v33.54 PVE 升级加成标记（前端展示用）
+      pveSummonScaled: !!s.pveSummonScaled,
+      pveInheritsOwnerStats: !!s.pveInheritsOwnerStats,
       movesLeft: s.movesLeft || 0,
       ghost: s.ghost || false,
       isCurrentTurn: s.isCurrentTurn || false,
@@ -21471,9 +23187,13 @@ function broadcastGameState(room, event) {
     // v32.26 天候 + 祭坛
     weather: state.weather || null,
     altar: state.altar || null,
+    // v33.49 昼夜时间系统
+    dayNight: state.dayNight || null,
     aiDifficulty: room.aiDifficulty || 'normal',
     // v32.88 PVE 队友托管状态（null = 非 PVE，前端据此显示/隐藏开关）
-    pveAllyAuto: (room.mode === 'pve' && room.pve) ? (room.pve.autoAlly !== false) : null
+    pveAllyAuto: (room.mode === 'pve' && room.pve) ? (room.pve.autoAlly !== false) : null,
+    // v33.53 危机合约：波次/标签前端展示（null = 普通 PVE）
+    pveContract: publicContractInfo(state)
   };
 
   // v32.89：把全量共享快照换成差分补丁（首帧仍全量，作为客户端状态基线）
@@ -21536,8 +23256,11 @@ function getShopCharacters(player) {
     { id: 'mr_colder', name: 'Mr.colder', rarity: 'epic', icon: '🛡️', price: 250, owned: player.ownedCharacters.includes('mr_colder'), class: '战士', hp: 83, attack: 5, attackRange: 2, description: '冰霜剑士(攻5甲4血55距2)：戳刺(位移3格，落点前方一格13伤+1能量)/剑盾(格挡姿态3小回合：受击格挡80%，每次格挡+2攻+2血上限+1能量、全技能CD-1)/重击(2格10电磁伤+1格内击晕1回合)。大招赋能盾剑(cd4)：3格内5电磁伤，消耗所有能量每层追加一段5电磁伤（分段结算法术爆发）。被动：格挡或戳刺命中获得能量' },
     { id: 'villager_king', name: '村民国王', rarity: 'epic', icon: '👑', price: 250, owned: player.ownedCharacters.includes('villager_king'), class: '辅助', hp: 80, attack: 2, attackRange: 2, description: '绿宝石王座上的国王(攻2甲1血60距2)：权杖(指定友方，双方回复10+7%上限)/绿宝石水花(2格内友军随机3枚绿宝石：+5血或+5%增伤，每目标最高10层)/传承(cd10：友方每受5伤获得1%增伤，最高100层)。大招王国(cd5)：3大回合内每受一次伤害向5格发射绿色光波——敌方受(5+2%国王上限)伤害、我方回7血' },
     { id: 'sans', name: 'Sans', rarity: 'legendary', icon: '💀', price: 888, owned: player.ownedCharacters.includes('sans'), class: '射手', hp: 20, attack: 9, attackRange: 6, description: '【传说之下联动】骷髅射手(攻9甲1血20距6)：龙骨炮(两次选点电磁射线5×1伤)/MISS(0.2秒受击闪避窗口)/骨刺(可移动标记7伤+叠层)/审判(5回合形态+能量团+六发龙骨炮，cd49)。被动KR：普攻/能量团命中3层以上骨刺标记目标→击晕+消耗3层+25%易伤' },
-    { id: 'chara', name: 'Chara', rarity: 'legendary', icon: '🗡️', price: 888, owned: player.ownedCharacters.includes('chara'), class: '刺客', hp: 45, attack: 5, attackRange: 2, description: '【传说之下联动】红眼刺客(攻5甲1血45距2)：真刀双段(剑气5伤+红刀/位移5格8伤+红刀)/旋刀双段(2格6伤+白刀/投掷2×距离伤)/连砍(2格2伤+击退)。大招屠杀(cd7)：1格内标记地块蓄力一大回合，禁锢+12段(2+15%已损)随机角度斩击并刷新一二技能。被动：真刀吃白刀击退+3伤+3发分裂剑气/二段吃白刀6段3%上限吸血/旋刀吃红刀全图斩击或下回合拉回/普攻吃红刀+20%伤害、吃白刀回5血' },
-    { id: 'tv_yi', name: 'TV-壹', rarity: 'epic', icon: '🥊', price: 250, owned: player.ownedCharacters.includes('tv_yi'), class: '战士/坦克', hp: 50, attack: 4, attackRange: 2, description: '蒙面拳手(攻4甲2血50距2)：强化(立即再普攻一次+下次必暴)/吸掌(拉回正反两方向目标，超2个击晕)/蓄意轰拳(前方3格拳风，正面15×上回合受击次数、周围5×，伤害50%转护盾)。大招抱摔(cd4)：位移3格落点周2格30%易伤+击晕+必暴，结束得40盾与10%免伤5回合' }
+    { id: 'chara', name: 'Chara', rarity: 'legendary', icon: '🗡️', price: 888, owned: player.ownedCharacters.includes('chara'), class: '刺客', hp: 45, attack: 5, attackRange: 2, description: '【传说之下联动】红眼刺客(攻5甲1血45距2)：真刀双段(剑气5伤+红刀/位移5格8伤+红刀)/旋刀双段(2格6伤+白刀/投掷2×距离伤)/连砍(2格2伤+击退)。大招屠杀(cd7)：1格内标记地块蓄力一大回合，禁锢+12段(6+15%已损)随机角度斩击并刷新一二技能。被动：真刀一段吃白刀击退+8伤+3发5伤分裂剑气/二段吃白刀6段3%上限吸血/旋刀吃红刀全图斩击或下回合拉回按格数×5伤/普攻吃红刀+20%伤害、吃白刀回5血' },
+    { id: 'tv_yi', name: 'TV-壹', rarity: 'epic', icon: '🥊', price: 250, owned: player.ownedCharacters.includes('tv_yi'), class: '战士/坦克', hp: 50, attack: 4, attackRange: 2, description: '蒙面拳手(攻4甲2血50距2)：强化(立即再普攻一次+下次必暴)/吸掌(拉回正反两方向目标，超2个击晕)/蓄意轰拳(前方3格拳风，正面15×上回合受击次数、周围5×，伤害50%转护盾)。大招抱摔(cd4)：位移3格落点周2格30%易伤+击晕+必暴，结束得40盾与10%免伤5回合' },
+    { id: 'banana_cat', name: 'GOS会长香蕉猫', rarity: 'legendary', icon: '🐱', price: 888, owned: player.ownedCharacters.includes('banana_cat'), class: '刺客', hp: 45, attack: 5, attackRange: 2, description: '【GOS群星工会会长】星辰刺客(攻5甲3血45距2)：八时段普攻(PVE早晨5→午夜10；PVP早晨5→午夜15)/寂夜(攻击叠层，被暴击率+5%、护甲-5%/层最多5层)。星辰领域(cd4：6格范围5小回合，自身+20%、敌人-5%并附2层寂夜，累计10次触发20无视护甲星爆)/星辰突刺(cd1：向指定方向位移，落点周围1格2伤，每层寂夜追加1次)/午夜斩击(cd3：背后20段每次2伤+击飞+2道5伤剑气)。大招月辉坠星(cd7)：8颗陨石各10~15伤(PVE固定13)。我方有A营时全员闪避+防御5%' },
+    { id: 'puffer_joe', name: '河豚乔', rarity: 'epic', icon: '🐡', price: 300, owned: player.ownedCharacters.includes('puffer_joe'), class: '坦克', hp: 40, attack: 2, attackRange: 1, description: '【河豚坦克】攻2甲5血40距1。被动·水域：走过的地块化为水域。弹跳(cd2：3格内目标5寒冷伤+2层中毒，向目标身后弹跳)/浪涛(cd2：周围随机5地块各5寒冷伤，命中敌人中毒)/毒刺(cd2：免疫下次伤害+对攻击者1层中毒)。大招巨大化(cd5)：4回合85%减伤，受击反弹20%伤害给周围2格敌人并使其中毒，切换巨大化形态' },
+    { id: 'mustard', name: '芥末', rarity: 'epic', icon: '🧪', price: 300, owned: player.ownedCharacters.includes('mustard'), class: '法师', hp: 35, attack: 4, attackRange: 1, description: '【傀儡法师】攻4甲2血35距1。被动·傀儡共鸣：傀儡每存活1回合基础数值+20%。傀儡之臂(cd3：3格内15伤+击晕)/傀儡重砸(cd2：傀儡移至3格内地块，周围1格10伤)/钢铁之心(cd2：与傀儡联系获强化)。大招傀儡召唤：火傀儡(攻5血45甲3火焰突击)/武装傀儡(攻3血59甲7无视山脉护甲)/黑暗石傀儡(攻8血45甲3红宝石剑15伤)；召唤后大招改为傀儡收回(周围2格5伤+击晕)' }
   ];
   
   return shopList;
@@ -21583,21 +23306,24 @@ function handleBuyCharacter(ws, player, data) {
 
 // ============ 兑换码处理 ============
 function handleRedeemCode(ws, player, data) {
-  var code = (data.code || '').trim().toLowerCase();
-  
+  var rawCode = (data.code || '').trim();
+  var code = rawCode.toLowerCase();
+  // v33.50：含大写字母的中文兑换码（如 GOS是最强的工会）需按原样匹配，兼容旧的小写码
+  var codeKey = REDEEM_CODES[rawCode] ? rawCode : code;
+
   if (!code) {
     send(ws, 'redeem_error', { message: '请输入兑换码' });
     return;
   }
   
-  var codeInfo = REDEEM_CODES[code];
+  var codeInfo = REDEEM_CODES[codeKey];
   if (!codeInfo) {
     send(ws, 'redeem_error', { message: '兑换码无效或已过期' });
     return;
   }
   
   if (!player.redeemedCodes) player.redeemedCodes = [];
-  if (player.redeemedCodes.indexOf(code) !== -1) {
+  if (player.redeemedCodes.indexOf(codeKey) !== -1) {
     send(ws, 'redeem_error', { message: '该兑换码已使用过' });
     return;
   }
@@ -21627,7 +23353,7 @@ function handleRedeemCode(ws, player, data) {
     rewardDesc = newly > 0 ? `全角色解锁（新获得 ${newly} 个角色）` : '全角色已在库中';
   }
   player.gems += giveReward;
-  player.redeemedCodes.push(code);
+  player.redeemedCodes.push(codeKey);
   
   // 离线模式：保存到 localStorage
   try { savePlayerData(player); } catch(e) {}
@@ -22116,6 +23842,27 @@ function handleEquipSkin(ws, player, data) {
       charaUltFreezeBlocksPlayer: charaUltFreezeBlocksPlayer,
       clearCharaUltFreeze: clearCharaUltFreeze,
       resolveAttackDamage: resolveAttackDamage,
+      // v33.50 PVP 人机全属性加成测试钩子
+      AI_PVP_STAT_MULT: AI_PVP_STAT_MULT,
+      // v33.50 八时段 + 香蕉猫测试钩子
+      TIME_PHASES: TIME_PHASES,
+      timePhaseAt: timePhaseAt,
+      isNightTime: isNightTime,
+      DAY_NIGHT_CYCLE: DAY_NIGHT_CYCLE,
+      dayNightAt: dayNightAt,
+      dayNightPhaseTurn: dayNightPhaseTurn,
+      refreshDayNight: refreshDayNight,
+      bcSilentNightStacks: bcSilentNightStacks,
+      bcAddSilentNight: bcAddSilentNight,
+      bcBasicAttackDamage: bcBasicAttackDamage,
+      bcPveAmpMult: bcPveAmpMult,
+      bcPveRoll: bcPveRoll,
+      bcTeamHasACamp: bcTeamHasACamp,
+      bcInDomain: bcInDomain,
+      tickBcDomain: tickBcDomain,
+      CHARACTER_DEFINITIONS: CHARACTER_DEFINITIONS,
+      AI_CHAR_POOL: AI_CHAR_POOL,
+      getShopCharacters: getShopCharacters,
       // v32.89 增量快照性能测试钩子
       buildStatePatch: buildStatePatch,
       _snapSig: _snapSig,
@@ -22196,6 +23943,19 @@ function handleEquipSkin(ws, player, data) {
     PVE_HARD: PVE_HARD,
     pveHellScale: pveHellScale,                          // v33.07 地狱模式倍率测试
     PVE_HELL: PVE_HELL,
+    // v33.53 危机合约测试钩子
+    CONTRACT_WAVES: CONTRACT_WAVES,
+    CONTRACT_ENEMY_TAGS: CONTRACT_ENEMY_TAGS,
+    CONTRACT_PLAYER_LIMITS: CONTRACT_PLAYER_LIMITS,
+    contractLevel: contractLevel,
+    contractSelectedCount: contractSelectedCount,
+    contractMobScale: contractMobScale,
+    contractWaveEnemies: contractWaveEnemies,
+    applyContractToMonster: applyContractToMonster,
+    syncContractFields: syncContractFields,
+    applyContractToAlly: applyContractToAlly,
+    publicContractInfo: publicContractInfo,
+    spawnContractWave: spawnContractWave,
     buildPveAllyCharacter: buildPveAllyCharacter, // v32.61 潜能/武器被动测试
     resolveAttackDamage: resolveAttackDamage, // v32.61 武器被动战斗测试
     // v32.97 新武器词条钩子
@@ -22347,6 +24107,21 @@ function handleEquipSkin(ws, player, data) {
       // v32.29 测试钩子：角色模板/法则能量
       createCharacterTemplate: createCharacterTemplate,
       CHARACTER_DEFINITIONS: CHARACTER_DEFINITIONS,
+      // v33.54 河豚乔 / 芥末 测试钩子
+      pufferApplyPoison: pufferApplyPoison,
+      pufferGiantReflect: pufferGiantReflect,
+      MUSTARD_PUPPET_DEFS: MUSTARD_PUPPET_DEFS,
+      mustardPuppetsOf: mustardPuppetsOf,
+      mustardSpawnPuppet: mustardSpawnPuppet,
+      mustardGrowPuppets: mustardGrowPuppets,
+      mustardDismissPuppets: mustardDismissPuppets,
+      mustardIgniteCell: mustardIgniteCell,
+      mustardFireRush: mustardFireRush,
+      // v33.54 PVE 召唤物继承升级加成测试钩子
+      pveSummonOwnerBonus: pveSummonOwnerBonus,
+      applyPveSummonLevelBonus: applyPveSummonLevelBonus,
+      pveSummonDamage: pveSummonDamage,
+      checkSummonDeath: checkSummonDeath,
       // v32.24 测试钩子：终极进化每回合金锭
       grantEvolutionTurnGold: grantEvolutionTurnGold,
       handleUseCard: handleUseCard,

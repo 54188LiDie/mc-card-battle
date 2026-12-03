@@ -1269,6 +1269,15 @@ html, body {
   cursor: not-allowed;
 }
 
+/* v33.50 传说角色：绿宝石不可购买，改用战令勋章兑换入口 */
+.shop-item .buy-btn.medal-buy {
+  background: linear-gradient(180deg, #d9a72c, #9b6b12);
+  border-top-color: #f4d77a;
+  border-left-color: #f4d77a;
+  color: #fff7d6;
+  text-shadow: 0 1px 2px rgba(0,0,0,.65);
+}
+
 /* ============ 棋子皮肤商店 ============ */
 #skin-shop-screen {
   padding-top: 20px;

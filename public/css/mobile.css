@@ -1,0 +1,517 @@
+{
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  html, body {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
+  /* ============ 开屏Logo移动端适配 ============ */
+  .splash-overlay {
+    /* 移动端上下安全区 */
+    padding-top: max(env(safe-area-inset-top), 20px);
+    padding-bottom: max(env(safe-area-inset-bottom), 20px);
+  }
+
+  .splash-image {
+    /* 移动端图片自适应：小屏幕更紧凑，无阴影 */
+    max-width: 78vw;
+    max-height: 55vh;
+  }
+
+  .splash-tip {
+    font-size: 12px;
+    margin-top: 20px;
+    letter-spacing: 1.5px;
+  }
+
+  body {
+    -ms-content-zooming: none;
+  }button, .mc-btn{
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* ============ 屏幕容器 ============ */
+  .screen {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+  }
+
+  /* ============ 主菜单 ============ */
+  #main-menu {
+    justify-content: flex-start;
+    padding-top: calc(16px + var(--safe-top));
+    padding-bottom: calc(60px + var(--safe-bottom));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mc-title-block {
+    margin-bottom: 16px !important;
+  }
+
+  .game-title {
+    font-size: clamp(18px, 5vw, 26px) !important;
+    letter-spacing: 1px !important;
+  }
+
+  .game-subtitle {
+    font-size: clamp(8px, 2vw, 11px) !important;
+  }
+
+  .game-author {
+    margin-top: 8px !important;
+    font-size: 12px !important;
+  }
+
+  .menu-buttons {
+    gap: 8px !important;
+    width: 88% !important;
+    max-width: 300px !important;
+    margin-bottom: 16px !important;
+  }
+
+  .menu-buttons .mc-btn {
+    min-width: auto !important;
+    width: 100% !important;
+    min-height: 48px;
+    font-size: 15px;
+    margin: 0 !important;
+    padding: 10px 16px !important;
+  }
+
+  /* 玩家信息栏 - 底部固定，适配安全区域 */
+  .player-info-bar {
+    position: fixed !important;
+    bottom: calc(12px + var(--safe-bottom)) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    font-size: 12px !important;
+    padding: 6px 12px !important;
+    gap: 6px !important;
+    max-width: 95vw;
+    z-index: 100;
+  }
+
+  .gem-icon {
+    font-size: 14px !important;
+  }
+
+  .ws-status {
+    font-size: 10px !important;
+    padding: 1px 4px !important;
+  }
+
+  /* ============ 模式选择 ============ */
+  #mode-select, #map-select, #character-select,
+  #shop-screen, #skin-shop-screen, #rules-screen {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    justify-content: flex-start !important;
+    padding-top: calc(16px + var(--safe-top)) !important;
+    padding-bottom: calc(60px + var(--safe-bottom)) !important;
+  }
+
+  .section-title {
+    font-size: clamp(14px, 4vw, 18px) !important;
+    margin-bottom: 12px !important;
+  }
+
+  /* 模式卡片 - 紧凑横排 */
+  .mode-cards {
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 90% !important;
+    max-width: 340px !important;
+    margin: 8px 0 !important;
+  }
+
+  .mode-card {
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 60px !important;
+    flex-direction: row !important;
+    padding: 10px 14px !important;
+    gap: 12px;
+  }
+
+  .mode-icon {
+    font-size: 28px !important;
+    margin-bottom: 0 !important;
+  }
+
+  .mode-name {
+    font-size: 15px !important;
+    margin-bottom: 2px !important;
+  }
+
+  .mode-desc {
+    font-size: 11px !important;
+  }
+
+  /* 地图卡片 - 紧凑横排 */
+  .map-cards {
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 90% !important;
+    max-width: 340px !important;
+    margin: 8px 0 !important;
+  }
+
+  .map-card {
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 60px !important;
+    flex-direction: row !important;
+    padding: 10px 14px !important;
+    text-align: left !important;
+    gap: 12px;
+  }
+
+  .map-icon {
+    font-size: 28px !important;
+    margin-bottom: 0 !important;
+  }
+
+  .map-name {
+    font-size: 15px !important;
+    margin-bottom: 2px !important;
+  }
+
+  .map-desc {
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+  }
+
+  /* 返回按钮 - 底部固定 */
+  .back-btn {
+    position: fixed !important;
+    bottom: calc(16px + var(--safe-bottom)) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    z-index: 100;
+    min-width: 120px !important;
+  }
+
+  /* ============ 角色选择 ============ */
+  .character-grid {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)) !important;
+    gap: 8px !important;
+    padding: 8px !important;
+    max-height: 50vh !important;
+  }
+
+  .character-card {
+    min-height: 110px;
+    padding: 8px !important;
+  }
+
+  .character-avatar {
+    width: 44px !important;
+    height: 44px !important;
+    font-size: 24px !important;
+  }
+
+  .character-name {
+    font-size: 12px !important;
+  }
+
+  .character-stats {
+    font-size: 10px !important;
+  }
+
+  .character-actions {
+    gap: 8px !important;
+    margin-top: 12px !important;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .character-actions .mc-btn {
+    min-width: 120px !important;
+    font-size: 14px !important;
+  }
+
+  .opponent-buttons {
+    gap: 8px !important;
+  }
+
+  .opponent-buttons .mc-btn {
+    min-width: 110px !important;
+    font-size: 14px !important;
+  }
+
+  /* ============ 游戏画面 ============ */
+  #game-screen.active {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    overflow: hidden;
+    padding: 0 !important;
+  }  .game-actions .mc-btn-small {
+    min-width: 32px !important;
+    padding: 3px 6px !important;
+    font-size: 10px !important;
+    margin: 0 !important;
+  }  .card {
+    width: 48px !important;
+    min-width: 48px !important;
+    height: 64px !important;
+    flex-shrink: 0;
+    padding: 2px !important;
+  }
+
+  .card-name {
+    font-size: 8px !important;
+  }
+
+  .card-type-icon {
+    font-size: 18px !important;
+    margin: 2px 0 !important;
+  }
+
+  .card-desc {
+    font-size: 7px !important;
+    line-height: 1.1 !important;
+  }
+
+  .card-cost {
+    font-size: 10px !important;
+  }
+
+  /* ============ 加载画面 ============ */
+  .loading-overlay {
+    z-index: 10003 !important;
+  }
+
+  .loading-content {
+    padding: 16px 12px !important;
+    z-index: 10 !important;
+  }
+
+  .loading-title {
+    font-size: clamp(18px, 5vw, 26px) !important;
+    gap: 8px !important;
+  }
+
+  .loading-subtitle {
+    font-size: clamp(8px, 2vw, 11px) !important;
+    letter-spacing: 4px !important;
+  }
+
+  .loading-author {
+    font-size: clamp(6px, 1.5vw, 9px) !important;
+    margin-bottom: 20px !important;
+  }
+
+  .loading-xp-container {
+    width: min(300px, 80vw) !important;
+  }
+
+  .loading-status {
+    font-size: clamp(9px, 2vw, 12px) !important;
+    margin-top: 12px !important;
+    z-index: 20 !important;
+  }
+
+  .loading-block {
+    width: 16px !important;
+    height: 16px !important;
+  }
+
+  .loading-blocks {
+    bottom: calc(20px + var(--safe-bottom)) !important;
+    gap: 6px !important;
+  }
+
+  /* 游戏内加载界面 */
+  .game-loading-overlay {
+    z-index: 10002 !important;
+  }
+
+  .game-loading-box {
+    padding: 24px !important;
+  }
+
+  .game-loading-spinner {
+    width: 48px !important;
+    height: 48px !important;
+    border-width: 4px !important;
+  }
+
+  .game-loading-text {
+    font-size: 15px !important;
+  }
+
+  /* ============ 商店 ============ */
+  .shop-grid {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)) !important;
+    gap: 8px !important;
+    padding: 8px !important;
+    max-height: 55vh !important;
+  }
+
+  .shop-gems {
+    font-size: 14px !important;
+  }  /* ============ 结算画面 ============ */
+  .result-box, .victory-container {
+    width: 90% !important;
+    max-width: 320px !important;
+    padding: 20px 16px !important;
+  }
+
+  .victory-title {
+    font-size: clamp(24px, 6vw, 36px) !important;
+  }
+
+  .victory-buttons {
+    gap: 8px !important;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .victory-buttons .mc-btn {
+    min-width: 140px !important;
+    font-size: 14px !important;
+  }
+
+  /* ============ 规则画面 ============ */
+  .rules-container {
+    width: 92% !important;
+    max-width: 360px !important;
+  }
+
+  .rules-content {
+    font-size: 13px !important;
+  }
+
+  .rules-content h3 {
+    font-size: 14px !important;
+  }
+
+  .rules-content ul {
+    padding-left: 18px !important;
+  }
+
+  .rules-content li {
+    margin-bottom: 4px !important;
+    line-height: 1.5 !important;
+  }
+
+  /* ============ Toast 提示 ============ */
+  .toast {
+    font-size: 12px !important;
+    padding: 8px 14px !important;
+    max-width: 90vw !important;
+    top: calc(10px + var(--safe-top)) !important;
+  }
+
+  /* ============ 回合切换动画 ============ */
+  .turn-transition-text {
+    font-size: clamp(20px, 5vw, 30px) !important;
+  }
+
+  /* ============ 匹配画面 ============ */
+  .matching-spinner {
+    width: 48px !important;
+    height: 48px !important;
+    border-width: 4px !important;
+  }
+
+  /* ============ 卡牌详情弹窗 ============ */
+  .card-detail-popup {
+    z-index: 200 !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .card {
+    width: 42px !important;
+    min-width: 42px !important;
+    height: 58px !important;
+  }
+
+  .card-name {
+    font-size: 7px !important;
+  }
+
+  .card-type-icon {
+    font-size: 16px !important;
+  }
+
+  .card-cost {
+    font-size: 9px !important;
+  }  .game-title {
+    font-size: 18px !important;
+  }
+
+  .mode-card, .map-card {
+    padding: 8px 10px !important;
+  }
+
+  .mode-icon, .map-icon {
+    font-size: 24px !important;
+  }
+
+  .mode-name, .map-name {
+    font-size: 14px !important;
+  }  .menu-buttons .mc-btn {
+    font-size: 13px !important;
+    min-height: 44px;
+  }
+}
+
+@media (hover: none) {
+  body {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  .screen {
+    -webkit-touch-callout: none;
+  }
+}
+
+@media (hover: none) {
+  .mc-btn {
+    cursor: default;
+  }
+  .mc-btn:hover {
+    transform: none;
+  }
+  .mc-btn:active {
+    transform: scale(0.95);
+    transition: transform 0.05s;
+  }
+
+  .mode-card:hover, .map-card:hover {
+    transform: none;
+  }
+
+  .mode-card:active, .map-card:active {
+    transform: scale(0.97);
+    transition: transform 0.05s;
+  }
+}

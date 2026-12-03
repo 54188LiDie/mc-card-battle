@@ -61,6 +61,22 @@ catch (e) { WebSocket = require(path.join(__dirname, '..', 'node_modules', 'ws')
 const wss = new WebSocket.Server({ noServer: true });
 wss.on('connection', (ws) => {
   try {
+    // v33.48 低延迟优化：关闭 Nagle 算法，小包立即发送（否则最多攒 40ms 等 ACK）
+    // 游戏操作/特效都是小 JSON 包，TCP_NODELAY 是压低端到端延迟的关键一项。
+    if (ws._socket && typeof ws._socket.setNoDelay === 'function') {
+      ws._socket.setNoDelay(true);
+      ws._socket.setKeepAlive(true, 30000);
+    }
+    // v33.48 延迟测量探针：仅回显探针包，不进入游戏逻辑（tools/measure_latency.js 用）
+    const _origSend = ws.send.bind(ws);
+    ws.on('message', (raw) => {
+      try {
+        const m = JSON.parse(raw.toString());
+        if (m && m.type === 'ping_probe') {
+          _origSend(JSON.stringify({ type: 'ping_probe_echo', data: m.data }));
+        }
+      } catch (e) {}
+    });
     LocalGameServer.attachRealSocket(ws);
     console.log('[Cloud] 玩家接入，在线:', wss.clients.size);
   } catch (e) {

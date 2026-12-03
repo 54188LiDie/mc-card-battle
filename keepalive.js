@@ -14,6 +14,7 @@ let serverProcess = null;
 let tunnelProcess = null;
 let isStartingServer = false;
 let isStartingTunnel = false;
+let lastPublicUrl = '';
 
 function log(msg) {
   const time = new Date().toLocaleString('zh-CN');
@@ -74,6 +75,25 @@ function startServerInner() {
 
   serverProcess.stdout.on('data', (data) => {
     process.stdout.write(`[服务器] ${data}`);
+    const out = data.toString();
+    // 捕获 server.js 自带隧道打印的公网地址并记录
+    if (out.includes('公网访问')) {
+      const m = out.match(/https?:\/\/[^\s]+/);
+      if (m && m[0] !== lastPublicUrl) {
+        lastPublicUrl = m[0];
+        log(`公网地址已就绪(内置隧道): ${lastPublicUrl}`);
+        try {
+          fs.writeFileSync(
+            path.join(__dirname, 'public-url.txt'),
+            `公网地址: ${lastPublicUrl}\n更新时间: ${new Date().toLocaleString('zh-CN')}\n\n` +
+            `在浏览器中打开此地址即可远程访问游戏（首次访问点击 Continue 提醒页即可）。\n` +
+            `地址由 server.js 内置隧道提供，服务器重启后子域名会变化。\n` +
+            `本地地址: http://localhost:${SERVER_PORT}\n` +
+            `局域网地址以服务器启动日志为准。\n`
+          );
+        } catch (e) {}
+      }
+    }
   });
 
   serverProcess.stderr.on('data', (data) => {
@@ -96,52 +116,10 @@ function startServerInner() {
 }
 
 function startTunnel() {
-  if (tunnelProcess || isStartingTunnel) return;
-  isStartingTunnel = true;
-
-  log(`启动公网隧道 (子域名: ${TUNNEL_SUBDOMAIN})...`);
-  const ltPath = fs.existsSync(LT_PATH) ? LT_PATH : 'lt';
-  
-  tunnelProcess = spawn(ltPath, ['--port', SERVER_PORT, '--subdomain', TUNNEL_SUBDOMAIN], {
-    cwd: __dirname,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    detached: false,
-    shell: true
-  });
-
-  tunnelProcess.stdout.on('data', (data) => {
-    const output = data.toString();
-    process.stdout.write(`[隧道] ${output}`);
-    if (output.includes('your url is:')) {
-      const match = output.match(/https?:\/\/[^\s]+/);
-      const url = match ? match[0].trim() : '';
-      if (url) {
-        log(`公网地址已就绪: ${url}`);
-        fs.writeFileSync(
-          path.join(__dirname, 'public-url.txt'),
-          `公网地址: ${url}\n更新时间: ${new Date().toLocaleString('zh-CN')}\n\n在浏览器中打开此地址即可远程访问游戏。\n子域名固定为: ${TUNNEL_SUBDOMAIN}\n`
-        );
-      }
-    }
-  });
-
-  tunnelProcess.stderr.on('data', (data) => {
-    process.stderr.write(`[隧道错误] ${data}`);
-  });
-
-  tunnelProcess.on('close', (code) => {
-    log(`隧道进程退出，代码: ${code}`);
-    tunnelProcess = null;
-    isStartingTunnel = false;
-  });
-
-  tunnelProcess.on('error', (err) => {
-    log(`隧道进程错误: ${err.message}`);
-    tunnelProcess = null;
-    isStartingTunnel = false;
-  });
-
-  isStartingTunnel = false;
+  // 公网访问由 server.js 内置隧道提供（见 startServerInner 的公网地址捕获）。
+  // 独立 lt 隧道已弃用：lt 命令路径失效（node 版本升级后 lt.cmd 不存在），
+  // 如需恢复固定子域名方案，先安装 localtunnel 再还原此处的 spawn 逻辑。
+  log('公网访问使用 server.js 内置隧道，无需单独启动');
 }
 
 function checkProcesses() {
@@ -150,13 +128,6 @@ function checkProcesses() {
     log('服务器未运行，正在重启...');
     serverProcess = null;
     startServer();
-  }
-
-  // 检查隧道
-  if (!tunnelProcess || (tunnelProcess.killed && !isStartingTunnel)) {
-    log('隧道未运行，正在重启...');
-    tunnelProcess = null;
-    startTunnel();
   }
 }
 
@@ -177,6 +148,4 @@ process.on('SIGINT', () => {
 });
 
 log(`保活脚本运行中，每${CHECK_INTERVAL / 1000}秒检查一次...`);
-log(`预计公网地址: https://${TUNNEL_SUBDOMAIN}.loca.lt`);
-log(`局域网地址: http://192.168.0.106:${SERVER_PORT}`);
-log(`公网地址将写入文件: public-url.txt`);
+log(`公网地址由 server.js 内置隧道提供（随机子域名），将写入文件: public-url.txt`);

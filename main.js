@@ -1,7 +1,14 @@
 /**
  * Electron 主进程 - 我的世界·卡牌对战 App
  * 直接在主进程中启动WebSocket服务器 + 打开游戏窗口
+ * 支持离线模式：无需联网即可人机对战
  */
+
+// === 第一时间清除可能干扰 Electron 运行的环境变量 ===
+// ELECTRON_RUN_AS_NODE 会导致 Electron 以 Node.js 模式运行（app 为 undefined）
+delete process.env.ELECTRON_RUN_AS_NODE;
+delete process.env.ELECTRON_OVERRIDE_DIST_PATH;
+
 const { app, BrowserWindow, Menu } = require('electron');
 const path = require('path');
 const http = require('http');
@@ -50,11 +57,11 @@ function startServer() {
     // 设置环境变量
     process.env.PORT = SERVER_PORT;
     process.env.ELECTRON_APP = 'true';
-    process.env.SKIP_TUNNEL = 'true'; // 跳过 localtunnel
+    process.env.SKIP_TUNNEL = 'true'; // 跳过 localtunnel，离线模式不需要公网隧道
 
     // 直接 require server.js，服务器会在同一进程中启动
     require('./server.js');
-    console.log('[App] 服务器模块已加载');
+    console.log('[App] 服务器模块已加载（离线模式）');
   } catch (err) {
     console.error('[App] 服务器启动失败:', err.message);
     serverStarted = false;

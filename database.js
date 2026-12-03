@@ -101,7 +101,7 @@ function memoryPrepareRun(sql, args) {
     });
     return { lastInsertRowid: memoryStore.nextCodeId - 1, changes: 1 };
   }
-  if (lowerSql.startsWith('update users set emerald')) {
+  if (lowerSql.startsWith('update users set emerald = emerald +')) {
     const user = memoryStore.users.find(u => u.id === args[1]);
     if (user) user.emerald += args[0];
     return { changes: user ? 1 : 0 };

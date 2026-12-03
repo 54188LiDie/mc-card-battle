@@ -38,7 +38,7 @@
        amp     增伤   —— 普攻与技能伤害 +15%
        corrode 腐蚀   —— 普攻命中使目标护甲 -1（最低 0，本场生效）
      suit：武器类型对应职业（匹配时角色攻击 +12%） */
-  var SUIT_CLASS = { '剑': '战士', '弓': '射手', '杖': '法师', '短刃': '刺客', '盾': '坦克', '戟': '战士' };
+  var SUIT_CLASS = { '剑': '战士', '弓': '射手', '杖': '法师', '短刃': '刺客', '盾': '坦克', '戟': '战士', '斧': '战士' };
   // v32.87 双职业联动武器（如苍杀：战士 / 刺客都能吃联动加成）
   function weaponSuitClasses(def) {
     if (!def) return [];
@@ -121,14 +121,31 @@
     /* v33.36 新 6★武器：屠刀 · 血崩 */
     w6_butcher: { id: 'w6_butcher', name: '屠刀', star: 6, icon: '🔪', atk: 12, type: '短刃',
       stats: { atk: 12 },
-      passive: { id: 'butcher_blood', name: '血崩', desc: '+25%技能伤害；每次使用技能额外造成9%目标已损血量的伤害，恢复自身20%血量，并获得5%此次伤害的额外血量上限加成', icon: '🩸' } }
+      passive: { id: 'butcher_blood', name: '血崩', desc: '+25%技能伤害；每次使用技能额外造成9%目标已损血量的伤害，恢复自身20%血量，并获得5%此次伤害的额外血量上限加成', icon: '🩸' } },
+    /* v33.51 新 6★武器：星辉剑 / 红斧 / 电磁三叉戟 / 曜黑盾 */
+    w6_starlight: { id: 'w6_starlight', name: '星辉剑', star: 6, icon: '🌟', atk: 7, type: '剑',
+      // v33.52：星辉剑为刺客武器（显式覆盖 type=剑 默认映射的战士）
+      suitClasses: ['刺客'],
+      stats: { atk: 7, skillFlat: 2, cdReduce: 1 },
+      passive: { id: 'starlight_sword', name: '夜幕', desc: '+7攻击；基础技能伤害+2，所有技能冷却-1；对带有寂夜的目标造成的伤害+55%', icon: '🌟' } },
+    w6_red_axe: { id: 'w6_red_axe', name: '红斧', star: 6, icon: '🪓', atk: 8, type: '斧',
+      stats: { atk: 8, atkRange: 1, move: 1, armorPiercePct: 0.40 },
+      passive: { id: 'red_axe', name: '裂甲', desc: '攻击距离+1，移动距离+1，获得40%破甲', icon: '🪓' } },
+    w6_emerald_trident: { id: 'w6_emerald_trident', name: '电磁三叉戟', star: 6, icon: '🔱', atk: 12, type: '戟',
+      stats: { atk: 12 },
+      passive: { id: 'emerald_trident', name: '雷噬回锋', desc: '+12攻击；释放【三叉戟狂欢】时将爆炸后的三叉戟召回，对召回路径上的目标造成10点电磁伤害', icon: '🔱' } },
+    w6_obsidian_shield: { id: 'w6_obsidian_shield', name: '曜黑盾', star: 6, icon: '🛡️', atk: 2, type: '盾',
+      stats: { atk: 2, armor: 3 },
+      passive: { id: 'obsidian_shield', name: '汲血为盾', desc: '+2攻击、+3护甲；每回合吸收周围3格内敌人5%血量转化为自身护盾', icon: '🛡️' } }
   };
   var WEAPON_POOL = {
     3: ['w3_wood', 'w3_iron', 'w3_bow', 'w3_rod', 'w3_shield'],
     4: ['w4_diamond', 'w4_longbow', 'w4_dagger', 'w4_iron_sharp'],
     5: ['w5_nether', 'w5_ender', 'w5_poison_halberd'],
     6: ['w6_genesis', 'w6_final', 'w6_cangsha', 'w6_heavenfall', 'w6_universe', 'w6_inferno', 'w6_blood_shadow', 'w6_yamato',
-      'w6_judgment', 'w6_ancient_codex', 'w6_fortress_bow', 'w6_emerald_orb', 'w6_revival_staff', 'w7_nameless_quill', 'w8_crown_shard', 'w6_butcher']
+      'w6_judgment', 'w6_ancient_codex', 'w6_fortress_bow', 'w6_emerald_orb', 'w6_revival_staff', 'w7_nameless_quill',
+      'w6_starlight', 'w6_red_axe', 'w6_emerald_trident', 'w6_obsidian_shield',
+      'w8_crown_shard', 'w6_butcher']
   };
 
   /* ---------- 装备表 ---------- */
@@ -157,7 +174,14 @@
       passive: { id: 'nightwatch_cloak', name: '守夜复生', desc: '获得1次复生（致命伤害时满血复活）', icon: '🌃' } },
     g_lava: { id: 'g_lava', name: '崅炎重铠', star: 6, icon: '🌋', armor: 8, hp: 20,
       stats: { armor: 8, hpPct: 0.20 },
-      passive: { id: 'lava_armor', name: '熔岩灼界', desc: '每回合灼烧2格内所有敌人（施加燃烧）', icon: '🌋' } }
+      passive: { id: 'lava_armor', name: '熔岩灼界', desc: '每回合灼烧2格内所有敌人（施加燃烧）', icon: '🌋' } },
+    /* v33.51 新 6★护甲：海神护甲 / 巨兽守护 */
+    g_sea_god: { id: 'g_sea_god', name: '海神护甲', star: 6, icon: '🌊', armor: 5, hp: 25,
+      stats: { armor: 5, hpPct: 0.25 },
+      passive: { id: 'sea_god', name: '潮涌', desc: '+5护甲；在水中可以普攻，且造成的电磁伤害+5', icon: '🌊' } },
+    g_beast_guard: { id: 'g_beast_guard', name: '巨兽守护', star: 6, icon: '🐗', armor: 6, hp: 30,
+      stats: { armor: 6, hpPct: 0.30 },
+      passive: { id: 'beast_guard', name: '巨兽之息', desc: '+6护甲；每回合增加3%生命上限', icon: '🐗' } }
   };
   /* v32.65 抽卡可出护甲：普通共鸣的武器位有 25% 概率改为掉落同星级护甲
      v32.93：6★ 神兵池专属两件护甲也进入普通共鸣的 6★护甲掉落（不进角色池）
@@ -166,7 +190,7 @@
     3: ['g_leather', 'g_iron'],
     4: ['g_diamond'],
     5: ['g_nether'],
-    6: ['g_night_veil', 'g_zhaoyang', 'g_swift_boots', 'g_aurora', 'g_thunder_flame', 'g_nightwatch', 'g_lava']
+    6: ['g_night_veil', 'g_zhaoyang', 'g_swift_boots', 'g_aurora', 'g_thunder_flame', 'g_nightwatch', 'g_lava', 'g_sea_god', 'g_beast_guard']
   };
 
   /* ============================================================
@@ -200,6 +224,50 @@
   function hellMobScale(playerLevel) {
     var lv = Math.max(1, Math.min(90, Math.round(playerLevel || 1)));
     return Math.min(HELL_MAX, HELL_BASE + (lv - 1) * HELL_PER_LEVEL);
+  }
+
+  /* ============================================================
+     v33.53 危机合约：重启测试（独立于剧情的 PVE 模式）
+     ============================================================ */
+  var CONTRACT_WAVES = [
+    { label: '第一波', enemies: [{ kind: 'zombie', count: 5 }] },
+    { label: '第二波', enemies: [{ kind: 'zombie', count: 3 }, { kind: 'skeleton', count: 2 }, { kind: 'creeper', count: 1 }] },
+    { label: '第三波', enemies: [{ kind: 'zombie', count: 2 }, { kind: 'boss_warden', count: 1, bossHpFloor: 10000 }] }
+  ];
+  var CONTRACT_TAGS = [
+    { id: 'regen', name: '再生', icon: '♻️', desc: '敌人被击败后能复活1次', max: 1 },
+    { id: 'resistance', name: '抗性', icon: '🛡️', desc: '连续受到相同伤害会产生抗性减免（最高75%）', max: 1 },
+    { id: 'vitality', name: '活力', icon: '💚', desc: '敌人血量提升120%；2级提升240%', max: 2 },
+    { id: 'power', name: '力量', icon: '💪', desc: '敌人伤害增加60%；2级增加120%', max: 2 },
+    { id: 'immune', name: '免疫', icon: '🚫', desc: '敌人受到3次伤害后免疫下次伤害', max: 1 },
+    { id: 'recovery', name: '回复', icon: '💞', desc: '敌人每回合回复5%血量；2级回复10%', max: 2 },
+    { id: 'speed', name: '速度', icon: '💨', desc: '敌人每回合移动2次', max: 1 },
+    { id: 'clone', name: '复制', icon: '👥', desc: '敌人数量×2', max: 1 },
+    { id: 'decapitate', name: '斩首', icon: '⚔️', desc: '怪物优先攻击输出最高的角色', max: 1 }
+  ];
+  var CONTRACT_LIMITS = [
+    { id: 'bind', name: '束缚', icon: '⛓️', desc: '不能闪避（MISS仍可使用）', max: 1 },
+    { id: 'weak', name: '虚弱', icon: '🩸', desc: '造成伤害减少20%；2级减少40%', max: 2 },
+    { id: 'slow', name: '缓慢', icon: '🐌', desc: '移动距离-1', max: 1 },
+    { id: 'fragile', name: '脆弱', icon: '💔', desc: '受到伤害增加50%', max: 1 },
+    { id: 'silence', name: '沉默', icon: '🤐', desc: '技能伤害-40%', max: 1 },
+    { id: 'noSkill', name: '禁技', icon: '🔒', desc: '一回合只能用1个技能', max: 1 },
+    { id: 'fatigue', name: '疲劳', icon: '😵', desc: '每5回合眩晕跳过下回合', max: 1 }
+  ];
+  var contractPick = { tags: {}, limits: {} };
+  function contractCount() {
+    var n = 0;
+    Object.keys(contractPick.tags).forEach(function (k) { if (contractPick.tags[k] > 0) n++; });
+    Object.keys(contractPick.limits).forEach(function (k) { if (contractPick.limits[k] > 0) n++; });
+    return n;
+  }
+  function contractReward(cnt, win) {
+    if (!win) return { emerald: 0, diamond: 0, exp: 0 };
+    return {
+      emerald: 60 + cnt * 35,
+      diamond: cnt >= 10 ? 3 : (cnt >= 5 ? 1 : 0),
+      exp: 40 + cnt * 12
+    };
   }
   // v33.08 地狱解锁改为按关卡：通关某关困难，只解锁该关地狱。
   // 传入 stageId 时按关精确判定；不传时返回"是否至少有一关已解锁"（兼容全局难度条/旧调用）。
@@ -352,13 +420,54 @@
     var s = state();
     s.gearLv = s.gearLv || {};
     if (!s.gearLv[defId] || typeof s.gearLv[defId] !== 'object') {
-      s.gearLv[defId] = { lv: 1, awaken: 0 };
+      s.gearLv[defId] = { lv: 1, awaken: 0, potential: 0, refine: 0 };
     }
     var g = s.gearLv[defId];
     if (typeof g.lv !== 'number' || g.lv < 1) g.lv = 1;
     if (g.lv > LEVEL_CAP) g.lv = LEVEL_CAP;
     if (typeof g.awaken !== 'number') g.awaken = 0;
+    // v33.52 护甲潜能（0~5）：重复抽到同款护甲觉醒，每层 +3 护甲 / +5% 生命
+    if (typeof g.potential !== 'number' || g.potential < 0) g.potential = 0;
+    if (g.potential > 5) g.potential = 5;
+    // v33.54 护甲精锻（0~5）：与潜能独立的一条成长线
+    if (typeof g.refine !== 'number' || g.refine < 0) g.refine = 0;
+    if (g.refine > 5) g.refine = 5;
     return g;
+  }
+  // v33.52 护甲潜能加成：每层 +3 护甲、+5% 生命；满 5 层额外减伤 10%（服务端读取 gearPotential）
+  function gearPotentialBonus(defId) {
+    var p = defId ? (gearLvRecord(defId).potential || 0) : 0;
+    p = Math.max(0, Math.min(5, p));
+    return { armor: p * 3, hpPct: p * 0.05, reduce: p >= 5 ? 0.10 : 0, potential: p };
+  }
+  // v33.54 护甲精锻：每层 +2 护甲 / +4% 生命；满 5 层额外减伤 8%
+  function gearRefineBonus(defId) {
+    var r = defId ? (gearLvRecord(defId).refine || 0) : 0;
+    r = Math.max(0, Math.min(5, r));
+    return { armor: r * 2, hpPct: r * 0.04, reduce: r >= 5 ? 0.08 : 0, refine: r };
+  }
+  function gearRefineCost(defId) {
+    var r = defId ? (gearLvRecord(defId).refine || 0) : 0;
+    if (r >= 5) return null;
+    // 前两层用 1 阶材料，后三层用 2 阶材料，避免一次性耗尽低级材料
+    return r < 2 ? { iron1: 2 * (r + 1), tpl1: 1 } : { iron2: r, tpl2: 1 };
+  }
+  // 精锻需要拥有该款护甲（背包或已装备），消耗锻造材料，最高 5 层
+  function refineGear(defId) {
+    var s = state();
+    if (!GEAR_DEFS[defId]) return false;
+    var owned = s.gearBag.indexOf(defId) >= 0;
+    if (!owned) { for (var cid in s.roster) if (s.roster[cid].gear === defId) { owned = true; break; } }
+    if (!owned) { toast('没有这件护甲，无法精锻'); return false; }
+    var g = gearLvRecord(defId);
+    if ((g.refine || 0) >= 5) { toast('护甲精锻已达 5/5'); return false; }
+    var cost = gearRefineCost(defId);
+    if (!cost || !canAfford(cost)) { toast('精锻材料不足：' + matListText(cost || {})); return false; }
+    spendMats(cost);
+    g.refine = (g.refine || 0) + 1;
+    save();
+    try { if (typeof window.AudioSystem !== 'undefined') window.AudioSystem.play('victory'); } catch (e) {}
+    return true;
   }
 
   function gearLevelInfo(defId) {
@@ -1894,8 +2003,8 @@
     s12_1_pre: [
       { ...NARR, epic: true, title: '第三幕 · 白银之城', sub: 'ACT III · 星门之后，还有一座城' },
       { ...NARR, text: '（GOS 群星工会，会长办公室。星门重启的报告摊在桌上，旁边压着一张实验室的残图。）', scene: 'silver' },
-      { who: '香蕉猫GOS会长', icon: '🐱', color: '#f6e27a', text: '星门重启了？神秘实验室？你们是想把整个公会拖进下一场战争吗？', mood: 'angry', scene: 'silver' },
-      { who: '香蕉猫GOS会长', icon: '🐱', color: '#f6e27a', text: '单刀小队，李蝶四号分身（蝶四）、刺客blood、A营。乔装进城，只调查，不许亮身份。明白了就走。', mood: 'cold', scene: 'silver' },
+      { who: 'GOS会长香蕉猫', icon: '🐱', color: '#f6e27a', text: '星门重启了？神秘实验室？你们是想把整个公会拖进下一场战争吗？', mood: 'angry', scene: 'silver' },
+      { who: 'GOS会长香蕉猫', icon: '🐱', color: '#f6e27a', text: '单刀小队，李蝶四号分身（蝶四）、刺客blood、A营。乔装进城，只调查，不许亮身份。明白了就走。', mood: 'cold', scene: 'silver' },
       { who: '史蒂夫', icon: '🧙', color: '#8fd3ff', text: '（点头）我们看过太多“只是调查”最后变成没人回来。', mood: 'resolve', scene: 'silver' },
       { ...NARR, text: '（白银之城的城门开着，街上却静得反常。每一个路过的目光，都在几人身上停了半秒。）', scene: 'silver', shake: true }
     ],
@@ -2098,6 +2207,8 @@
       redeemed: [],         // v32.58 已兑换的兑换码（每个码只能兑一次）
       seenDialog: {},       // v32.59 已看过的剧情脚本（同一段剧情只播一次，可重看）
       seenCinematic: {},    // v33.10 已看过的第二幕过场 CG（按关卡记录，可随时重看）
+      // v33.53 危机合约：clears=通关次数，best=最高选中条目数，badgeSpecial/badgePlated=成就章
+      contract: { clears: 0, best: 0, badgeSpecial: false, badgePlated: false, runs: 0 },
       _weaponSeq: 1
     };
     ['steve', 'alex'].forEach(function (id) {
@@ -2156,6 +2267,13 @@
       }
       if (!d.mats || typeof d.mats !== 'object') d.mats = { iron1: 0, iron2: 0, gold: 0, diamond: 0, tpl1: 0, tpl2: 0 };
       MAT_ORDER.forEach(function (m) { if (typeof d.mats[m] !== 'number') d.mats[m] = 0; });
+      // v33.53 危机合约存档迁移（补齐子字段，避免老存档半缺）
+      if (!d.contract || typeof d.contract !== 'object') d.contract = base.contract;
+      ['clears', 'best', 'runs'].forEach(function (k) {
+        if (typeof d.contract[k] !== 'number' || isNaN(d.contract[k])) d.contract[k] = 0;
+      });
+      if (typeof d.contract.badgeSpecial !== 'boolean') d.contract.badgeSpecial = false;
+      if (typeof d.contract.badgePlated !== 'boolean') d.contract.badgePlated = false;
       if (d.roster && typeof d.roster === 'object') {
         Object.keys(d.roster).forEach(function (cid) {
           var r = d.roster[cid];
@@ -2181,10 +2299,16 @@
       if (!d.gearLv || typeof d.gearLv !== 'object') d.gearLv = {};
       Object.keys(d.gearLv).forEach(function (gid) {
         var g = d.gearLv[gid];
-        if (!g || typeof g !== 'object') { d.gearLv[gid] = { lv: 1, awaken: 0 }; return; }
+        if (!g || typeof g !== 'object') { d.gearLv[gid] = { lv: 1, awaken: 0, potential: 0, refine: 0 }; return; }
         if (typeof g.lv !== 'number' || g.lv < 1) g.lv = 1;
         if (g.lv > LEVEL_CAP) g.lv = LEVEL_CAP;
         if (typeof g.awaken !== 'number') g.awaken = 0;
+        // v33.52 护甲潜能老存档迁移
+        if (typeof g.potential !== 'number' || g.potential < 0) g.potential = 0;
+        if (g.potential > 5) g.potential = 5;
+        // v33.54 护甲精锻老存档迁移
+        if (typeof g.refine !== 'number' || g.refine < 0) g.refine = 0;
+        if (g.refine > 5) g.refine = 5;
       });
       if (!d.bestiary || typeof d.bestiary !== 'object') d.bestiary = {};
       S = d;
@@ -2358,6 +2482,10 @@
     var mul = 1 + levelBonus(r.level).hpPct;
     // v32.87 护甲等级的生命加成计入战斗（与武器等级攻击加成同理）
     if (r.gear && GEAR_DEFS[r.gear]) mul += gearLevelBonus(gearLvRecord(r.gear).lv).hpPct;
+    // v33.52 护甲潜能：每层 +5% 生命
+    if (r.gear && GEAR_DEFS[r.gear]) mul += gearPotentialBonus(r.gear).hpPct;
+    // v33.54 护甲精锻：每层 +4% 生命
+    if (r.gear && GEAR_DEFS[r.gear]) mul += gearRefineBonus(r.gear).hpPct;
     return mul;
   }
   function roleArmorAdd(charId) {
@@ -2366,6 +2494,10 @@
     var add = levelBonus(r.level).armor;
     // v32.87 护甲等级的护甲加成计入战斗
     if (r.gear && GEAR_DEFS[r.gear]) add += gearLevelBonus(gearLvRecord(r.gear).lv).armor;
+    // v33.52 护甲潜能：每层 +3 护甲
+    if (r.gear && GEAR_DEFS[r.gear]) add += gearPotentialBonus(r.gear).armor;
+    // v33.54 护甲精锻：每层 +2 护甲
+    if (r.gear && GEAR_DEFS[r.gear]) add += gearRefineBonus(r.gear).armor;
     return add;
   }
 
@@ -2385,7 +2517,9 @@
     var gearLvHp = 0;
     if (g && r.gear) {
       var gb = gearLevelBonus(gearLvRecord(r.gear).lv);
-      gearLvHp = Math.round((Math.round(def.hp * lvBonus * HP_MUL) + (g.hp || 0)) * gb.hpPct);
+      var gp = gearPotentialBonus(r.gear);
+      var gr = gearRefineBonus(r.gear); // v33.54 精锻生命加成并入同一基数
+      gearLvHp = Math.round((Math.round(def.hp * lvBonus * HP_MUL) + (g.hp || 0)) * (gb.hpPct + gp.hpPct + gr.hpPct));
     }
     return Math.round(def.hp * lvBonus * HP_MUL) + (w ? (w.def.hp || 0) + forgeHp : 0) + (g ? (g.hp || 0) : 0) + gearLvHp;
   }
@@ -2399,7 +2533,9 @@
     // v32.73 等级成长：每 5 级台阶加护甲
     // v32.93 护甲等级：每 5 级 +3 护甲
     var gearLvArmor = (g && r.gear) ? gearLevelBonus(gearLvRecord(r.gear).lv).armor : 0;
-    return (def ? (def.armor || 0) : 0) + (g ? (g.armor || 0) : 0) + levelBonus(r.level).armor + gearLvArmor;
+    var gearPotArmor = (g && r.gear) ? gearPotentialBonus(r.gear).armor : 0;
+    var gearRefineArmor = (g && r.gear) ? gearRefineBonus(r.gear).armor : 0; // v33.54 精锻护甲
+    return (def ? (def.armor || 0) : 0) + (g ? (g.armor || 0) : 0) + levelBonus(r.level).armor + gearLvArmor + gearPotArmor + gearRefineArmor;
   }
 
   function power(charId) {
@@ -2602,13 +2738,25 @@
     return { kind: 'weapon', instId: instId, defId: defId, star: star, name: wd.name, icon: wd.icon, dup: false };
   }
 
-  /* v32.65 抽掉落护甲：gearBag 存 defId，重复直接堆叠（可同时装备给多名角色） */
+  /* v32.65 抽掉落护甲：gearBag 存 defId，重复副本可同时装备给多名角色。
+     v33.52 潜能：重复抽到同款护甲时先觉醒潜能（最高5层），满层后副本仍入包并可卖出。 */
   function grantGear(star) {
     var gpool = GEAR_POOL[star] || GEAR_POOL[3];
     var defId = pickRand(gpool);
     var gd = GEAR_DEFS[defId];
-    state().gearBag.push(defId);
-    return { kind: 'gear', defId: defId, star: gd.star, name: gd.name, icon: gd.icon, dup: false };
+    var s = state();
+    // 是否已有该款护甲（背包或已装备）
+    var had = s.gearBag.indexOf(defId) >= 0;
+    if (!had) { for (var cid in s.roster) if (s.roster[cid].gear === defId) { had = true; break; } }
+    s.gearBag.push(defId);
+    var g = gearLvRecord(defId);
+    var pot = g.potential || 0;
+    if (had && pot < 5) {
+      g.potential = pot + 1;
+      return { kind: 'gear', defId: defId, star: gd.star, name: gd.name, icon: gd.icon,
+        dup: true, potentialGot: true, potential: pot + 1 };
+    }
+    return { kind: 'gear', defId: defId, star: gd.star, name: gd.name, icon: gd.icon, dup: had };
   }
 
   function resetPity(star, isChar) {
@@ -2794,6 +2942,52 @@
     return null;
   }
 
+  // v33.52 单件出售二次确认：避免误触直接卖掉高星武器/护甲
+  function confirmSellWeapon(instId, fromCid) {
+    var s = state();
+    var w = s.weapons[instId];
+    if (!w) { toast('武器不存在'); return; }
+    if (weaponEquippedBy(instId)) { toast('已装备的武器不能出售，先卸下'); return; }
+    var def = WEAPON_DEFS[w.defId];
+    var val = weaponSellValue(instId);
+    if (val <= 0) { toast('该武器无法出售'); return; }
+    var name = def ? def.name : (w.defId || '武器');
+    var stars = def ? (def.star || 0) : 0;
+    var html = '<div class="pve-modal-title">💰 确认出售武器</div>' +
+      '<div class="pve-sell-summary">' +
+      '<div class="pve-sell-row"><span>🗡️ 武器</span><b>' + name + '</b></div>' +
+      '<div class="pve-sell-row"><span>⭐ 星级</span><b>' + stars + '★</b></div>' +
+      (w.forge ? '<div class="pve-sell-row"><span>🔨 锻造</span><b>+' + w.forge + '</b></div>' : '') +
+      '<div class="pve-sell-row total"><span>💚 折算</span><b>' + val + ' 绿宝石</b></div>' +
+      '</div>' +
+      '<div class="pve-tip">出售后无法找回。请确认这是你要卖掉的武器。</div>' +
+      '<div class="pve-win-actions">' +
+      '<button class="pve-btn" onclick="PVE.closeModal()">取消</button>' +
+      '<button class="pve-btn pve-btn-danger" onclick="PVE.sellWConfirm(\'' + instId + '\',\'' + (fromCid || '') + '\')">确认出售</button>' +
+      '</div>';
+    openModal(html);
+  }
+  function confirmSellGear(defId, fromCid) {
+    var s = state();
+    if (s.gearBag.indexOf(defId) === -1) { toast('背包里没有这件护甲'); return; }
+    var gd = GEAR_DEFS[defId];
+    var val = gearSellValue(defId);
+    var name = gd ? gd.name : (defId || '护甲');
+    var stars = gd ? (gd.star || 0) : 0;
+    var html = '<div class="pve-modal-title">💰 确认出售护甲</div>' +
+      '<div class="pve-sell-summary">' +
+      '<div class="pve-sell-row"><span>🛡️ 护甲</span><b>' + name + '</b></div>' +
+      '<div class="pve-sell-row"><span>⭐ 星级</span><b>' + stars + '★</b></div>' +
+      '<div class="pve-sell-row total"><span>💚 折算</span><b>' + val + ' 绿宝石</b></div>' +
+      '</div>' +
+      '<div class="pve-tip">出售后无法找回。请确认这是你要卖掉的护甲。</div>' +
+      '<div class="pve-win-actions">' +
+      '<button class="pve-btn" onclick="PVE.closeModal()">取消</button>' +
+      '<button class="pve-btn pve-btn-danger" onclick="PVE.sellGConfirm(\'' + defId + '\',\'' + (fromCid || '') + '\')">确认出售</button>' +
+      '</div>';
+    openModal(html);
+  }
+
   // 单件卖出武器（拒绝已装备）
   function sellWeaponInst(instId, fromCid) {
     var s = state();
@@ -2853,6 +3047,91 @@
       g3: gn[3], g4: gn[4], gearRefund: gearRefund, total: refund + gearRefund
     };
   }
+
+  /* ============================================================
+     v33.55 PVE 仓库：统一查看背包内全部武器/护甲，可就地升级/突破/精锻
+     ============================================================ */
+  function warehouseModal() {
+    var s = state();
+    var html = '<div class="pve-modal-title">📦 仓库</div>' +
+      '<div class="pve-tip">背包内全部武器与护甲一览，可在此直接升级、突破与精锻。已装备的物品标注「装备中」。</div>';
+
+    /* ---- 武器区 ---- */
+    html += '<div class="pve-detail-sec">🗡️ 武器（' + Object.keys(s.weapons).length + '）</div><div class="pve-opt-list">';
+    var wIds = Object.keys(s.weapons);
+    if (!wIds.length) html += '<div class="pve-empty-mini">仓库里还没有武器，去共鸣获取</div>';
+    wIds.forEach(function (instId) {
+      var w = weaponById(instId);
+      if (!w) return;
+      var wi = weaponLevelInfo(instId) || { level: 1, cost: 1, maxed: false, blocked: false, cur: { atkPct: 0 } };
+      var f = w.forge || 0;
+      var eqChar = null;
+      for (var cid in s.roster) if (s.roster[cid].weapon === instId) { eqChar = cid; break; }
+      var eqName = eqChar ? (charDef(eqChar) ? charDef(eqChar).name : eqChar) : '';
+      html += '<div class="pve-opt">' +
+        '<span class="pve-opt-icon">' + w.def.icon + '</span>' +
+        '<span class="pve-opt-name">' + esc(w.def.name) + ' ' + starBadge(w.def.star) +
+        '<span class="pve-wlv-tag">Lv.' + wi.level + (wi.cur.atkPct ? ' · 攻+' + Math.round(wi.cur.atkPct * 100) + '%' : '') + '</span>' +
+        (f > 0 ? '<span class="pve-forge-tag">⚒ 锻造 ' + f + '/' + FORGE_MAX + '</span>' : '') +
+        (eqChar ? '<span class="pve-on-tag">装备中·' + esc(eqName) + '</span>' : '') +
+        '<span class="pve-wpn-btns">' +
+        (wi.maxed ? '<span class="pve-lv-done">满级</span>' :
+          wi.blocked ? '<button class="pve-mini-btn pve-wlv-up" onclick="event.stopPropagation();PVE.whWpnBreak(\'' + instId + '\')">🔓 突破</button>' :
+            '<button class="pve-mini-btn pve-wlv-up" onclick="event.stopPropagation();PVE.whWpnLvUp(\'' + instId + '\')">⬆ 升级 ' + wi.cost + '经验</button>') +
+        '</span></span>' +
+        '<span class="pve-opt-val">+' + (w.def.atk + f * FORGE_ATK) + '攻' + (w.def.hp ? ' +' + (w.def.hp + f * FORGE_HP) + '血' : '') + '</span>' +
+        '</div>';
+    });
+    html += '</div>';
+
+    /* ---- 护甲区 ---- */
+    var gearIds = s.gearBag.slice();
+    for (var cid2 in s.roster) { var gEq = s.roster[cid2].gear; if (gEq && gearIds.indexOf(gEq) === -1) gearIds.unshift(gEq); }
+    html += '<div class="pve-detail-sec">🥾 护甲（' + gearIds.length + '）</div><div class="pve-opt-list">';
+    if (!gearIds.length) html += '<div class="pve-empty-mini">仓库里还没有护甲，去共鸣获取</div>';
+    var whSeen = {};
+    gearIds.forEach(function (gid) {
+      var g = GEAR_DEFS[gid];
+      if (!g || whSeen[gid]) return;
+      whSeen[gid] = true;
+      var copies = gearIds.filter(function (x) { return x === gid; }).length;
+      var gi = gearLevelInfo(gid) || { level: 1, cost: 1, maxed: false, blocked: false, cur: { armor: 0, hpPct: 0 } };
+      var gp = gearPotentialBonus(gid);
+      var gr = gearRefineBonus(gid);
+      var gRefineCost = gearRefineCost(gid);
+      var eqChar2 = null;
+      for (var cid3 in s.roster) if (s.roster[cid3].gear === gid) { eqChar2 = cid3; break; }
+      html += '<div class="pve-opt">' +
+        '<span class="pve-opt-icon">' + g.icon + '</span>' +
+        '<span class="pve-opt-name">' + esc(g.name) + ' ' + starBadge(g.star) +
+        (gp.potential > 0 ? '<span class="pve-pot-badge">⚡潜' + gp.potential + '/5</span>' : '') +
+        (gr.refine > 0 ? '<span class="pve-forge-tag">⚒精锻' + gr.refine + '/5</span>' : '') +
+        (copies > 1 ? '<span class="pve-forge-tag">×' + copies + '</span>' : '') +
+        '<span class="pve-wlv-tag">Lv.' + gi.level + (gi.cur.armor ? ' · 甲+' + gi.cur.armor : '') + '</span>' +
+        (eqChar2 ? '<span class="pve-on-tag">装备中</span>' : '') +
+        '<span class="pve-wpn-btns">' +
+        (gi.maxed ? '<span class="pve-lv-done">满级</span>' :
+          gi.blocked ? '<button class="pve-mini-btn pve-wlv-up" onclick="event.stopPropagation();PVE.whGearBreak(\'' + gid + '\')">🔓 突破</button>' :
+            '<button class="pve-mini-btn pve-wlv-up" onclick="event.stopPropagation();PVE.whGearLvUp(\'' + gid + '\')">⬆ 升级 ' + gi.cost + '经验</button>') +
+        (gRefineCost ? '<button class="pve-mini-btn pve-wlv-up" title="' + matListText(gRefineCost) + '" onclick="event.stopPropagation();PVE.whGearRefine(\'' + gid + '\')">⚒ 精锻</button>' : '<span class="pve-lv-done">精锻满</span>') +
+        '</span>' +
+        (gp.potential > 0 ? '<span class="pve-pot-line">⚡ 潜能 ' + gp.potential + '/5：甲+' + gp.armor + ' 血+' + Math.round(gp.hpPct * 100) + '%' + (gp.reduce ? ' · 满潜减伤10%' : '') + '</span>' : '') +
+        (gr.refine > 0 ? '<span class="pve-pot-line">⚒ 精锻 ' + gr.refine + '/5：甲+' + gr.armor + ' 血+' + Math.round(gr.hpPct * 100) + '%' + (gr.reduce ? ' · 满锻减伤8%' : '') + '</span>' : '') +
+        '</span>' +
+        '<span class="pve-opt-val">+' + (g.armor + gi.cur.armor + gp.armor + gr.armor) + '甲 +' + (g.hp || 0) + '血</span>' +
+        '</div>';
+    });
+    html += '</div>';
+    html += '<div class="pve-win-actions"><button class="pve-btn pve-btn-primary" onclick="PVE.closeModal()">关闭</button></div>';
+    openModal(html);
+  }
+
+  // 仓库内升级：执行底层逻辑后重绘仓库弹窗（不跳回角色详情）
+  function whWpnLvUp(instId) { if (levelUpWeapon(instId)) { warehouseModal(); updateWalletUI(); } }
+  function whWpnBreak(instId) { if (breakthroughWeapon(instId)) { warehouseModal(); updateWalletUI(); } }
+  function whGearLvUp(gid) { if (levelUpGear(gid)) { warehouseModal(); updateWalletUI(); } }
+  function whGearBreak(gid) { if (breakthroughGear(gid)) { warehouseModal(); updateWalletUI(); } }
+  function whGearRefine(gid) { if (refineGear(gid)) { warehouseModal(); updateWalletUI(); } }
 
   function sellWeaponsModal() {
     var pv = sellPreview(4);
@@ -3109,6 +3388,141 @@
   }
 
   window.showPlayModeSelect = function () { goScreen('playmode-select'); };
+
+  /* ---------- v33.53 危机合约界面 ---------- */
+  var lastContractRun = null;
+  function contractWalletUI() {
+    var s = state();
+    var e1 = $('contract-emeralds'), e2 = $('contract-diamonds');
+    if (e1) e1.textContent = s.emeralds || 0;
+    if (e2) e2.textContent = s.diamonds || 0;
+  }
+  function contractEnter() {
+    load();
+    contractWalletUI();
+    goScreen('contract-home');
+    renderContract();
+  }
+  function contractExit() {
+    closeModal();
+    goScreen('playmode-select');
+  }
+  function contractToggle(group, id) {
+    var list = group === 'tags' ? CONTRACT_TAGS : CONTRACT_LIMITS;
+    var def = list.find(function (d) { return d.id === id; });
+    if (!def) return;
+    var cur = contractPick[group][id] || 0;
+    var next = cur + 1;
+    if (next > def.max) next = 0;
+    if (next === 0) delete contractPick[group][id];
+    else contractPick[group][id] = next;
+    renderContract();
+  }
+  function contractReset() {
+    contractPick = { tags: {}, limits: {} };
+    renderContract();
+  }
+  function contractCard(def, group) {
+    var lv = contractPick[group][def.id] || 0;
+    var lvTxt = def.max > 1 ? (lv ? ' Lv.' + lv : '') : '';
+    return '<button class="contract-pick' + (lv ? ' active' : '') + '" onclick="PVE.contractToggle(\'' + group + '\',\'' + def.id + '\')">' +
+      '<span class="cp-icon">' + def.icon + '</span>' +
+      '<span class="cp-name">' + esc(def.name) + lvTxt + '</span>' +
+      '<span class="cp-desc">' + esc(def.desc) + '</span>' +
+      (def.max > 1 ? '<span class="cp-lv">' + (lv ? lv + '/' + def.max : '未选择') + '</span>' : '<span class="cp-lv">' + (lv ? '已选择' : '未选择') + '</span>') +
+      '</button>';
+  }
+  function renderContract() {
+    var box = $('contract-content');
+    if (!box) return;
+    var s = state();
+    var c = s.contract || { clears: 0, best: 0, badgeSpecial: false, badgePlated: false };
+    var cnt = contractCount();
+    var rw = contractReward(cnt, true);
+    var waves = CONTRACT_WAVES.map(function (w, i) {
+      var detail = w.enemies.map(function (e) {
+        var d = MONSTER_DEFS[e.kind] || {};
+        return (d.icon || '👹') + (d.name || e.kind) + '×' + e.count + (e.bossHpFloor ? '(10000血)' : '');
+      }).join('　');
+      return '<div class="contract-wave"><b>' + esc(w.label) + '</b><span>' + esc(detail) + '</span></div>';
+    }).join('');
+    var tagHtml = CONTRACT_TAGS.map(function (d) { return contractCard(d, 'tags'); }).join('');
+    var limitHtml = CONTRACT_LIMITS.map(function (d) { return contractCard(d, 'limits'); }).join('');
+    var badge = cnt >= 10 ? '🥇 镀层成就章' : (cnt >= 5 ? '🥈 特殊成就章' : '⚪ 暂无成就章（选满5/10条解锁）');
+    box.innerHTML =
+      '<div class="contract-top">' +
+        '<div class="contract-stat">通关次数 <b>' + (c.clears || 0) + '</b></div>' +
+        '<div class="contract-stat">最高选择 <b>' + (c.best || 0) + '</b> 条</div>' +
+        '<div class="contract-stat">' + (c.badgePlated ? '🥇' : (c.badgeSpecial ? '🥈' : '·')) + ' 已获成就章</div>' +
+      '</div>' +
+      '<div class="contract-section"><h3>⚔️ 三波挑战（固定困难难度）</h3>' + waves + '</div>' +
+      '<div class="contract-section"><h3>👹 敌方标签（' + Object.keys(contractPick.tags).length + '/9）</h3><div class="contract-grid">' + tagHtml + '</div></div>' +
+      '<div class="contract-section"><h3>⛓️ 我方限制（' + Object.keys(contractPick.limits).length + '/7）</h3><div class="contract-grid">' + limitHtml + '</div></div>' +
+      '<div class="contract-summary">' +
+        '<div class="cs-count">已选择 <b>' + cnt + '</b> 条　' + badge + '</div>' +
+        '<div class="cs-reward">预计通关奖励：💚 ' + rw.emerald + '　💎 ' + rw.diamond + '　🧪 ' + rw.exp + '</div>' +
+        '<div class="cs-actions"><button class="contract-btn ghost" onclick="PVE.contractReset()">清空选择</button>' +
+        '<button class="contract-btn main" onclick="PVE.contractStart()">⚠️ 开始挑战</button></div>' +
+      '</div>';
+  }
+  function contractStart() {
+    var cnt = contractCount();
+    if (cnt <= 0) { toast('请至少选择 1 条标签或限制'); return; }
+    if (!teamChars().filter(Boolean).length) { toast('请先在 GOS 队伍页配置出战角色'); return; }
+    var fakeStage = { id: 'contract_restart', name: '危机合约：重启测试', enemies: [{ id: 'zombie', count: 1 }], map: 'random' };
+    var payload;
+    try { payload = buildStagePayload(fakeStage); }
+    catch (e) { console.error('[危机合约出战构造失败]', e); toast('出战准备失败，请重试'); return; }
+    payload.difficulty = 'hard';
+    payload.contract = {
+      id: 'contract_restart', name: '危机合约：重启测试',
+      tags: JSON.parse(JSON.stringify(contractPick.tags)),
+      limits: JSON.parse(JSON.stringify(contractPick.limits))
+    };
+    lastContractRun = { count: cnt, tags: payload.contract.tags, limits: payload.contract.limits };
+    var s = state();
+    s.contract.runs = (s.contract.runs || 0) + 1;
+    save();
+    window.startPveBattle(payload);
+  }
+  function contractOnBattleEnd(win, info) {
+    info = info || {};
+    var ct = state().contract;
+    var run = lastContractRun || { count: 0 };
+    // 服务端结算优先（含波次进度），前端出战记录兜底
+    var sv = info.contract || {};
+    var cnt = (typeof sv.count === 'number' && sv.count > 0) ? sv.count : run.count;
+    var rw = contractReward(cnt, win);
+    var newSpecial = false, newPlated = false;
+    if (win) {
+      ct.clears = (ct.clears || 0) + 1;
+      ct.best = Math.max(ct.best || 0, cnt);
+      if (cnt >= 5 && !ct.badgeSpecial) { ct.badgeSpecial = true; newSpecial = true; }
+      if (cnt >= 10 && !ct.badgePlated) { ct.badgePlated = true; newPlated = true; }
+      state().emeralds = (state().emeralds || 0) + rw.emerald;
+      state().diamonds = (state().diamonds || 0) + rw.diamond;
+      addExp(rw.exp);
+      save();
+    } else {
+      save();
+    }
+    contractWalletUI();
+    var badgeTxt = newPlated ? '🥇 解锁【镀层成就章】！' : (newSpecial ? '🥈 解锁【特殊成就章】！' : '');
+    var html = '<div class="pve-win-box' + (win ? '' : ' lose') + '">' +
+      '<div class="pve-win-title">' + (win ? '🏆 危机合约通关！' : '💀 挑战失败') + '</div>' +
+      '<div class="pve-win-sub">重启测试 · 已选 ' + cnt + ' 条标签/限制 · 三波全清</div>' +
+      '<div class="pve-win-statline">伤害 ' + (info.damage || 0) + '　击杀 ' + (info.kills || 0) + '</div>' +
+      (badgeTxt ? '<div class="pve-hell-unlock">' + badgeTxt + '</div>' : '') +
+      (win ? '<div class="pve-win-exp">💚 +' + rw.emerald + '　💎 +' + rw.diamond + '　🧪 +' + rw.exp + '</div>' : '') +
+      '<div class="pve-win-btns">' +
+        '<button class="pve-win-btn" onclick="PVE.closeModal();PVE.contractEnter()">返回合约</button>' +
+        '<button class="pve-win-btn primary" onclick="PVE.closeModal();PVE.contractStartAgain()">再次挑战</button>' +
+      '</div></div>';
+    openModal(html);
+  }
+  function contractStartAgain() {
+    contractEnter();
+  }
 
   function enter() {
     load();
@@ -3802,6 +4216,8 @@
     var html = '<div class="pve-section-title">🎭 星域角色 <span class="pve-sub">共 ' + ids.length + ' 名</span></div>';
     html += '<div class="pve-warehouse-row">' +
       '<span class="pve-warehouse-info">⚔️ 武器仓库 <b>' + wCount + '</b> 件</span>' +
+      // v33.55 仓库：查看全部武器/护甲并就地升级、精锻、突破
+      '<button class="pve-mini-btn pve-wh-open" onclick="PVE.openWarehouse()">📦 仓库</button>' +
       '<button class="pve-mini-btn pve-sell-btn" onclick="PVE.sellWeaponsModal()">💰 一键出售 3/4★ 武器护甲</button>' +
       '</div>';
     if (!ids.length) {
@@ -3936,22 +4352,31 @@
       var on = r.gear === gid;
       var gi = gearLevelInfo(gid) || { level: 1, cost: 1, maxed: false, blocked: false, cur: { armor: 0, hpPct: 0 } };
       var sellVal = gearSellValue(gid);
+      var gp = gearPotentialBonus(gid);
+      var gr = gearRefineBonus(gid);
+      var gRefineCost = gearRefineCost(gid);
       // 背包里可卖的副本数（已装备的那件不在背包里）
       var bagCopies = s.gearBag.filter(function (x) { return x === gid; }).length;
       html += '<div class="pve-opt' + (on ? ' on' : '') + '" onclick="PVE.equipG(\'' + cid + '\',\'' + gid + '\')">' +
         '<span class="pve-opt-icon">' + g.icon + '</span>' +
         '<span class="pve-opt-name">' + esc(g.name) + ' ' + starBadge(g.star) +
+        (gp.potential > 0 ? '<span class="pve-pot-badge">⚡潜' + gp.potential + '/5</span>' : '') +
+        (gr.refine > 0 ? '<span class="pve-forge-tag">⚒精锻' + gr.refine + '/5</span>' : '') +
         (copies > 1 ? '<span class="pve-forge-tag">×' + copies + '</span>' : '') +
         '<span class="pve-wlv-tag">Lv.' + gi.level + (gi.cur.armor ? ' · 甲+' + gi.cur.armor : '') + '</span>' +
         '<span class="pve-wpn-btns">' +
         (gi.maxed ? '<span class="pve-lv-done">满级</span>' :
           gi.blocked ? '<button class="pve-mini-btn pve-wlv-up" onclick="event.stopPropagation();PVE.gearBreak(\'' + gid + '\',\'' + cid + '\')">🔓 突破</button>' :
             '<button class="pve-mini-btn pve-wlv-up" onclick="event.stopPropagation();PVE.gearLvUp(\'' + gid + '\',\'' + cid + '\')">⬆ 升级 ' + gi.cost + '经验</button>') +
+        (gRefineCost ? '<button class="pve-mini-btn pve-wlv-up" title="' + matListText(gRefineCost) + '" onclick="event.stopPropagation();PVE.gearRefine(\'' + gid + '\')">⚒ 精锻</button>' : '<span class="pve-lv-done">精锻满</span>') +
         (bagCopies > 0 ? '<button class="pve-mini-btn pve-sell-one" onclick="event.stopPropagation();PVE.sellG(\'' + gid + '\',\'' + cid + '\')">💰 卖 ' + sellVal + '💚</button>' : '') +
         '</span>' +
-        '</span>' +
-        '<span class="pve-opt-val">+' + (g.armor + gi.cur.armor) + '甲 +' + (g.hp || 0) + '血' + (gi.cur.hpPct ? '（Lv加成）' : '') + '</span>' +
+        // v33.55：潜能/精锻/被动说明移入 pve-opt-name 内，与武器卡片结构一致，避免 flex 行错位
+        (gp.potential > 0 ? '<span class="pve-pot-line">⚡ 潜能 ' + gp.potential + '/5：甲+' + gp.armor + ' 血+' + Math.round(gp.hpPct * 100) + '%' + (gp.reduce ? ' · 满潜减伤10%' : '') + '</span>' : '') +
+        (gr.refine > 0 ? '<span class="pve-pot-line">⚒ 精锻 ' + gr.refine + '/5：甲+' + gr.armor + ' 血+' + Math.round(gr.hpPct * 100) + '%' + (gr.reduce ? ' · 满锻减伤8%' : '') + '</span>' : '') +
         (g.passive ? '<span class="pve-wpn-passive">' + g.passive.icon + ' ' + esc(g.passive.name) + '：' + esc(g.passive.desc) + '</span>' : '') +
+        '</span>' +
+        '<span class="pve-opt-val">+' + (g.armor + gi.cur.armor + gp.armor + gr.armor) + '甲 +' + (g.hp || 0) + '血' + (gi.cur.hpPct || gp.hpPct || gr.hpPct ? '（Lv/潜能/精锻加成）' : '') + '</span>' +
         (on ? '<span class="pve-on-tag">点击卸下</span>' : '') + '</div>';
     });
     html += '</div>';
@@ -3984,7 +4409,7 @@
       html += '</div>';
     }
 
-    html += '<div class="pve-tip">重复共鸣到同一角色获得潜能（最高5层，每层技能伤害+8%）；每次重复还额外获得经验（4★2 / 5★6 / 6★10）。重复武器自动锻造（每级攻+2血+4，最高5级），满级折算1绿宝石。装备与职业匹配的武器攻击+12%。护甲与武器都可升级、突破与出售。装配皮肤后上场即使用皮肤贴图与专属特效。</div>';
+    html += '<div class="pve-tip">重复共鸣到同一角色获得潜能（最高5层，每层技能伤害+8%）；每次重复还额外获得经验（4★2 / 5★6 / 6★10）。重复武器自动锻造（每级攻+2血+4，最高5级），满级折算1绿宝石。重复护甲觉醒潜能（最高5层，每层甲+3血+5%，满层减伤10%）。装备与职业匹配的武器攻击+12%。护甲与武器都可升级、突破与出售。装配皮肤后上场即使用皮肤贴图与专属特效。</div>';
     openModal(html);
   }
 
@@ -4152,7 +4577,7 @@
       '<button class="pve-btn pve-btn-gacha pve-btn-weapon pve-btn-gacha10" onclick="PVE.pullWeapon(10)"><span>十连神兵</span><small>绿宝石 ' + GEM_COST_10 + '</small></button>' +
       '</div></div>';
 
-    html += '<div class="pve-tip">十连共鸣必出四星以上；累计 67 次必出五星；91 次必出六星角色。武器位有 25% 概率改掉同星级护甲（3★皮革/铁甲、4★钻石甲、5★合金甲、6★夜铠/昭阳），护甲可给每名角色各穿一件。⚔️ 神兵共鸣是独立神兵池：出武器与护甲（各占 75%/25%），独立保底（10/67/91），不消耗免费共鸣次数。重复角色获得潜能（每层技能伤害+8%，最高5层）：每次重复额外获得经验（4★2 / 5★6 / 6★10）。重复武器自动锻造（最高5级），满级折算1绿宝石；多余武器与护甲可在角色页单件卖出或一键出售（3/4★）。护甲每级 +2% 生命、每 5 级 +3 护甲，可升级与突破。' +
+    html += '<div class="pve-tip">十连共鸣必出四星以上；累计 67 次必出五星；91 次必出六星角色。武器位有 25% 概率改掉同星级护甲（3★皮革/铁甲、4★钻石甲、5★合金甲、6★夜铠/昭阳），护甲可给每名角色各穿一件。⚔️ 神兵共鸣是独立神兵池：出武器与护甲（各占 75%/25%），独立保底（10/67/91），不消耗免费共鸣次数。重复角色获得潜能（每层技能伤害+8%，最高5层）：每次重复额外获得经验（4★2 / 5★6 / 6★10）。重复武器自动锻造（最高5级），满级折算1绿宝石；多余武器与护甲可在角色页单件卖出或一键出售（3/4★）。护甲每级 +2% 生命、每 5 级 +3 护甲，可升级与突破；重复护甲觉醒潜能（每层甲+3血+5%，满5层减伤10%）。' +
       '<br>🆕 v32.94 新增 6★神兵：寰宇支配之剑（大招后3次必暴击）、炼狱弑神刀（技能火伤+已损血量，燃烧目标×2）、血影刀（双形态：镰刀范围流血／大招切太刀技能+20%）、阎魔刀（额外技能槽 斩/刺/挑 + 虚无刀界等连招特殊技，需攒技力）；6★护甲：疾影鞋／极光铠／雷炎／守夜人斗篷／崅炎重铠，均带专属战斗词条。' +
       '<br>🆕 v32.97 新增 6★神兵：裁决（技能吸血30%+技能伤害20%，命中使目标回血-30%）、远古法典（技能伤害50%+每10点技能伤害叠4%，最高10层）、守城重弓（+15攻击/射程+2/无视75%护甲）、绿宝石法球（+50%生命/治疗护盾效率+40%）、复苏之杖（+3攻击/治疗额外回复目标10%生命）。' +
       '<br>🎟️ 活动兑换码「<b>李蝶100米</b>」可直接领取 <b>100 次免费共鸣</b>（右上角 🎟️ 兑换；仅限普通共鸣）；首次进入 GOS 即赠 <b>100 经验</b>。</div>';
@@ -4355,7 +4780,7 @@
         '<div class="pve-pull-name">' + esc(x.name) + '</div>' +
         '<div class="pve-pull-star">' + (x.star || 3) + '★' + (x.kind === 'weapon' ? ' 武器' : x.kind === 'gear' ? ' 护甲' : ' 角色') + '</div>' +
         (x.dup ? '<div class="pve-pull-dup">' + (x.forged ? '⚒ 锻造 ' + x.forge + '/' + FORGE_MAX
-          : x.potentialGot ? '⚡ 潜能 +' + (x.potential || 1) + ' · 经验+' + (x.converted || 0)
+          : x.potentialGot ? '⚡ ' + (x.kind === 'gear' ? '护甲潜能' : '潜能') + ' +' + (x.potential || 1) + (x.converted ? ' · 经验+' + x.converted : '')
           : x.upgraded ? '升星！'
           : x.converted > 0 ? (x.cur === 'exp' ? '重复 🧪+' + x.converted + '经验' : '重复 +' + x.converted + (x.cur === 'emerald' ? '💚' : '💎'))
           : '') + '</div>' : '') +
@@ -4439,7 +4864,13 @@
           ? {
               passive: GEAR_DEFS[r.gear].passive ? GEAR_DEFS[r.gear].passive.id : null,
               defId: r.gear,
-              stats: GEAR_DEFS[r.gear].stats || null
+              stats: GEAR_DEFS[r.gear].stats || null,
+              // v33.52 护甲潜能：层数 + 满潜减伤（服务端 buildPveAllyCharacter 消费）
+              potential: gearPotentialBonus(r.gear).potential,
+              reduce: gearPotentialBonus(r.gear).reduce,
+              // v33.54 护甲精锻：层数 + 满锻减伤（与潜能减伤相加）
+              refine: gearRefineBonus(r.gear).refine,
+              refineReduce: gearRefineBonus(r.gear).reduce
             } : null
       };
     });
@@ -4512,6 +4943,8 @@
   // 战斗结束回调（game.js 收到 PVE 的 game_over 后调用）
   function onBattleEnd(win, info) {
     info = info || {};
+    // v33.53 危机合约：独立结算链路，不写剧情关卡的 cleared/hellUnlockedStages
+    if (info.isContract) { contractOnBattleEnd(win, info); return; }
     var st = stageById(info.stageId || lastStageId || '');
     var res = { ok: false, gain: { emerald: 0, diamond: 0, drops: [] } };
     // v33.08 按关卡解锁：困难难度通关某关，只解锁"该关"地狱，不影响其他关卡
@@ -4706,8 +5139,11 @@
     // v32.87 护甲升级 / 突破 / 单件卖出
     gearLvUp: function (gid, cid) { if (levelUpGear(gid)) { renderChars(); if (cid) openChar(cid); updateWalletUI(); } },
     gearBreak: function (gid, cid) { if (breakthroughGear(gid)) { renderChars(); if (cid) openChar(cid); updateWalletUI(); } },
-    sellW: function (instId, cid) { sellWeaponInst(instId, cid); },
-    sellG: function (gid, cid) { sellGearCopy(gid, cid); },
+    // v33.52：单件出售改为二次确认（sellW/sellG 弹窗，sellWConfirm/sellGConfirm 才真正卖出）
+    sellW: function (instId, cid) { confirmSellWeapon(instId, cid); },
+    sellG: function (gid, cid) { confirmSellGear(gid, cid); },
+    sellWConfirm: function (instId, cid) { closeModal(); sellWeaponInst(instId, cid); },
+    sellGConfirm: function (gid, cid) { closeModal(); sellGearCopy(gid, cid); },
     levelBonus: levelBonus, weaponLevelBonus: weaponLevelBonus,
     levelUpCost: levelUpCost, weaponUpCost: weaponUpCost,
     roleLevelInfo: roleLevelInfo, weaponLevelInfo: weaponLevelInfo,
@@ -4718,6 +5154,14 @@
     gearLevelBonus: gearLevelBonus, gearLevelInfo: gearLevelInfo, gearLvRecord: gearLvRecord,
     levelUpGear: levelUpGear, breakthroughGear: breakthroughGear,
     gearSellValue: gearSellValue, weaponSellValue: weaponSellValue,
+    gearPotentialBonus: gearPotentialBonus, // v33.52 护甲潜能加成
+    // v33.54 护甲精锻
+    gearRefineBonus: gearRefineBonus, gearRefineCost: gearRefineCost,
+    gearRefine: refineGear,
+    // v33.55 仓库：查看/升级全部武器护甲
+    openWarehouse: warehouseModal,
+    whWpnLvUp: whWpnLvUp, whWpnBreak: whWpnBreak,
+    whGearLvUp: whGearLvUp, whGearBreak: whGearBreak, whGearRefine: whGearRefine,
     sellWeaponInst: sellWeaponInst, sellGearCopy: sellGearCopy,
     WEAPON_DEFS: WEAPON_DEFS, WEAPON_POOL: WEAPON_POOL, GEAR_DEFS: GEAR_DEFS,
     weaponSuitClasses: weaponSuitClasses, suitMatch: suitMatch, SELL_PRICE: SELL_PRICE,
@@ -4750,6 +5194,12 @@
     equipW: equipW, equipG: equipG, equipSkin: equipSkin, openModal: openModal, closeModal: closeModal,
 
     startStage: startStage, onBattleEnd: onBattleEnd, retryStage: retryStage, leaveBattle: leaveBattle,
+    // v33.53 危机合约：独立入口与标签/限制选择
+    CONTRACT_WAVES: CONTRACT_WAVES, CONTRACT_TAGS: CONTRACT_TAGS, CONTRACT_LIMITS: CONTRACT_LIMITS,
+    contractEnter: contractEnter, contractExit: contractExit, contractToggle: contractToggle,
+    contractReset: contractReset, contractStart: contractStart, contractStartAgain: contractStartAgain,
+    contractCount: contractCount, contractReward: contractReward, contractPick: contractPick,
+    renderContract: renderContract, onContractBattleEnd: contractOnBattleEnd,
 
     _debug: {
       getSave: function () { return state(); },

@@ -1,0 +1,120 @@
+# -*- coding: utf-8 -*-
+"""v33.10 APK 产物验证：第二幕村民王国 + 非方形地图 + 护甲入池 + 5v5交错 + 名字着色 + 闪避2s + 三叉戟 + 每日任务/横屏/结算音乐 + 防回退"""
+import zipfile, sys
+
+APK = r'C:\Users\admin\WorkBuddy\2026-06-25-10-42-17\破晓之战S6创世之力-v33.10.0.apk'
+z = zipfile.ZipFile(APK)
+NAMES = set(z.namelist())
+
+def read(n):
+    return z.read('assets/public/' + n).decode('utf-8', 'ignore')
+
+gj = read('js/game.js')
+idx = read('index.html')
+sw = read('sw.js')
+pv = read('js/pve.js')
+ls = read('js/local-server.js')
+daily = read('js/daily.js')
+audio = read('js/audio.js')
+pcss = read('css/pve.css')
+bcss = read('css/board.css')
+scss = read('css/style.css')
+
+results = []
+def check(name, cond):
+    results.append((name, bool(cond)))
+    print(('PASS' if cond else 'FAIL') + ' | ' + name)
+
+# --- 版本号 v33.08 ---
+check('VER SW v1.3.122', 'mc-card-battle-v1.3.122' in sw)
+check('VER game?v=122', 'js/game.js?v=122' in idx)
+check('VER local-server?v=103', 'js/local-server.js?v=104' in idx)
+check('VER pve?v=30', 'js/pve.js?v=30' in idx and 'css/pve.css?v=27' in idx)
+check('VER board?v=71 style?v=9 audio?v=23 daily?v=2',
+      'css/board.css?v=71' in idx and 'css/style.css?v=11' in idx and
+      'js/audio.js?v=23' in idx and 'js/daily.js?v=3' in idx)
+
+# --- v33.10 过场 CG 嵌入 + 进局预加载 ---
+cg = read('js/story-cg.js')
+pre = read('js/battle-preload.js')
+fxe = read('js/fx-engine.js')
+cgcss = read('css/story-cg.css')
+check('CG1 播放器与样式入包', 'window.StoryCG' in cg and '#story-cg-root' in cgcss and 'js/story-cg.js?v=1' in idx and 'css/story-cg.css?v=1' in idx)
+check('CG2 五张插画入包', all(('assets/public/images/cg8/%s' % n) in NAMES for n in ('01_gate_descent.jpg','02_moat_standoff.jpg','03_ironleg_testimony.jpg','04_throne_ledger.jpg','05_crown_collapse.jpg')))
+check('CG3 分幕嵌入第八章剧情', 'st.chapter === 8) playStageCg(st.id, false, afterCg)' in pv and 'seenCinematic: {}' in pv and 'playChapterCg()' in pv)
+check('CG4 15镜头/5幕时间线', cg.count('act: ') >= 15 and "fin: '第二幕 · 终'" in cg)
+check('PRE1 预加载模块入包', 'window.BattlePreload' in pre and 'window.BattleLoading' in pre and 'js/battle-preload.js?v=2' in idx)
+check('PRE2 经验条加载动画', all(x in idx for x in ('battle-xp-fill','battle-xp-num','battle-status')) and '#battle-xp-fill { transition: none; }' in scss)
+check('PRE3 空闲/意图/出战三时机预热', "warm('idle')" in gj and "warm('intent:' + id)" in gj and "BattleLoading.show(text)" in gj)
+check('PRE4 FX warmup 对象池', 'function warmup()' in fxe and 'warmup: warmup' in fxe)
+
+# --- 第二幕村民王国 ---
+check('CH1 第八章', "id: 8, name: '村民王国'" in pv and '第二幕 · 星门彼端' in pv)
+check('CH2 五关 8-1~8-5', all(("id: '8-%d'" % i) in pv for i in range(1,6)))
+check('CH3 十段对话', all(('s8_%d_%s: [' % (i, p)) in pv for i in range(1,6) for p in ('pre','post')))
+check('CH4 阶级讽刺台词', '被赶出去的人' in pv and '穷人打穷人的战争' in pv)
+check('CH5 服务端怪物', 'boss_gold_crown' in ls and 'boss_steward' in ls and 'boss_pillager_chief' in ls)
+check('CH6 章末武器', 'w8_crown_shard' in pv and "weapon: 'w8_crown_shard'" in pv)
+check('CH7 scene-village', '.gos-dlg.scene-village' in pcss)
+check('CH8 结算音乐素材', 'assets/public/music/bgm_ch8_result.mp3' in NAMES)
+
+# --- 非方形地图 ---
+check('M1 VOID 地形', "VOID: { id: 'void', name: '虚空', passable: false" in ls)
+check('M2 三地图定义', all(x in ls for x in ("id: 'village_isles'", "id: 'village_ring'", "id: 'village_crown'")))
+check('M3 形状雕刻', 'function carveBoardLayout' in ls and 'carveBoardLayout(board, mapDef.layout, size)' in ls)
+check('M4 前端 void class', "'altar', 'void']" in gj and '.board-cell.void' in bcss)
+
+# --- 护甲入神兵池 ---
+check('G1 神兵池护甲变体', 'if (!pityWeapon && Math.random() < 0.25' in pv and '独立神兵池 · 武器+护甲' in pv)
+
+# --- 5v5 交错 ---
+check('T1 buildTurnOrder', 'function buildTurnOrder' in ls and '_turnOrder: buildTurnOrder' in ls and 'state._turnOrderPos = pos;' in ls)
+
+# --- 名字着色 ---
+check('N1 feRelation + 渲染点', 'function feRelation' in gj and 'name-${feRelation(p.id, p.team)}' in gj)
+check('N2 三色 CSS', all(x in bcss for x in ('.name-self', '.name-ally', '.name-enemy')))
+check('N3 结算带 team', 'team: p.team' in ls)
+
+# --- 闪避 2 秒 ---
+check('D1 DODGE_WINDOW_MS=2000', 'const DODGE_WINDOW_MS = 2000;' in ls and ls.count('timeout: DODGE_WINDOW_MS') == 3 and ls.count('}, DODGE_WINDOW_MS);') == 3)
+check('D2 前端兜底 2000', '(data.timeout || 2000)' in gj)
+
+# --- 三叉戟狂欢节 ---
+check('TR1 伤害公式', 'const blastBase = 2 * Math.pow(2, tcCount);' in ls and 'blastBase, player)' in ls)
+
+# --- 每日任务/横屏 ---
+check('DF1 每日任务修复', 'var s = S || load();' in daily and 'v33.08 修复退出重进进度重置' in daily)
+check('U1 横屏弹窗兜底', '.modal-overlay-v2 {' in scss and 'v33.08 全局兜底' in scss)
+check('U2 横屏结算', 'v33.08 横屏结算专项' in pcss and '#victory-screen {' in scss)
+check('F1 装备字号', '.pve-char-detail-stats b { font-size: 14px' in pcss and '.pve-opt-icon { font-size: 14px' in pcss)
+check('BGM1 结算音乐注册', "ch8_result: 'music/bgm_ch8_result.mp3'" in audio and "playBgm('ch8_result'" in pv)
+check('BGM2 停音乐', 'function stopResultBgm()' in pv)
+
+# --- 防回退（v33.07 及之前）---
+check('REG1 地狱模式在', 'PVE_HELL' in ls and 'hellUnlocked' in pv)
+check('REG2 副本拆主线在', 'function mainChapters()' in pv and 'function dungeonChapters()' in pv)
+check('REG3 阎魔刀严格连招在', 'YAMATO_COMBO_PATTERNS' in ls and 'yamatoBreakCombo' in ls)
+check('REG4 单人出生点修复在', 'pveEnemySlots[i - allyN]' in ls)
+check('REG5 击杀浮层置顶在', 'promoteKillOverlaysToTop' in gj)
+check('REG6 第七章遗页在', "id: 7, name: '遗页'" in pv)
+check('REG7 角色主题+粒子引擎在', 'var CHARACTER_THEMES = {' in gj and 'global.FX = {' in read('js/fx-engine.js'))
+check('REG8 5v5+每日任务在', 'data-mode="5v5"' in idx and 'mc_daily_v1' in daily)
+
+# --- v33.08 后段：蝶二吸血 / 罪烨封顶 / 按关解锁 + 困难血量 ---
+check('BAL1 蝶二满潜30%吸血', "lidie2: ['潜能满级：获得 30% 吸血" in ls and "charId === 'lidie2') tpl.lifesteal = (tpl.lifesteal || 0) + 0.30" in ls)
+check('BAL2 焚烬BOSS 33%上限', 'abCap = Math.floor((abTarget.maxHp || 0) * 0.33)' in ls and 'opts.maxTotalDamage' in ls)
+check('BAL3 地狱按关解锁', 'hellUnlockedStages: {}' in pv and 'function hellUnlocked(stageId)' in pv and 'sNow.hellUnlockedStages[st.id] = true;' in pv)
+check('BAL4 困难血量翻倍×等级', 'hpMul: scale * 2,' in ls)
+check('BAL5 回合推进按当前行动者索引', '_idxPos = _order.indexOf(state.currentPlayerIndex)' in ls)
+
+# --- v33.09 BOSS 机制差异化 ---
+check('BOSS1 八种机制引擎', all(x in ls for x in ('function pveForceDisplace(', 'function pveBossMechanic(', "event: 'pve_boss_mechanic'")))
+check('BOSS2 凋灵锁链牵制+末影龙击飞', "vfx: 'chain'" in ls and "type: 'knockback', cells: 3, fallDamage: 14" in ls and "id: 'wing_blast'" in ls)
+check('BOSS3 八机制真实配置', all(("type: '%s'" % t) in ls for t in ('root','knockback','pull','stun','curse','mark','drain','shield')))
+check('BOSS4 前端vfx分发+状态chip', 'var BOSS_VFX_STYLE = {' in gj and "'pve_root':" in gj and "case 'pve_boss_mechanic':" in gj)
+check('BOSS5 九套专属CSS', all((".boss-fx-%s " % x) in pcss for x in ('chain','launch','pull','stun','shield','drain','mark','mark-boom','curse-tick')))
+
+passed = sum(1 for _, c in results if c)
+print('----')
+print('APK v33.10 TOTAL %d | PASS %d | FAIL %d' % (len(results), passed, len(results)-passed))
+sys.exit(0 if passed == len(results) else 1)
