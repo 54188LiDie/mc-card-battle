@@ -24,11 +24,11 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
+report('VER SW v1.3.247', swSrc.includes('mc-card-battle-v1.3.247'));
 report('VER local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
-report('VER js/game.js?v=221', idxSrc.includes('js/game.js?v=221'));
+report('VER js/game.js?v=222', idxSrc.includes('js/game.js?v=222'));
 report('VER board.css?v=117', idxSrc.includes('css/board.css?v=117'));
-report('VER PC 34.32.0', pkg.version === '34.32.0');
+report('VER PC 34.33.0', pkg.version === '34.33.0');
 
 /* ================= MISS 窗口 ================= */
 report('MISS1 服务端普通窗口 300ms / 审判 1000ms (v33.34, v33.96 兼容李蝶一号格挡500ms)',

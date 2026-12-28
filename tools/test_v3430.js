@@ -25,10 +25,10 @@ report('A1 版本串 bump v34.30',
   /css\/battle-v3\.css\?v=(49|50)/.test(html) &&
   /css\/pve\.css\?v=43/.test(html) &&
   /css\/board\.css\?v=117/.test(html) &&
-  /mc-card-battle-v1\.3\.24(4|5|6)/.test(sw) &&
-  /v34\.(30|31|32) · 点击检查更新/.test(html) &&
-  pkg.version === '34.32.0' &&
-  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"'));
+  /mc-card-battle-v1\.3\.24(4|5|6|7)/.test(sw) &&
+  /v34\.(30|31|32|33) · 点击检查更新/.test(html) &&
+  pkg.version === '34.33.0' &&
+  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
 
 /* ===== B. 水墨破阵视野显示 ===== */
 report('B1 水墨地形 filter 不再覆盖 vision-dark',

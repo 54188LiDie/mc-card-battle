@@ -21,12 +21,12 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 
 /* ===== A. 版本串 ===== */
 report('A1 版本串 bump v34.31',
-  /js\/game\.js\?v=221/.test(html) &&
+  /js\/game\.js\?v=(221|222)/.test(html) &&
   /css\/battle-v3\.css\?v=50/.test(html) &&
-  /mc-card-battle-v1\.3\.246/.test(sw) &&
-  /v34\.32 · 点击检查更新/.test(html) &&
-  pkg.version === '34.32.0' &&
-  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"'));
+  /mc-card-battle-v1\.3\.24(6|7)/.test(sw) &&
+  /v34\.(32|33) · 点击检查更新/.test(html) &&
+  pkg.version === '34.33.0' &&
+  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
 
 /* ===== B. 开局与抽卡发牌特效 ===== */
 report('B1 手牌 uid 差分识别开局整手牌与单张抽卡',

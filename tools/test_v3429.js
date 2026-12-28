@@ -22,13 +22,13 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 
 /* ===== A. 版本串 ===== */
 report('A1 版本串 bump v34.29+',
-  /js\/game\.js\?v=(219|220|221)/.test(html) &&
+  /js\/game\.js\?v=(219|220|221|222)/.test(html) &&
   /css\/battle-v3\.css\?v=(48|49|50)/.test(html) &&
   /css\/pve\.css\?v=(42|43)/.test(html) &&
-  /mc-card-battle-v1\.3\.24(3|4|5|6)/.test(sw) &&
+  /mc-card-battle-v1\.3\.24(3|4|5|6|7)/.test(sw) &&
   /v34\.(29|3[0-9]) · 点击检查更新/.test(html) &&
-  pkg.version === '34.32.0' &&
-  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"'));
+  pkg.version === '34.33.0' &&
+  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
 
 /* ===== B. BOSS 血条不遮挡结束回合 ===== */
 report('B1 BOSS 血条下移到顶栏下缘、保留原断言锚点',

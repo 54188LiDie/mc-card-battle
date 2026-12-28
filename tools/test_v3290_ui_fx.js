@@ -70,10 +70,10 @@ report('S7 五处按格子定位的技能特效全部接入 fxCellCenter',
 report('S8 暴露 __fxLayout 可观测钩子',
   /window\.__fxLayout = \{[\s\S]{0,160}cellCenter: fxCellCenter[\s\S]{0,100}zoom:/.test(gameSrc), {});
 
-report('S9 版本号：local-server?v=91 / game?v=105 / board.css?v=117 / battle-v3.css?v=50 / sw 1.3.246',
-  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+report('S9 版本号：local-server?v=91 / game?v=105 / board.css?v=117 / battle-v3.css?v=50 / sw 1.3.247',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
   htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/battle-v3.css?v=50') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"), {});
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.247'"), {});
 
 /* ==================== 浏览器 ==================== */
 function reachable() {

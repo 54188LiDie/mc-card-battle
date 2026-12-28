@@ -27,7 +27,7 @@ report('A1 版本串 bump v34.14+（随后续 bump 前移）',
   /css\/board\.css\?v=11[0-9]/.test(html) &&
   /mc-card-battle-v1\.3\.2[0-9][0-9]/.test(sw) &&
   /v34\.(1[4-9]|[2-9][0-9]) · 点击检查更新/.test(html) &&
-  /versionCode 3432/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
+  /versionCode 3433/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
 
 report('A2 服务端：1武器+1装备限制 + 90级经验升级核心',
   /const BRAWL_MAX_LEVEL = 90;/.test(ls) &&

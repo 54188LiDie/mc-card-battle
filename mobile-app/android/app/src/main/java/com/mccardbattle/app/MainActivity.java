@@ -37,6 +37,29 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    /**
+     * v34.33 增量热更新：在加载页面前接管资源请求，补丁目录（filesDir/hotupdate/www）里的文件
+     * 优先于安装包内置资源；没有补丁的请求交回 Capacitor 默认处理。
+     * 必须在 super.load() 之前设置，保证首页 index.html 本身被补丁替换时也能生效。
+     */
+    @Override
+    protected void load() {
+        try {
+            final com.getcapacitor.Bridge bridge = getBridge();
+            final UpdateBridge updateBridge = new UpdateBridge(this);
+            bridge.setWebViewClient(new com.getcapacitor.BridgeWebViewClient(bridge) {
+                @Override
+                public android.webkit.WebResourceResponse shouldInterceptRequest(WebView view, android.webkit.WebResourceRequest request) {
+                    android.webkit.WebResourceResponse patched = updateBridge.intercept(request);
+                    return patched != null ? patched : super.shouldInterceptRequest(view, request);
+                }
+            });
+        } catch (Throwable t) {
+            // 接管失败时按安装包内置资源加载
+        }
+        super.load();
+    }
+
     private void applyOrientation(boolean landscape) {
         battleLandscape = landscape;
         try {

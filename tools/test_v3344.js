@@ -23,11 +23,11 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 
 /* ================= 版本 ================= */
 report('VER local-server.js?v=194', idx.includes('js/local-server.js?v=194'));
-report('VER js/game.js?v=221', idx.includes('js/game.js?v=221'));
+report('VER js/game.js?v=222', idx.includes('js/game.js?v=222'));
 report('VER pve.js?v=60', idx.includes('js/pve.js?v=60'));
 report('VER pve.css?v=43', idx.includes('css/pve.css?v=43'));
-report('VER sw 1.3.246', sw.includes('mc-card-battle-v1.3.246'));
-report('VER PC 34.32.0', pkg.version === '34.32.0');
+report('VER sw 1.3.247', sw.includes('mc-card-battle-v1.3.247'));
+report('VER PC 34.33.0', pkg.version === '34.33.0');
 
 /* ============ A. 静态接线 ============ */
 report('A1 第三幕与第十二章注册',

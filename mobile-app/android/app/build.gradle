@@ -7,8 +7,8 @@ android {
         applicationId "com.mccardbattle.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3432
-        versionName "34.32"
+        versionCode 3433
+        versionName "34.33"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

@@ -28,10 +28,10 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 
 /* ================= 版本 ================= */
 report('VER index local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
-report('VER index js/game.js?v=221', idxSrc.includes('js/game.js?v=221'));
+report('VER index js/game.js?v=222', idxSrc.includes('js/game.js?v=222'));
 report('VER index board.css?v=117', idxSrc.includes('css/board.css?v=117'));
-report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
-report('VER PC 34.32.0', pkg.version === '34.32.0');
+report('VER SW v1.3.247', swSrc.includes('mc-card-battle-v1.3.247'));
+report('VER PC 34.33.0', pkg.version === '34.33.0');
 
 /* ================= 骨刺距离 4 / CD 2 ================= */
 report('SPIKE1 技能描述前方4格 + CD2',

@@ -29,7 +29,7 @@ const pkg = JSON.parse(read('package.json'));
 
 // 版本
 check('VER package.json 34.15.0', pkg.version === '34.15.0');
-check('VER SW v1.3.246', sw.includes('mc-card-battle-v1.3.246'));
+check('VER SW v1.3.247', sw.includes('mc-card-battle-v1.3.247'));
 check('VER 全部资源 query',
   idx.includes('game.js?v=202') && idx.includes('local-server.js?v=194') &&
   idx.includes('pve.js?v=60') && idx.includes('pve.css?v=43') &&

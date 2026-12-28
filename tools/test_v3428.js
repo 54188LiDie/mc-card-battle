@@ -26,8 +26,8 @@ report('A1 版本串 bump v34.28+',
   /css\/board\.css\?v=117/.test(html) &&
   /mc-card-battle-v1\.3\.24[2-9]/.test(sw) &&
   /v34\.(2[89]|3[0-9]) · 点击检查更新/.test(html) &&
-  pkg.version === '34.32.0' &&
-  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"'));
+  pkg.version === '34.33.0' &&
+  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
 
 /* ===== B. 前端棋子周身黑雾 class 链路 ===== */
 report('B1 renderPieces 按 nihil_breath 状态注入黑雾 class',

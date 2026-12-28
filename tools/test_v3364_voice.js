@@ -19,12 +19,12 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ================= 版本 ================= */
 report('VER v33.66 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.246') &&
-  html.includes('js/audio.js?v=31') && html.includes('js/game.js?v=221') &&
+  sw.includes('mc-card-battle-v1.3.247') &&
+  html.includes('js/audio.js?v=31') && html.includes('js/game.js?v=222') &&
   html.includes('js/local-server.js?v=194') && html.includes('css/battle-v3.css?v=50') &&
-  pkg.version === '34.32.0' && cloudPkg.version === '34.32.0' &&
-  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"') &&
-  html.includes('v34.32 · 点击检查更新'));
+  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
+  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"') &&
+  html.includes('v34.33 · 点击检查更新'));
 
 /* ================= 语音频率：少量出现 ================= */
 report('F1 技能/场景语音概率降到 20%/8%',

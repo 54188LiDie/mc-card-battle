@@ -16,9 +16,9 @@ const imgA = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/creeper.jpg'))
 const imgB = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/creeper_charged.jpg'));
 
 // ============ S 系列：源码 ============
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.246）',
-  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
-  htmlSrc.includes('css/board.css?v=117') && /1.3.246/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.247）',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
+  htmlSrc.includes('css/board.css?v=117') && /1.3.247/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
 report('S2 角色定义：苦力怕 法师 攻1血20甲2距2 + 三技能 + 大招魂移 + 双贴图',
   serverSrc.includes("'creeper': { id: 'creeper', name: '苦力怕', rarity: 'rare', icon: '💥', class: '法师'") &&
   serverSrc.includes("hp: 20, maxHp: 20, attack: 1") && serverSrc.includes('armor: 2, skill:') &&

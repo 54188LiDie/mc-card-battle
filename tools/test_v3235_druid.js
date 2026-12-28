@@ -47,9 +47,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 console.log('\n---------- S 系列：源码断言 ----------');
 
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / battle-v3?v=10 / sw 1.3.246）',
-  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
-  htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/battle-v3.css?v=50') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"));
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / battle-v3?v=10 / sw 1.3.247）',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
+  htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/battle-v3.css?v=50') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.247'"));
 
 report('S2 德鲁伊定义：射手 epic 攻3甲2血40距4 + 四技能 + 大招 + 被动自然亲和',
   serverSrc.includes("'druid': { id: 'druid', name: '德鲁伊', rarity: 'epic', icon: '🌿', class: '射手', image: 'images/druid.jpg', hp: 40, maxHp: 40, attack: 3") &&

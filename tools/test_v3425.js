@@ -26,7 +26,7 @@ report('A1 版本串 bump v34.25+',
   /css\/board\.css\?v=11[6-9]/.test(html) &&
   /mc-card-battle-v1\.3\.2(39|4[0-9])/.test(sw) &&
   /v34\.(2[5-9]|3[0-9]) · 点击检查更新/.test(html) &&
-  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"'));
+  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
 
 report('A2 TNT 模板与放置/引爆链路',
   /id: 'tnt', name: 'TNT', type: 'tnt_place', value: 40, range: 2, radius: 3, knockback: 2/.test(ls) &&

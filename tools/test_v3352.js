@@ -20,11 +20,11 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ================= 版本 ================= */
 report('VER v33.66 bump',
-  swSrc.includes('mc-card-battle-v1.3.246') &&
-  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
-  htmlSrc.includes('js/pve.js?v=60') && pkg.version === '34.32.0' &&
-  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"') &&
-  htmlSrc.includes('v34.32 · 点击检查更新'));
+  swSrc.includes('mc-card-battle-v1.3.247') &&
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
+  htmlSrc.includes('js/pve.js?v=60') && pkg.version === '34.33.0' &&
+  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"') &&
+  htmlSrc.includes('v34.33 · 点击检查更新'));
 
 /* ================= A. Chara 真刀二段无视障碍 ================= */
 report('A1 服务端二段位移移除 canMoveTo 障碍中断 + 保留占位校验',

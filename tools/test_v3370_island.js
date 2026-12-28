@@ -21,12 +21,12 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ============ 版本 ============ */
 report('VER v33.70 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.246') &&
-  html.includes('js/game.js?v=221') && html.includes('js/local-server.js?v=194') &&
+  sw.includes('mc-card-battle-v1.3.247') &&
+  html.includes('js/game.js?v=222') && html.includes('js/local-server.js?v=194') &&
   html.includes('js/pve.js?v=60') && html.includes('css/board.css?v=117') &&
-  html.includes('v34.32 · 点击检查更新') &&
-  pkg.version === '34.32.0' && cloudPkg.version === '34.32.0' &&
-  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"'));
+  html.includes('v34.33 · 点击检查更新') &&
+  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
+  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
 
 /* ============ ① 章节与八关数据 ============ */
 report('C1 第十三章已注册（act3）',

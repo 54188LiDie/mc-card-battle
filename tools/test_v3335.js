@@ -23,10 +23,10 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 
 /* ================= 版本 ================= */
 report('VER local-server.js?v=194', idx.includes('js/local-server.js?v=194'));
-report('VER js/game.js?v=221', idx.includes('js/game.js?v=221'));
+report('VER js/game.js?v=222', idx.includes('js/game.js?v=222'));
 report('VER board.css?v=117', idx.includes('css/board.css?v=117'));
-report('VER sw 1.3.246', sw.includes('mc-card-battle-v1.3.246'));
-report('VER PC 34.32.0', pkg.version === '34.32.0');
+report('VER sw 1.3.247', sw.includes('mc-card-battle-v1.3.247'));
+report('VER PC 34.33.0', pkg.version === '34.33.0');
 
 /* ============ A. Chara 旋刀一段斩击 ============ */
 report('A1 斩击伤害 12+40%已损血量',

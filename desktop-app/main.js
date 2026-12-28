@@ -87,7 +87,51 @@ app.commandLine.appendSwitch('disable-gpu-compositing');
 
 // 主机存档目录（asar内不可写，用userData）
 process.env.PKZS_HOST_DATA = app.getPath('userData');
+
+// v34.33 增量热更新：补丁文件放在 userData/hotupdate/www，取资源时优先于安装包内置文件
+const hot = require('./hot-update.js').createHotUpdate({
+  wwwRoot: path.join(__dirname, 'www'),
+  hotRoot: path.join(app.getPath('userData'), 'hotupdate'),
+  log: function () { console.log.apply(console, ['[Hot]'].concat(Array.prototype.slice.call(arguments))); }
+});
+// 内置主机逻辑与页面资源保持同一版本：已生效的补丁版 local-server.js 同样优先（sha1 已校验）
+(function () {
+  try {
+    const r = hot.resolve('js/local-server.js');
+    if (r && r.hot) process.env.PKZS_HOT_LOCAL_SERVER = r.path;
+  } catch (e) {}
+})();
 const host = require('./host-server.js');
+
+// v34.33 增量热更新 IPC：资源对比 / 清单拉取 / 下载校验 / 重载
+ipcMain.handle('hot:native-rev', () => hot.NATIVE_REV);
+ipcMain.handle('hot:applied-version', () => { const a = hot.applied(); return a ? String(a.version || '') : ''; });
+ipcMain.handle('hot:fetch-text', (e, urls) => {
+  if (!Array.isArray(urls) || !urls.length || !urls.every(u => typeof u === 'string' && /^https:\/\//.test(u))) {
+    return Promise.reject(new Error('地址无效'));
+  }
+  return hot.fetchText(urls);
+});
+ipcMain.handle('hot:compare', (e, files) => hot.compare(files));
+ipcMain.handle('hot:download', (e, payload) => {
+  const { id, need, bases, meta } = payload || {};
+  if (!Array.isArray(need)) return Promise.reject(new Error('下载列表无效'));
+  if (!Array.isArray(bases) || !bases.length || !bases.every(b => typeof b === 'string' && /^https:\/\//.test(b))) {
+    return Promise.reject(new Error('下载地址无效'));
+  }
+  return hot.download(need, bases, meta || {}, (done, total, percent) => {
+    if (mainWindow) mainWindow.webContents.send('hot:progress', { id, done, total, percent });
+  });
+});
+ipcMain.handle('hot:reload', () => {
+  try {
+    if (mainWindow) {
+      mainWindow.webContents.session.clearCache();
+      mainWindow.webContents.reloadIgnoringCache();
+    }
+    return { ok: true };
+  } catch (err) { return { ok: false, error: String(err && err.message) }; }
+});
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -133,8 +177,15 @@ function startServer() {
     try {
       let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
       if (urlPath === '/') urlPath = '/index.html';
-      const filePath = path.normalize(path.join(wwwRoot, urlPath));
-      if (!filePath.startsWith(wwwRoot)) {
+      // v34.33 增量热更新：补丁文件优先；补丁标记删除的文件直接 404
+      const hit = hot.resolve(urlPath);
+      if (hit && hit.deleted) {
+        res.writeHead(404);
+        res.end('Not Found');
+        return;
+      }
+      const filePath = hit ? hit.path : path.normalize(path.join(wwwRoot, urlPath));
+      if (!hit && !filePath.startsWith(wwwRoot)) {
         res.writeHead(403);
         res.end('Forbidden');
         return;

@@ -21326,6 +21326,156 @@
   // v33.55+ 下载加速：国内镜像优先，失败自动回退，最后兜底 GitHub 直连
   var DL_MIRRORS = ['https://ghfast.top/', 'https://gh-proxy.com/', null];
   var state = { latest: null, asset: null, version: '', platform: '', urls: [], urlIndex: 0 };
+  // v34.33 增量热更新：资源清单与补丁文件都放在仓库里，经国内镜像优先、直连兜底读取
+  var HOT_RAW = 'https://raw.githubusercontent.com/' + UPDATE_REPO + '/main/';
+  var HOT_MANIFEST_URLS = DL_MIRRORS.map(function (m) { return (m || '') + HOT_RAW + 'hotupdate/manifest.json'; });
+  var HOT_FILE_BASES = DL_MIRRORS.map(function (m) { return (m || '') + HOT_RAW + 'mobile-app/www/'; });
+
+  function hotSupported() {
+    var p = detectPlatform();
+    if (p === 'apk') return !!(window.UpdateBridge && typeof window.UpdateBridge.compare === 'function');
+    if (p === 'pc') return !!(window.DesktopUpdate && typeof window.DesktopUpdate.hotCompare === 'function');
+    return false;
+  }
+  function fmtSize(bytes) {
+    var b = Number(bytes) || 0;
+    if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+    return Math.max(1, Math.round(b / 1024)) + ' KB';
+  }
+  function setDiff(text) {
+    var el = document.getElementById('update-diff');
+    if (el) { el.textContent = text || ''; el.style.display = text ? 'block' : 'none'; }
+  }
+  // 原生操作统一封装成 Promise；APK 走 JavascriptInterface 回调，PC 走 IPC。任何失败都 resolve(null)，由调用方回退整包更新
+  function hotNative(op, arg) {
+    return new Promise(function (resolve) {
+      var p = detectPlatform();
+      var timer = null;
+      var done = function (v) { if (timer) clearTimeout(timer); resolve(v); };
+      try {
+        if (op === 'rev' || op === 'applied') {
+          if (p === 'apk') {
+            done(op === 'rev' ? (parseInt(window.UpdateBridge.getNativeRev(), 10) || 0) : (window.UpdateBridge.getAppliedVersion() || ''));
+          } else {
+            window.DesktopUpdate[op === 'rev' ? 'hotNativeRev' : 'hotAppliedVersion']().then(function (r) {
+              done(op === 'rev' ? (parseInt(r, 10) || 0) : String(r || ''));
+            }, function () { done(op === 'rev' ? 0 : ''); });
+          }
+          return;
+        }
+        timer = setTimeout(function () {
+          window.__hotFetch = null; window.__hotCompare = null; window.__hotDone = null;
+          done(null);
+        }, 90000);
+        if (p === 'apk') {
+          if (op === 'fetch') {
+            window.__hotFetch = function (t) { done(t); };
+            window.UpdateBridge.fetchText(JSON.stringify(arg));
+          } else if (op === 'compare') {
+            window.__hotCompare = function (r) { done(r); };
+            window.UpdateBridge.compare(JSON.stringify(arg));
+          } else if (op === 'download') {
+            window.__hotDone = function (ok, msg) { done({ ok: !!ok, msg: msg || '' }); };
+            window.UpdateBridge.download(JSON.stringify(arg.need), JSON.stringify(arg.bases), JSON.stringify(arg.meta));
+          } else if (op === 'reload') {
+            window.UpdateBridge.reloadApp();
+          }
+        } else if (op === 'fetch') {
+          window.DesktopUpdate.hotFetchText(arg).then(function (t) { done(t); }, function () { done(null); });
+        } else if (op === 'compare') {
+          window.DesktopUpdate.hotCompare(arg).then(function (r) { done(r); }, function () { done(null); });
+        } else if (op === 'download') {
+          window.DesktopUpdate.hotDownload(arg.need, arg.bases, arg.meta).then(function () { done({ ok: true }); }, function (e) { done({ ok: false, msg: String((e && e.message) || e) }); });
+        } else if (op === 'reload') {
+          window.DesktopUpdate.hotReload();
+        }
+      } catch (e) { done(null); }
+    });
+  }
+  window.__hotProgress = function (done, total, pct) {
+    setProgress(Math.max(0, Math.min(100, pct | 0)));
+    if (hotTimer) { clearTimeout(hotTimer); hotTimer = setTimeout(hotStalled, 45000); }
+  };
+  var hotTimer = null;
+  function hotStalled() {
+    if (!state.hot || !state.hotBusy) return;
+    hotFailed('下载长时间无进度');
+  }
+  function hotFailed(reason) {
+    if (hotTimer) { clearTimeout(hotTimer); hotTimer = null; }
+    if (!state.hot) return;
+    window.__hotDone = null;
+    var h = state.hot;
+    state.hot = null;
+    setProgress(null);
+    setDiff('');
+    presentFullUpdate(h.latest, h.ver, h.rel, '增量更新失败（' + reason + '），已切换为完整安装包');
+  }
+  function hotReload() {
+    setInfo('正在重新加载…');
+    try { hotNative('reload'); } catch (e) {}
+    setTimeout(function () { try { location.reload(); } catch (e) {} }, 1500);
+  }
+  // 资源对比：拉取清单 → 原生层逐项比对 sha1 → 只把新增/变更文件交给用户确认下载
+  function tryHotUpdate(latest, ver, rel) {
+    hotNative('fetch', HOT_MANIFEST_URLS).then(function (text) {
+      var man = null;
+      try { man = JSON.parse(text); } catch (e) {}
+      if (!man || !man.files || typeof man.files !== 'object') return presentFullUpdate(latest, ver, rel, '清单不可用');
+      // 清单版本必须与发布的 Release 一致（仓库领先或落后于发布版时都按整包处理）
+      // 按数值比较（34.33 与 34.33.0 视为同一版本）
+      if (verNum(man.version) !== verNum(latest)) return presentFullUpdate(latest, ver, rel, '清单版本与发布版不一致');
+      hotNative('rev').then(function (rev) {
+        if ((parseInt(man.native, 10) || 0) > (rev || 0)) return presentFullUpdate(latest, ver, rel, '本次更新涉及安装包本体');
+        var files = Object.keys(man.files).map(function (k) { return [k, man.files[k][0], man.files[k][1]]; });
+        hotNative('compare', files).then(function (r) {
+          if (!r || !r.need) return presentFullUpdate(latest, ver, rel, '资源对比失败');
+          var need = r.need.map(function (f) { return Array.isArray(f) ? { rel: f[0], hash: f[1], size: f[2] } : f; });
+          var total = 0;
+          need.forEach(function (f) { total += Number(f.size) || 0; });
+          state.hot = { latest: latest, ver: ver, rel: rel, need: need, skip: r.skip || 0, total: total, deleted: man.deleted || [], native: parseInt(man.native, 10) || 0 };
+          state.asset = null;
+          state.hotBusy = false;
+          setProgress(null);
+          setInfo('新版本 v' + latest + ' 已发布（当前 v' + ver + '）');
+          setNotes((rel.body || '').slice(0, 400) || '修复若干问题，提升稳定性。');
+          setDiff('资源对比完成：需下载 ' + need.length + ' 个新增/变更文件（约 ' + fmtSize(total) + '），' + (r.skip || 0) + ' 个未变化的文件已跳过');
+          var btn = document.getElementById('update-download-btn');
+          if (btn) {
+            var span = btn.querySelector('.btn-text');
+            if (span) span.textContent = need.length ? '增量更新（' + fmtSize(total) + '）' : '完成更新';
+            btn.onclick = null;
+          }
+          showUpdateOverlay(true);
+          // 发现更新即自动开始下载（无需再点按钮）
+          startHotDownload();
+        });
+      });
+    });
+  }
+  function startHotDownload() {
+    var h = state.hot;
+    if (!h) return;
+    state.hotBusy = true;
+    setProgress(0);
+    setInfo('正在下载 ' + h.need.length + ' 个新增/变更文件…');
+    if (hotTimer) clearTimeout(hotTimer);
+    hotTimer = setTimeout(hotStalled, 45000);
+    hotNative('download', { need: h.need, bases: HOT_FILE_BASES, meta: { version: h.latest, native: h.native, deleted: h.deleted } }).then(function (r) {
+      if (hotTimer) { clearTimeout(hotTimer); hotTimer = null; }
+      state.hotBusy = false;
+      if (!r || !r.ok) return hotFailed((r && r.msg) || '下载失败');
+      state.hot = null;
+      setProgress(100);
+      setInfo('更新完成，重启游戏后生效');
+      var btn = document.getElementById('update-download-btn');
+      if (btn) {
+        var span = btn.querySelector('.btn-text');
+        if (span) span.textContent = '立即重启';
+        btn.onclick = hotReload;
+      }
+    });
+  }
 
   // 把 GitHub Release 资产地址转成镜像候选列表（ghfast.top 实测 126~290KB/s，原生直连仅 8~23KB/s）
   // 注意：这类镜像要求把【完整原始 URL】作为路径，格式 ghfast.top/https://github.com/...，不能只拼 owner/repo
@@ -21352,11 +21502,19 @@
 
   function currentVersion(cb) {
     var p = detectPlatform();
+    // v34.33：已生效的增量补丁版本高于安装包版本时，以补丁版本为准（避免重复提示同一版本）
     if (p === 'apk') {
-      try { cb(window.UpdateBridge.getAppVersion() || '0'); } catch (e) { cb('0'); }
+      try {
+        var v0 = window.UpdateBridge.getAppVersion() || '0';
+        var hv = hotSupported() ? (window.UpdateBridge.getAppliedVersion() || '') : '';
+        cb(verNum(hv) > verNum(v0) ? hv : v0);
+      } catch (e) { cb('0'); }
     } else if (p === 'pc') {
       try {
-        window.DesktopUpdate.getVersion().then(function (v) { cb(v || '0'); }).catch(function () { cb('0'); });
+        Promise.all([window.DesktopUpdate.getVersion(), hotSupported() ? window.DesktopUpdate.hotAppliedVersion() : Promise.resolve('')]).then(function (r) {
+          var v = r[0] || '0', hv = String(r[1] || '');
+          cb(verNum(hv) > verNum(v) ? hv : v);
+        }).catch(function () { cb('0'); });
       } catch (e) { cb('0'); }
     } else {
       var el = document.getElementById('app-version-label');
@@ -21431,18 +21589,18 @@
             if (manual) { setInfo('当前已是最新版本（v' + ver + '）'); showUpdateOverlay(false); }
             return;
           }
-          state.latest = latest;
-          state.asset = pickAsset(rel, state.platform);
-          state.urls = state.asset ? buildDownloadUrls(state.asset.browser_download_url) : [];
-          state.urlIndex = 0;
-          setInfo('新版本 v' + latest + ' 已发布（当前 v' + ver + '）');
-          setNotes((rel.body || '').slice(0, 400) || '修复若干问题，提升稳定性。');
-          var btn = document.getElementById('update-download-btn');
-          if (btn) {
-            var span = btn.querySelector('.btn-text');
-            if (span) span.textContent = state.asset ? '立即更新' : '前往下载';
+          // v34.33 增量热更新：APK / PC 先对比本地资源，只下载新增/变更文件；不支持或失败时回退整包
+          if (hotSupported()) {
+            state.hot = null;
+            setProgress(null);
+            setDiff('');
+            setNotes('');
+            setInfo('发现新版本 v' + latest + '，正在对比本地资源…');
+            showUpdateOverlay(true);
+            tryHotUpdate(latest, ver, rel);
+            return;
           }
-          showUpdateOverlay(true);
+          presentFullUpdate(latest, ver, rel);
         })
         .catch(function () {
           clearTimeout(timer);
@@ -21450,6 +21608,32 @@
         });
     });
   };
+
+  function presentFullUpdate(latest, ver, rel, reason) {
+    state.hot = null;
+    state.hotBusy = false;
+    state.latest = latest;
+    state.asset = pickAsset(rel, state.platform);
+    state.urls = state.asset ? buildDownloadUrls(state.asset.browser_download_url) : [];
+    state.urlIndex = 0;
+    setProgress(null);
+    setDiff('');
+    var size = state.asset && state.asset.size ? '（' + fmtSize(state.asset.size) + '）' : '';
+    setInfo((reason ? reason + '。' : '') + '新版本 v' + latest + ' 已发布（当前 v' + ver + '）' + size);
+    setNotes((rel.body || '').slice(0, 400) || '修复若干问题，提升稳定性。');
+    var btn = document.getElementById('update-download-btn');
+    if (btn) {
+      var span = btn.querySelector('.btn-text');
+      if (span) span.textContent = state.asset ? '立即更新' : '前往下载';
+      btn.onclick = null;
+    }
+    showUpdateOverlay(true);
+    // 发现更新即自动开始下载整包；没有可下载的安装包（如网页版）时保留「前往下载」按钮
+    if (state.asset) {
+      startDownloadAttempt();
+      if (reason) setInfo(reason + '。正在自动下载完整安装包 v' + latest + '…');
+    }
+  }
 
   function showUpdateOverlay(hasAsset) {
     var o = document.getElementById('update-overlay');
@@ -21525,6 +21709,7 @@
   };
 
   window.startUpdateDownload = function () {
+    if (state.hot) { startHotDownload(); return; }
     if (!state.latest || !state.asset) {
       try { window.open(RELEASE_PAGE, '_blank'); } catch (e) { location.href = RELEASE_PAGE; }
       return;

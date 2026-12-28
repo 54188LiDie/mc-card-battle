@@ -23,13 +23,13 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ============ 版本 ============ */
 report('VER v33.71 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.246') &&
-  html.includes('js/game.js?v=221') && html.includes('js/local-server.js?v=194') &&
+  sw.includes('mc-card-battle-v1.3.247') &&
+  html.includes('js/game.js?v=222') && html.includes('js/local-server.js?v=194') &&
   html.includes('js/pve.js?v=60') && html.includes('js/audio.js?v=31') &&
   html.includes('css/pve.css?v=43') && html.includes('css/style.css?v=27') &&
-  html.includes('v34.32 · 点击检查更新') &&
-  pkg.version === '34.32.0' && cloudPkg.version === '34.32.0' &&
-  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"'));
+  html.includes('v34.33 · 点击检查更新') &&
+  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
+  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
 
 /* ============ ① 九张贴图落地（五端）============ */
 const IMAGES = [

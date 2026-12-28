@@ -21,12 +21,12 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ================= 版本 ================= */
 report('VER v33.66 bump',
-  swSrc.includes('mc-card-battle-v1.3.246') &&
+  swSrc.includes('mc-card-battle-v1.3.247') &&
   htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/pve.css?v=43') &&
-  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
-  htmlSrc.includes('js/pve.js?v=60') && pkg.version === '34.32.0' &&
-  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"') &&
-  htmlSrc.includes('v34.32 · 点击检查更新'));
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
+  htmlSrc.includes('js/pve.js?v=60') && pkg.version === '34.33.0' &&
+  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"') &&
+  htmlSrc.includes('v34.33 · 点击检查更新'));
 
 /* ================= 静态：服务端定义与逻辑 ================= */
 report('S1 河豚乔定义：PVP史诗/PVE5星、坦克 攻2甲5血65距1、四技能',

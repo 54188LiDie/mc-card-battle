@@ -23,10 +23,10 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
-report('VER js/game.js?v=221', idxSrc.includes('js/game.js?v=221'));
+report('VER SW v1.3.247', swSrc.includes('mc-card-battle-v1.3.247'));
+report('VER js/game.js?v=222', idxSrc.includes('js/game.js?v=222'));
 report('VER local-server.js?v=194 (未改)', idxSrc.includes('js/local-server.js?v=194'));
-report('VER PC 34.32.0', pkg.version === '34.32.0');
+report('VER PC 34.33.0', pkg.version === '34.33.0');
 
 /* ================= useSkill 入口放行 ================= */
 report('MISS1 useSkill 回合拦截对 sans_miss 放行',

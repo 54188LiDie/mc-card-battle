@@ -20,9 +20,9 @@ const pveCss = fs.readFileSync(path.join(WWW, 'css', 'pve.css'), 'utf8');
 const SAVE_KEY = 'pkzs_gos_v1';
 
 // ---------------- 静态 ----------------
-report('S1 版本号 bump（pve.js?v=60 / pve.css?v=43 / sw 1.3.246）',
+report('S1 版本号 bump（pve.js?v=60 / pve.css?v=43 / sw 1.3.247）',
   htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('css/pve.css?v=43') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"),
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.247'"),
   {});
 
 report('S2 兑换码「李蝶100米」= 100 次免费共鸣',

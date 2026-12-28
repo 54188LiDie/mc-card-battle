@@ -24,12 +24,12 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 const img = path.join(WWW, 'images', 'chara.jpg');
 
 /* ================= 版本 & 资源 ================= */
-report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
+report('VER SW v1.3.247', swSrc.includes('mc-card-battle-v1.3.247'));
 report('VER local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
-report('VER js/game.js?v=221', idxSrc.includes('js/game.js?v=221'));
+report('VER js/game.js?v=222', idxSrc.includes('js/game.js?v=222'));
 report('VER board.css?v=117 / battle-v3.css?v=50',
   idxSrc.includes('css/board.css?v=117') && idxSrc.includes('css/battle-v3.css?v=50'));
-report('VER PC 34.32.0', pkg.version === '34.32.0');
+report('VER PC 34.33.0', pkg.version === '34.33.0');
 report('RES Chara 贴图已导入', fs.existsSync(img) && fs.statSync(img).size > 20000);
 
 /* ================= 服务端注册 ================= */

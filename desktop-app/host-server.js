@@ -62,7 +62,12 @@ setInterval(_flushStore, 5000).unref();
 
 // ---------- 加载游戏逻辑（浏览器/Node双端兼容） ----------
 // IIFE 以 (typeof window !== 'undefined' ? window : this) 结尾，Node下 this = module.exports
-const gameLogic = require(path.join(__dirname, 'www', 'js', 'local-server.js'));
+// v34.33 增量热更新：Electron 主进程可指定已校验的补丁版 local-server.js（PKZS_HOT_LOCAL_SERVER），与页面资源同版本
+let gameLogicPath = path.join(__dirname, 'www', 'js', 'local-server.js');
+if (process.env.PKZS_HOT_LOCAL_SERVER && fs.existsSync(process.env.PKZS_HOT_LOCAL_SERVER)) {
+  gameLogicPath = process.env.PKZS_HOT_LOCAL_SERVER;
+}
+const gameLogic = require(gameLogicPath);
 const LocalGameServer = gameLogic.LocalGameServer;
 if (!LocalGameServer || !LocalGameServer.attachRealSocket) {
   throw new Error('local-server.js 未导出 attachRealSocket，请检查版本');

@@ -17,9 +17,9 @@ const swJs = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const lsSrc = fs.readFileSync(path.join(WWW, 'js', 'local-server.js'), 'utf8');
 const gjSrc = fs.readFileSync(path.join(WWW, 'js', 'game.js'), 'utf8');
 
-report('S1 版本三联（local-server?v=71 / game?v=84 / sw 1.3.246）',
-  indexHtml.includes('local-server.js?v=194') && indexHtml.includes('js/game.js?v=221') &&
-  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"),
+report('S1 版本三联（local-server?v=71 / game?v=84 / sw 1.3.247）',
+  indexHtml.includes('local-server.js?v=194') && indexHtml.includes('js/game.js?v=222') &&
+  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.247'"),
   {});
 
 report('S2 兑换码定义：李蝶是最帅的 → allCharacters: true',

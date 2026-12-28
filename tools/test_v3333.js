@@ -27,10 +27,10 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 
 /* ================= 版本 ================= */
 report('VER local-server.js?v=194', idx.includes('js/local-server.js?v=194'));
-report('VER js/game.js?v=221', idx.includes('js/game.js?v=221'));
+report('VER js/game.js?v=222', idx.includes('js/game.js?v=222'));
 report('VER board.css?v=117', idx.includes('css/board.css?v=117'));
-report('VER SW v1.3.246', sw.includes('mc-card-battle-v1.3.246'));
-report('VER PC 34.32.0', pkg.version === '34.32.0');
+report('VER SW v1.3.247', sw.includes('mc-card-battle-v1.3.247'));
+report('VER PC 34.33.0', pkg.version === '34.33.0');
 
 /* ============ A. 真刀一段：飞行剑气光波 ============ */
 report('A1 createCharaCrescentQi 改为飞行剑气光波（含五层结构）',

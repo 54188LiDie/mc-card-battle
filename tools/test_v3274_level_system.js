@@ -25,10 +25,10 @@ const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'u
 const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 
 /* ============ S 系列：静态 ============ */
-report('S1 版本 bump（local-server v78 / game v89 / pve v14 / pve.css v14 / battle-v3 v14 / sw 1.3.246）',
-  htmlSrc.includes('local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+report('S1 版本 bump（local-server v78 / game v89 / pve v14 / pve.css v14 / battle-v3 v14 / sw 1.3.247）',
+  htmlSrc.includes('local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
   htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('pve.css?v=43') &&
-  htmlSrc.includes('battle-v3.css?v=50') && swSrc.includes('1.3.246'));
+  htmlSrc.includes('battle-v3.css?v=50') && swSrc.includes('1.3.247'));
 
 report('S2 等级常量：上限 90 + 5 段成长 + 4 个突破门槛',
   pveSrc.includes('var LEVEL_CAP = 90;') &&

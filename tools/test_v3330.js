@@ -22,12 +22,12 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8').replace(/\r\n/g, 
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
+report('VER SW v1.3.247', swSrc.includes('mc-card-battle-v1.3.247'));
 report('VER local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
-report('VER js/game.js?v=221', idxSrc.includes('js/game.js?v=221'));
+report('VER js/game.js?v=222', idxSrc.includes('js/game.js?v=222'));
 report('VER board.css?v=117', idxSrc.includes('css/board.css?v=117'));
 report('VER battle-v3.css?v=50', idxSrc.includes('css/battle-v3.css?v=50'));
-report('VER PC 34.32.0', pkg.version === '34.32.0');
+report('VER PC 34.33.0', pkg.version === '34.33.0');
 
 /* ================= 需求1：标记头顶特效 ================= */
 report('M1 服务端广播红白刀标记字段',

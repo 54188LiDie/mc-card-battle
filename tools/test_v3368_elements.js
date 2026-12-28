@@ -19,11 +19,11 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ============ 版本 ============ */
 report('VER v33.68 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.246') &&
-  html.includes('js/game.js?v=221') && html.includes('js/local-server.js?v=194') &&
-  html.includes('v34.32 · 点击检查更新') &&
-  pkg.version === '34.32.0' && cloudPkg.version === '34.32.0' &&
-  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"'));
+  sw.includes('mc-card-battle-v1.3.247') &&
+  html.includes('js/game.js?v=222') && html.includes('js/local-server.js?v=194') &&
+  html.includes('v34.33 · 点击检查更新') &&
+  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
+  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
 
 /* ============ ① 爆炸统一火属性 ============ */
 report('S1 creditFireExplosion 助手存在（直扣血爆炸补火侵凌/地块火轰）',

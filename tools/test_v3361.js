@@ -22,12 +22,12 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ================= 版本 ================= */
 report('VER v33.66 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.246') &&
+  sw.includes('mc-card-battle-v1.3.247') &&
   html.includes('css/battle-v3.css?v=50') && html.includes('js/audio.js?v=31') &&
-  html.includes('js/local-server.js?v=194') && html.includes('js/game.js?v=221') &&
-  pkg.version === '34.32.0' && cloudPkg.version === '34.32.0' &&
-  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"') &&
-  html.includes('v34.32 · 点击检查更新'));
+  html.includes('js/local-server.js?v=194') && html.includes('js/game.js?v=222') &&
+  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
+  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"') &&
+  html.includes('v34.33 · 点击检查更新'));
 
 /* ================= 角色定义 ================= */
 const defBlock = (ls.match(/'snake_him': \{ id: 'snake_him'[\s\S]*?\n  \};/) || [])[0] || '';

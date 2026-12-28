@@ -27,13 +27,13 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ============ D0. 版本 bump ============ */
 report('VER v33.85 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.246') &&
-  html.includes('js/local-server.js?v=194') && html.includes('js/game.js?v=221') &&
+  sw.includes('mc-card-battle-v1.3.247') &&
+  html.includes('js/local-server.js?v=194') && html.includes('js/game.js?v=222') &&
   html.includes('css/board.css?v=117') && html.includes('css/battle-v3.css?v=50') &&
   html.includes('css/style.css?v=27') && html.includes('js/account.js?v=2') &&
-  html.includes('v34.32 · 点击检查更新') &&
-  pkg.version === '34.32.0' && cloudPkg.version === '34.32.0' &&
-  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"'));
+  html.includes('v34.33 · 点击检查更新') &&
+  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
+  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
 
 /* ============ A. 战神之刃被溺尸王夺取 ============ */
 report('A1 玩家初始化 steveBladeStolen + 两处快照字段',

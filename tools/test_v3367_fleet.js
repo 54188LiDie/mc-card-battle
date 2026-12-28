@@ -20,11 +20,11 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ================= 版本 ================= */
 report('VER v33.67 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.246') &&
-  html.includes('js/game.js?v=221') && html.includes('js/pve.js?v=60') &&
+  sw.includes('mc-card-battle-v1.3.247') &&
+  html.includes('js/game.js?v=222') && html.includes('js/pve.js?v=60') &&
   html.includes('js/local-server.js?v=194') &&
-  pkg.version === '34.32.0' && cloudPkg.version === '34.32.0' &&
-  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"'));
+  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
+  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
 
 /* ================= 五关配置 ================= */
 ['12-6', '12-7', '12-8', '12-9', '12-10'].forEach(function (id, i) {

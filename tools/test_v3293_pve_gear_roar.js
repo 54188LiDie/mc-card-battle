@@ -19,10 +19,10 @@ const pveSrc = fs.readFileSync(path.join(WWW, 'js', 'pve.js'), 'utf8');
 const pveCss = fs.readFileSync(path.join(WWW, 'css', 'pve.css'), 'utf8');
 
 /* ==================== 静态 ==================== */
-report('S1 版本号 bump（local-server 93 / game 107 / pve 19 / pve.css 19 / sw 1.3.246）',
-  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+report('S1 版本号 bump（local-server 93 / game 107 / pve 19 / pve.css 19 / sw 1.3.247）',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
   htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('css/pve.css?v=43') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"), {});
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.247'"), {});
 
 report('S2 PVE 独立武器池：rollWeapon + isWeapon 分支 + 前端入口 + 保底 UI',
   pveSrc.includes('function rollWeapon()') &&

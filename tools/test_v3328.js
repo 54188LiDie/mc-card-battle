@@ -22,9 +22,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
+report('VER SW v1.3.247', swSrc.includes('mc-card-battle-v1.3.247'));
 report('VER local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
-report('VER PC 34.32.0', pkg.version === '34.32.0');
+report('VER PC 34.33.0', pkg.version === '34.33.0');
 
 /* ================= 静态：服务端 stage 优先 ================= */
 report('S1 真刀按 data.stage 判定（含回退）',
