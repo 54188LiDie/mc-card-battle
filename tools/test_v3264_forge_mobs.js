@@ -19,10 +19,10 @@ const pveSrc = fs.readFileSync(path.join(WWW, 'js', 'pve.js'), 'utf8');
 const pveCss = fs.readFileSync(path.join(WWW, 'css', 'pve.css'), 'utf8');
 
 // ---------- 静态 ----------
-report('S1 版本（local-server?v=73 / game?v=84 / pve.js?v=10 / pve.css?v=10 / sw 1.3.167）',
-  indexHtml.includes('js/local-server.js?v=144') && indexHtml.includes('js/game.js?v=158') &&
-  indexHtml.includes('js/pve.js?v=43') && indexHtml.includes('css/pve.css?v=33') &&
-  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.167'"),
+report('S1 版本（local-server?v=73 / game?v=84 / pve.js?v=10 / pve.css?v=10 / sw 1.3.246）',
+  indexHtml.includes('js/local-server.js?v=194') && indexHtml.includes('js/game.js?v=221') &&
+  indexHtml.includes('js/pve.js?v=60') && indexHtml.includes('css/pve.css?v=43') &&
+  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"),
   {});
 
 report('S2 怪物加强：PVE_MOB_BUFF 常量 + buildPveMonsterCharacter 应用加成（v32.78 叠加难度倍率）',
@@ -49,7 +49,7 @@ report('S5 武器锻造：常量/重复锻造分支/数值加成/徽章',
   pveSrc.includes('var FORGE_MAX = 5;') && pveSrc.includes('var FORGE_ATK = 2;') && pveSrc.includes('var FORGE_HP = 4;') &&
   pveSrc.includes('cur.forge = f + 1;') && pveSrc.includes('forged: true') &&
   pveSrc.includes('(w.forge || 0) * FORGE_ATK') && pveSrc.includes('(w.forge || 0) * FORGE_HP') &&
-  pveSrc.includes('pve-forge-tag') && pveCss.includes('.pve-forge-tag'),
+  pveSrc.includes('pve-gear-card') && pveCss.includes('.pve-forge-tag'),
   {});
 
 report('S6 重复角色兑换规则（v32.87）：4★→2经验 / 5★→6经验 / 6★→10经验 / 武器满级→1绿宝石',

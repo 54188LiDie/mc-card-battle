@@ -23,14 +23,14 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.167', swSrc.includes('mc-card-battle-v1.3.167'));
-report('VER game.js?v=158', idxSrc.includes('js/game.js?v=158'));
-report('VER local-server.js?v=144 (未改)', idxSrc.includes('js/local-server.js?v=144'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
+report('VER js/game.js?v=221', idxSrc.includes('js/game.js?v=221'));
+report('VER local-server.js?v=194 (未改)', idxSrc.includes('js/local-server.js?v=194'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ================= useSkill 入口放行 ================= */
 report('MISS1 useSkill 回合拦截对 sans_miss 放行',
-  /if \(!isMyTurn && skillId !== 'sans_miss'\) \{\s*showToast\('不是你的回合', 'error'\);\s*return;\s*\}/.test(gameSrc));
+  /if \(!isMyTurn && skillId !== 'sans_miss' && (skillId !== 'ld1_guard'|!_guardFree)\) \{\s*showToast\('不是你的回合', 'error'\);\s*return;\s*\}/.test(gameSrc));
 report('MISS2 放行注释说明（受击响应技）',
   gameSrc.includes('MISS 是受击响应技') && gameSrc.includes('跳过回合拦截'));
 

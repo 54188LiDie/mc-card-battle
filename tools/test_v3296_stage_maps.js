@@ -41,7 +41,7 @@ const T = window.LocalGameServer._test;
 /* ---------- U1 全部关卡都带 map（v33.04 第七章扩至 32 关） ---------- */
 {
   const missing = PVE.STAGES.filter(st => !st.map);
-  report('U1 49 个关卡全部配置主题地图（含第三幕，v33.44）', PVE.STAGES.length === 49 && missing.length === 0,
+  report('U1 64 个关卡全部配置主题地图（含格灵岛反攻+BOSS挑战，v33.76）', PVE.STAGES.length === 64 && missing.length === 0,
     { total: PVE.STAGES.length, missing: missing.map(s=>s.id) });
 }
 /* ---------- U2 章节主题映射正确 ---------- */
@@ -67,6 +67,11 @@ const T = window.LocalGameServer._test;
 /* ---------- U4 不同地图生成不同地形分布 ---------- */
 {
   function distribution(mapId) {
+    // v34.25：固定本地种子，避免牌库随机化改变全局 Math.random 序列导致地形统计抖动
+    let _s = 20261226;
+    const _origRandom = Math.random;
+    Math.random = function () { _s = (Math.imul(1664525, _s) + 1013904223) >>> 0; return _s / 4294967296; };
+    try {
     const mk = (e) => T.buildPveAllyCharacter(e);
     const room = {
       id: 'rM', mode: '1v1', mapId,
@@ -79,6 +84,7 @@ const T = window.LocalGameServer._test;
     const cnt = {};
     state.board.forEach(row => row.forEach(c => cnt[c.id] = (cnt[c.id]||0)+1));
     return cnt;
+    } finally { Math.random = _origRandom; }
   }
   const lava = distribution('nether');
   const mine = distribution('mine');

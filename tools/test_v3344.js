@@ -22,12 +22,12 @@ const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER local-server.js?v=144', idx.includes('js/local-server.js?v=144'));
-report('VER game.js?v=158', idx.includes('js/game.js?v=158'));
-report('VER pve.js?v=43', idx.includes('js/pve.js?v=43'));
-report('VER pve.css?v=33', idx.includes('css/pve.css?v=33'));
-report('VER sw 1.3.167', sw.includes('mc-card-battle-v1.3.167'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER local-server.js?v=194', idx.includes('js/local-server.js?v=194'));
+report('VER js/game.js?v=221', idx.includes('js/game.js?v=221'));
+report('VER pve.js?v=60', idx.includes('js/pve.js?v=60'));
+report('VER pve.css?v=43', idx.includes('css/pve.css?v=43'));
+report('VER sw 1.3.246', sw.includes('mc-card-battle-v1.3.246'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ============ A. 静态接线 ============ */
 report('A1 第三幕与第十二章注册',
@@ -58,14 +58,14 @@ report('A6 五关剧情脚本齐全',
   ['s12_1_pre','s12_1_post','s12_2_pre','s12_2_post','s12_3_pre','s12_3_post','s12_4_pre','s12_4_post','s12_5_pre','s12_5_post']
     .every(k => pve.includes(k + ':')));
 report('A7 剧情要点：GOS汇报/单刀小队/芩真相/格灵科技/闭关锁国',
-  pve.includes('香蕉猫GOS会长') &&
+  pve.includes('GOS会长香蕉猫') &&
   (pve.includes('单刀小队，蝶四、blood、A营') || pve.includes('单刀小队，李蝶四号分身（蝶四）、刺客blood、A营')) &&
   pve.includes('芩') && pve.includes('格灵') && pve.includes('闭关锁国'));
 report('A8 12-3 通关跳出救援 CG',
   pve.includes("st.id === '12-3'") && pve.includes('sc.seenCinematic.cg12_rescue') &&
   pve.includes("image: 'images/cg12/rescue.jpg'") && pve.includes('黑影从屋檐落下'));
 report('A9b 香蕉猫注册为剧情立绘角色（不进商店/AI池）',
-  srv.includes("'banana_cat_gos': { id: 'banana_cat_gos', name: '香蕉猫GOS会长'") &&
+  srv.includes("'banana_cat': { id: 'banana_cat', name: 'GOS会长香蕉猫'") &&
   srv.includes("image: 'images/banana_cat_gos.jpg'") &&
   !/\'banana_cat_gos\'/.test(srv.slice(srv.indexOf('const AI_CHAR_POOL'), srv.indexOf('const AI_CHAR_POOL') + 3000)));
 report('A9 三张贴图存在',
@@ -127,12 +127,12 @@ report('A19b PVP排位赛：加载后模式选择 + 排位/休闲分流',
   srv.includes("queueType: room.queueType || 'casual'"));
 report('A19c 溺尸王形态强化与三技能护盾',
   srv.includes('drownedMeleeArmor: Math.round(((charData.armor || 0) + 3) * 1.5)') &&
-  srv.includes('player.attack = Math.max(1, Math.round(dBaseAtk * 1.5));') &&
+  srv.includes('player.attack = Math.max(1, Math.round(dBaseAtk * 1.25));') &&
   srv.includes('player.armor = dMeleeArmor;') &&
   srv.includes('const dShield = shieldByLevel(player, 20);') &&
   srv.includes("source: 'drowned_form_switch'"));
 report('A20 测试钩子齐全',
-  /_test: \{[\s\S]{0,5000}PVE_MONSTER_DEFS: PVE_MONSTER_DEFS,[\s\S]{0,600}pveShieldAuraArmor:/.test(srv) &&
+  /_test: \{[\s\S]{0,9000}PVE_MONSTER_DEFS: PVE_MONSTER_DEFS,[\s\S]{0,600}pveShieldAuraArmor:/.test(srv) &&
   srv.includes('pvePatrolGuardDetect: pvePatrolGuardDetect,') && srv.includes('checkGameOver: checkGameOver,'));
 
 /* ================= 运行时 ================= */
@@ -309,9 +309,9 @@ function mkRoster(kinds) {
   state.actionUsed.skill = false;
   T.handleUseSkill(room, me, { skillId: 'drowned_form_switch' });
   const melee = { form: me.drownedForm, atk: me.attack, armor: me.armor, range: me.attackRange, shield: me.shield };
-  report('R11 溺尸王：近战护甲+50% / 远程攻击+50% / 转换获得20护盾',
+  report('R11 溺尸王：近战护甲+50% / 远程攻击+25% / 转换获得20护盾',
     meleeArmor === 11 && meleeAtk === 5 &&
-    ranged.form === 'ranged' && ranged.atk === 8 && ranged.armor === 4 && ranged.range === 4 && ranged.shield === 20 &&
+    ranged.form === 'ranged' && ranged.atk === 6 && ranged.armor === 4 && ranged.range === 4 && ranged.shield === 20 &&
     melee.form === 'melee' && melee.atk === 5 && melee.armor === 11 && melee.range === 2 && melee.shield === 40,
     { meleeArmor, meleeAtk, ranged, melee });
 }

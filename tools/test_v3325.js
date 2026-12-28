@@ -22,11 +22,11 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.167', swSrc.includes('mc-card-battle-v1.3.167'));
-report('VER local-server.js?v=144', idxSrc.includes('js/local-server.js?v=144'));
-report('VER game.js?v=158', idxSrc.includes('js/game.js?v=158'));
-report('VER board.css?v=98 (未改)', idxSrc.includes('css/board.css?v=98'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
+report('VER local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
+report('VER js/game.js?v=221', idxSrc.includes('js/game.js?v=221'));
+report('VER board.css?v=117 (未改)', idxSrc.includes('css/board.css?v=117'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ================= 蓄力一个大回合 ================= */
 report('SRV1 召唤时写入 chargeTurn',
@@ -60,7 +60,7 @@ report('FE6 变大变小粗激光保留',
 
 /* ================= MISS 闪避一切攻击 ================= */
 report('SRV4 技能/卡牌伤害统一走 MISS 受击窗口',
-  /function applyDamage\([\s\S]{0,3600}?missDeferred: true/.test(srvSrc) &&
+  /function applyDamage\([\s\S]{0,6000}?missDeferred: true/.test(srvSrc) &&
   srvSrc.includes('v33.25 Sans【MISS】闪避一切攻击'));
 report('SRV5 窗口内整批挂起 + 超时整批补算',
   srvSrc.includes('missPd.deferred.push(missEntry)') &&

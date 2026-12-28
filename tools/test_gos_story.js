@@ -90,12 +90,12 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
     stages: window.PVE.STAGES.map(s => ({
       id: s.id, ch: s.chapter, no: s.no, name: s.name, boss: !!s.boss, mini: !!s.miniBoss,
       reward: s.reward, enemies: s.enemies, hasCg: !!s.cg, pre: s.pre, post: s.post,
-      mat: !!s.matDrops, exp: !!s.expDungeon
+      mat: !!s.matDrops, exp: !!s.expDungeon, bossChallenge: !!s.bossChallenge
     })),
     monsters: Object.keys(window.PVE.MONSTER_DEFS).length,
     bosses: Object.keys(window.PVE.MONSTER_DEFS).filter(k => window.PVE.MONSTER_DEFS[k].boss).length
   }));
-  report('A1 十二章均已开放（v33.44 三幕 + 副本）', cfg.chapters.length === 12 && cfg.chapters.every(c => c.open),
+  report('A1 十四章均已开放（v33.76 三幕 + 副本 + BOSS挑战）', cfg.chapters.length === 14 && cfg.chapters.every(c => c.open),
     cfg.chapters.map(c => c.name).join(' / '));
   report('A2 每章 5 关（共 10 关）',
     cfg.stages.filter(s => s.ch === 1).length === 5 && cfg.stages.filter(s => s.ch === 2).length === 5);
@@ -121,10 +121,10 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
       const st = cfg.stages.find(s => s.id === id) || {};
       return !!(st.reward && (st.reward.gear || st.reward.weapon));
     }));
-  report('A9 图鉴 48 种（含 19 首领，v33.44 第三幕 +7）', cfg.monsters === 48 && cfg.bosses === 19,
+  report('A9 图鉴 98 种（含 31 首领，v33.76 +2 BOSS挑战）', cfg.monsters === 98 && cfg.bosses === 31,
     cfg.monsters + '/' + cfg.bosses);
-  report('A10 剧情关都有前置/后日谈（材料副本 / 经验副本无剧情）',
-    cfg.stages.filter(s => !s.mat && !s.exp).every(s => !!s.pre && !!s.post));
+  report('A10 剧情关都有前置/后日谈（材料副本 / 经验副本 / BOSS挑战无剧情）',
+    cfg.stages.filter(s => !s.mat && !s.exp && !s.bossChallenge).every(s => !!s.pre && !!s.post));
 
   /* ---------- B：关卡列表渲染 ---------- */
   const listTxt = await page.evaluate(() => {
@@ -307,6 +307,8 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
     const creeper = st.players.find(p => p.alive && p.characterId === 'mob_creeper');
     const ally = st.players.find(p => p.alive && p.team === 0);
     if (!creeper || !ally) return { err: 'missing' };
+    // v34.05 PVE 我方角色有 10% 闪避，自爆伤害可能被闪掉；此处测伤害数值，临时关闭以隔离
+    ally.pveAllyDodgeRate = 0;
     // 把苦力怕挪到玩家身边 → 下回合引爆
     creeper.position = { x: ally.position.x + 1, y: ally.position.y };
     const hp0 = ally.hp;

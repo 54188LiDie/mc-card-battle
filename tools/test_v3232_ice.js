@@ -48,9 +48,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 console.log('\n---------- S 系列：源码断言 ----------');
 
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / battle-v3?v=10 / sw 1.3.167）',
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('css/board.css?v=98') && htmlSrc.includes('css/battle-v3.css?v=33') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.167'"));
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / battle-v3?v=10 / sw 1.3.246）',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/battle-v3.css?v=50') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"));
 
 report('S2 冰术师定义：法师 epic 攻2血45距3 + 四技能 + 贴图 + 被动',
   serverSrc.includes("'ice_mage': { id: 'ice_mage', name: '冰术师', rarity: 'epic', icon: '❄️', class: '法师', image: 'images/ice_mage.jpg', hp: 45, maxHp: 45, attack: 2") &&
@@ -61,7 +61,7 @@ report('S2 冰术师定义：法师 epic 攻2血45距3 + 四技能 + 贴图 + �
   serverSrc.includes("ultimate: { id: 'ice_ult', name: '冰冰冰', cd: 5"));
 
 report('S3 AI三处：AI_CHAR_POOL / 商店列表 / AI_SKILL_PRIORITY + getSkillRange',
-  /'baizhou', 'drowned_king', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?\]/.test(serverSrc) &&
+  /'baizhou', 'drowned_king', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(serverSrc) &&
   serverSrc.includes("{ id: 'ice_mage', name: '冰术师', rarity: 'epic', icon: '❄️', price: 250") &&
   serverSrc.includes("'ice_chunk_impact': 1, 'ice_ult': 2, 'ice_wall': 3, 'ice_shield': 4") &&
   serverSrc.includes("'ice_wall': 1, 'ice_chunk_impact': 4, 'ice_shield': 0, 'ice_ult': 2"));
@@ -113,7 +113,8 @@ report('S10 通用hp_float广播：applyDamage统一下发（noFloat开关/元�
 report('S11 冰冻硬控：handleMove拒绝 + 回合跳过 + AI锁行',
   serverSrc.includes("return rejectMove('frozen', '被冰冻，不能移动');") &&
   serverSrc.includes("const isStunned = nextPlayer.effects && nextPlayer.effects.some(e => e.type === 'stun' || e.type === 'frozen');") &&
-  serverSrc.includes("if (eff.some(e => e.type === 'stun' || e.type === 'frozen')) return 'stun';"));
+  // v33.81 霸体豁免：AI 锁行判定加 hasPoise 前缀，运行时冰冻硬控不变（U3/U12 覆盖）
+  /if \(!hasPoise\(aiPlayer\) && eff\.some\(e => e\.type === 'stun' \|\| e\.type === 'frozen'\)\) return 'stun';/.test(serverSrc));
 
 report('S12 三叉戟1格内移动附加1层导电（applyCellEntryEffects）',
   /applyCellEntryEffects\(room, state, unit\) \{[\s\S]{0,2500}applyConductive\(unit, 1, state, tridentOwner\)/.test(serverSrc) &&
@@ -230,6 +231,16 @@ window.__t = {
     me.effects = []; foe.effects = []; me.hand = []; foe.hand = [];
     me.conductive = 0; foe.conductive = 0; me.shield = 0; me.armor = 0; me.hasIceShield = false;
     me.skillCooldowns = {}; foe.skillCooldowns = {};
+    // 夹具隔离：清除可能残留的攻击/承伤倍率字段，避免套件里跨用例污染精确伤害断言
+    ['pveAtkMul','potionAtkBuff','contractWeak','contractSilence','contractFragile','damageDealt',
+     'skillDamageMult','wpnSkillFlat','damageAmp','brawlPermanentPoise'].forEach(k => { delete me[k]; delete foe[k]; });
+    // v34.04：本套机制测试专注技能机制/精确伤害，关闭技能暴击随机性
+    me.__noSkillCrit = true; foe.__noSkillCrit = true;
+    // v33.82 偶发修复：随机 AI 对手可能是 SSR（不吃压力：免控+施加40%易伤 → 15伤变21、冰冻被免疫）
+    // 或带墨蝶守护霸体护甲的角色。统一把对手固定为无特殊被动的普通角色，保证精确伤害/冰冻断言稳定。
+    foe.characterId = 'alex';
+    if (foe.character) { foe.character.gearPassive = null; foe.character.wpnPassive = null; foe.character.wpnSkillFlat = 0; }
+    foe.effects = [];
     st.summons = []; st.blockedTiles = {}; st.groundTraps = {}; st.iceShards = [];
     st.weather = null;
     st.actionUsed = { move: false, attack: false, card: false, charge: false };
@@ -405,7 +416,9 @@ async function makeGame(page, charId) {
   const u9 = await page.evaluate(() => {
     const T = window.__t.T(); const room = window.__t.room('1v1');
     const { st, me, foe } = window.__t.base(room);
-    foe.position = { x: 3, y: 3 }; foe.hp = 100; foe.armor = 0; foe.shield = 0;
+    // v34.15 视野门禁：把目标放到我身边（距离1 ≤ 最低视野1）并同步客户端快照，避免昼夜随机时段隐藏跳字
+    foe.position = { x: me.position.x + 1, y: me.position.y }; foe.hp = 100; foe.armor = 0; foe.shield = 0;
+    T.broadcastGameState(room, {});
     // 确保棋子DOM存在（渲染层）
     T.applyDamage(foe, 7, st, me, {});
     return { dmg: 100 - foe.hp };

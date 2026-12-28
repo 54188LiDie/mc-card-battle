@@ -72,10 +72,10 @@ report('B5 局域网联机入口仍保留',
 
 /* ---------- C. 版本 ---------- */
 report('C1 版本 bump 到 v33.47',
-  html.includes('js/game.js?v=158') &&
-  html.includes('css/battle-v3.css?v=33') &&
-  read('mobile-app/www/sw.js').includes('mc-card-battle-v1.3.167') &&
-  read('desktop-app/package.json').includes('"version": "33.55.0"'));
+  html.includes('js/game.js?v=221') &&
+  html.includes('css/battle-v3.css?v=50') &&
+  read('mobile-app/www/sw.js').includes('mc-card-battle-v1.3.246') &&
+  read('desktop-app/package.json').includes('"version": "34.32.0"'));
 
 console.log('\nRESULT ' + pass + '/' + (pass + fail));
 process.exit(fail ? 1 : 0);

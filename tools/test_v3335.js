@@ -2,7 +2,7 @@
  * v33.35 专项测试
  *   A) Chara 旋刀一段红刀斩击：12+40%已损血量；延迟0.5s、出现后1s、每道音效
  *   B) Chara 大招开启冻结时间：停倒计时、敌方回合跳过、落斩后解除
- *   C) 蝶二：刀锋剑气18点；一闪两次完整普攻（可暴击/强普剑气）
+ *   C) 蝶二：v33.75 刀锋剑气9点；一闪两次完整普攻（可暴击/强普剑气）
  */
 const fs = require('fs');
 const path = require('path');
@@ -22,11 +22,11 @@ const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER local-server.js?v=144', idx.includes('js/local-server.js?v=144'));
-report('VER game.js?v=158', idx.includes('js/game.js?v=158'));
-report('VER board.css?v=98', idx.includes('css/board.css?v=98'));
-report('VER sw 1.3.167', sw.includes('mc-card-battle-v1.3.167'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER local-server.js?v=194', idx.includes('js/local-server.js?v=194'));
+report('VER js/game.js?v=221', idx.includes('js/game.js?v=221'));
+report('VER board.css?v=117', idx.includes('css/board.css?v=117'));
+report('VER sw 1.3.246', sw.includes('mc-card-battle-v1.3.246'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ============ A. Chara 旋刀一段斩击 ============ */
 report('A1 斩击伤害 12+40%已损血量',
@@ -39,7 +39,7 @@ report('A3 前端 spin1 同样 0.5 秒演出（延迟 0.5 秒不变）',
   css.includes('.chara-random-slash.redblack.spin1 { animation-duration: .5s; }') &&
   gm.includes("d.source === 'spin1' ? ' spin1' : ''") &&
   gm.includes('if (d.source === \'spin1\') cleanupMs = 760 + (delay || 0);') &&
-  gm.includes('var cleanupMs = 760 + (delay || 0);'));
+  gm.includes('var cleanupMs = 480 + (delay || 0);'));
 report('A4 大招每道斩击按 seq 轮换音效',
   gm.includes("var slashSfx = d.source === 'genocide'") &&
   gm.includes("['slash1', 'slash2', 'slash3'][Math.abs(d.seq || 0) % 3]") &&
@@ -79,11 +79,11 @@ report('B6 前端收到冻结/跳过提示',
   gm.includes('时间冻结，敌方回合被跳过'));
 
 /* ============ C. 蝶二改动 ============ */
-report('C1 刀锋剑气伤害 18（含定义/提示/注释）',
-  srv.includes('applyDamage(hit, 18, state, owner)') &&
-  srv.includes('对该方向上宽3格内的所有目标造成18伤害') &&
-  srv.includes('对该方向宽3格内所有目标造成18伤害') &&
-  gm.includes('对该方向宽3格内所有目标造成18伤害'));
+report('C1 v33.75 刀锋剑气伤害 9（含定义/提示/注释）',
+  srv.includes('damage: 9, // v33.75 三技能刀锋伤害 18 → 9') &&
+  srv.includes('Math.max(1, Number(w.damage) || 9)') &&
+  srv.includes('对该方向上宽3格内的所有目标造成9伤害') &&
+  gm.includes('对该方向宽3格内所有目标造成9伤害'));
 report('C2 一闪改为两次完整普攻结算',
   srv.includes('if (player.characterId === \'lidie2\') player.lidie2BladeAura = true;') &&
   srv.includes('player.__skillDamageActive = false; // 普攻语义，避免技能伤害倍率二次放大') &&
@@ -95,7 +95,7 @@ report('C3 resolveAttackDamage 返回结算结果',
   srv.includes('domainBlocked: !!damageResult.domainBlocked,'));
 report('C4 前端提示同步',
   gm.includes('造成两次完整普攻，可暴击/强普剑气') &&
-  gm.includes('对该方向宽3格内所有目标造成18伤害'));
+  gm.includes('对该方向宽3格内所有目标造成9伤害'));
 
 /* ================= 运行时 ================= */
 global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
@@ -151,7 +151,8 @@ function mkFight(charId) {
   const before = foe.hp;
   T.handleUseSkill(room, me, { skillId: 'chara_spin_blade', stage: 1 });
   const lost = before - foe.hp;
-  report('R1 红刀斩击公式：基础6 + (12+40%×16)=24 总伤', lost === 24, { before, after: foe.hp, lost });
+  // v33.95：旋刀一段基础 6→7（190→183 已损17），红刀斩击 12+round(17*0.4)=19，总伤 7+19=26
+  report('R1 红刀斩击公式：基础7 + (12+40%×17)=26 总伤（v33.95）', lost === 26, { before, after: foe.hp, lost });
 }
 
 /* R2：大招冻结与解除 */
@@ -171,14 +172,14 @@ function mkFight(charId) {
     { noFreeze, rooted });
 }
 
-/* R3：蝶二刀锋剑气实际伤害 18 */
+/* R3：蝶二刀锋剑气实际伤害 9（v33.75） */
 {
   const { room, state, me, foe } = mkFight('lidie2');
   me.position = { x: 0, y: 2 }; foe.position = { x: 3, y: 2 }; foe.armor = 0;
   const before = foe.hp;
   T.handleUseSkill(room, me, { skillId: 'blade_edge', targetX: 1, targetY: 2 });
   T.tickBladeWaves(room, state);
-  report('R3 刀锋剑气命中造成18点伤害', foe.hp === before - 18, { before, after: foe.hp });
+  report('R3 刀锋剑气命中造成9点伤害', foe.hp === before - 9, { before, after: foe.hp });
 }
 
 /* R4：一闪触发完整普攻与强普剑气 */

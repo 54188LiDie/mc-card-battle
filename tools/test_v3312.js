@@ -91,9 +91,11 @@ state.currentPlayerIndex = state.players.indexOf(B);
 mob.hp = 1;
 mob.alive = true;
 mob.effects = [{ type: 'burn', damage: 999, duration: 2, srcId: A.id }];
-// 手动触发一次 DoT tick 结算（复用 handleEndTurn 会推进回合，这里直接调用内部效果过滤逻辑不可行，
-// 故用 handleEndTurn 并断言击杀归属）
-T.handleEndTurn(room, B);
+// v33.95：PVE 下持续效果只在被作用者自己的回合结算（每大回合只减1次）。
+// 因此燃烧必须在怪物自己的回合结束时结算——把 currentPlayerIndex 指向怪物并让怪物 endTurn，
+// 仍验证击杀归属给施加者 A（dotSourceOf 用 srcId），而非当前行动者。
+state.currentPlayerIndex = state.players.indexOf(mob);
+T.handleEndTurn(room, mob);
 
 report('E1 燃烧致命后怪物死亡', mob.alive === false, { hp: mob.hp, alive: mob.alive });
 report('E2 击杀记给施加者A（kills+1）', A.kills === aKills0 + 1, { before: aKills0, after: A.kills });

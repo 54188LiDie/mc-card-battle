@@ -20,9 +20,9 @@ const pveCss = fs.readFileSync(path.join(WWW, 'css', 'pve.css'), 'utf8');
 const SAVE_KEY = 'pkzs_gos_v1';
 
 // ---------------- 静态 ----------------
-report('S1 版本号 bump（pve.js?v=43 / pve.css?v=33 / sw 1.3.167）',
-  htmlSrc.includes('js/pve.js?v=43') && htmlSrc.includes('css/pve.css?v=33') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.167'"),
+report('S1 版本号 bump（pve.js?v=60 / pve.css?v=43 / sw 1.3.246）',
+  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('css/pve.css?v=43') &&
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"),
   {});
 
 report('S2 兑换码「李蝶100米」= 100 次免费共鸣',
@@ -42,7 +42,7 @@ report('S4 老存档迁移：welcomeExp 判断在 base 补键之前，补发后�
   { iWelcome, iFill, iLegacySave });
 
 report('S5 pull() 免费次数优先消耗 + 免费抽结果字段',
-  pveSrc.includes('var useFree = !isSource && !isWeapon && (typeof s.freePulls === \'number\' ? s.freePulls : 0) >= n;') &&
+  /var useFree = !isSource && !isWeapon( && !isGear)? && \(typeof s\.freePulls === 'number' \? s\.freePulls : 0\) >= n;/.test(pveSrc) &&
   pveSrc.includes('s.freePulls -= n;') &&
   pveSrc.includes('freeUsed: useFree ? n : 0') &&
   pveSrc.includes('freeLeft: s.freePulls || 0'),

@@ -16,9 +16,9 @@ const imgA = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/creeper.jpg'))
 const imgB = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/creeper_charged.jpg'));
 
 // ============ S 系列：源码 ============
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.167）',
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('css/board.css?v=98') && /1.3.167/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.246）',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('css/board.css?v=117') && /1.3.246/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
 report('S2 角色定义：苦力怕 法师 攻1血20甲2距2 + 三技能 + 大招魂移 + 双贴图',
   serverSrc.includes("'creeper': { id: 'creeper', name: '苦力怕', rarity: 'rare', icon: '💥', class: '法师'") &&
   serverSrc.includes("hp: 20, maxHp: 20, attack: 1") && serverSrc.includes('armor: 2, skill:') &&
@@ -27,7 +27,7 @@ report('S2 角色定义：苦力怕 法师 攻1血20甲2距2 + 三技能 + 大�
   serverSrc.includes("id: 'creeper_blast'") && serverSrc.includes("id: 'creeper_soul_swap'") &&
   serverSrc.includes("image: 'images/creeper.jpg'") && imgA && imgB);
 report('S3 AI三处：AI_CHAR_POOL / 商店列表 / 射程表 + 优先级表',
-  /'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?\]/.test(serverSrc) &&
+  /'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(serverSrc) &&
   serverSrc.includes("id: 'creeper', name: '苦力怕', rarity: 'rare', icon: '💥', price: 200") &&
   serverSrc.includes("'creeper_copy': 2, 'creeper_vanish': 0, 'creeper_blast': 0, 'creeper_soul_swap': 0") &&
   serverSrc.includes("'creeper_copy': 2, 'creeper_blast': 1, 'creeper_vanish': 3, 'creeper_soul_swap': 4"));
@@ -199,7 +199,7 @@ try {
     cloneGone && foe.hp < beforeCloneHp, { gone: cloneGone, foe: foe.hp, before: beforeCloneHp });
 
   // U10 AI 池
-  report('U10 AI 池包含苦力怕', T.AI_CHAR_POOL ? T.AI_CHAR_POOL.includes('creeper') : /'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?\]/.test(serverSrc));
+  report('U10 AI 池包含苦力怕', T.AI_CHAR_POOL ? T.AI_CHAR_POOL.includes('creeper') : /'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(serverSrc));
 } catch (e) {
   report('U 运行时异常', false, String(e && e.message || e));
 }

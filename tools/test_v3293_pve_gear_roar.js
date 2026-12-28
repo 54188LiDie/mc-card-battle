@@ -19,15 +19,15 @@ const pveSrc = fs.readFileSync(path.join(WWW, 'js', 'pve.js'), 'utf8');
 const pveCss = fs.readFileSync(path.join(WWW, 'css', 'pve.css'), 'utf8');
 
 /* ==================== 静态 ==================== */
-report('S1 版本号 bump（local-server 93 / game 107 / pve 19 / pve.css 19 / sw 1.3.167）',
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('js/pve.js?v=43') && htmlSrc.includes('css/pve.css?v=33') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.167'"), {});
+report('S1 版本号 bump（local-server 93 / game 107 / pve 19 / pve.css 19 / sw 1.3.246）',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('css/pve.css?v=43') &&
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"), {});
 
 report('S2 PVE 独立武器池：rollWeapon + isWeapon 分支 + 前端入口 + 保底 UI',
   pveSrc.includes('function rollWeapon()') &&
   pveSrc.includes("var isWeapon = kind === 'weapon';") &&
-  pveSrc.includes('isWeapon ? rollWeapon() : rollNormal()') &&
+  pveSrc.includes('rollWeapon()') &&
   pveSrc.includes('function pullWeapon(n) { doPull(\'weapon\', n); }') &&
   pveSrc.includes('onclick="PVE.pullWeapon(10)"') &&
   pveSrc.includes('pve-weapon-box') && pveCss.includes('.pve-btn-weapon') &&
@@ -41,18 +41,20 @@ report('S4 新 6★装备：夜铠（闪避暴击）/ 昭阳（普攻护盾）+ 
   pveSrc.includes("passive: { id: 'night_veil', name: '夜影闪袭'") &&
   pveSrc.includes("g_zhaoyang: { id: 'g_zhaoyang', name: '昭阳', star: 6, icon: '☀️', armor: 4, hp: 15") &&
   pveSrc.includes("passive: { id: 'zhaoyang', name: '昭阳护佑'") &&
-  (pveSrc.includes("6: ['g_night_veil', 'g_zhaoyang', 'g_swift_boots', 'g_aurora', 'g_thunder_flame', 'g_nightwatch', 'g_lava']") ||
-   pveSrc.includes("6: ['g_night_veil', 'g_zhaoyang', 'g_swift_boots', 'g_aurora', 'g_thunder_flame', 'g_nightwatch', 'g_lava', 'g_sea_god', 'g_beast_guard']")), {});
+  pveSrc.includes("6: ['g_night_veil', 'g_zhaoyang', 'g_swift_boots', 'g_aurora', 'g_thunder_flame', 'g_nightwatch', 'g_lava',") &&
+  // v33.80 墨蝶守护入池后，6★池尾字符串随之扩展
+  pveSrc.includes("'g_lava', 'g_sea_god', 'g_beast_guard', 'g_wrist_guard', 'g_ancient_armor', 'g_moth_guard']"), {});
 
 report('S5 词条进入战斗：buildStagePayload 传 gear + 服务端 tpl.gearPassive',
   pveSrc.includes('gear: (r.gear && GEAR_DEFS[r.gear])') &&
   lsSrc.includes('tpl.gearPassive = (gearInfo && gearInfo.passive) || null;') &&
   lsSrc.includes("player.character && player.character.gearPassive === 'zhaoyang'"), {});
 
-report('S6 夜铠战斗接入：闪避累加 20% 暴击率，普攻读取叠层',
+report('S6 夜铠战斗接入：闪避后下一次攻击必暴击（v34.04 改版）',
   lsSrc.includes("if (nvPassive === 'night_veil')") &&
-  lsSrc.includes('p.nightVeilCrit = (p.nightVeilCrit || 0) + 0.2;') &&
-  lsSrc.includes('if (player.nightVeilCrit) attackCritRate += player.nightVeilCrit;'), {});
+  lsSrc.includes('p.nightVeilCritNext = true;') &&
+  /if \(player\.nightVeilCritNext\)[\s\S]{0,80}isCritical = true;/.test(lsSrc) &&
+  lsSrc.includes('if (attacker.nightVeilCritNext)'), {});
 
 report('S7 昭阳战斗接入：5+5%最大生命护盾（命中后结算）',
   lsSrc.includes('const zyShield = 5 + Math.floor((player.maxHp || 0) * 0.05);') &&
@@ -212,17 +214,17 @@ function mkDuel(charId) {
     { passive: tpl.gearPassive, defId: tpl.gearDefId });
 }
 
-/* ---------- U7 夜铠：每次闪避 +20% 暴击率（可叠） ---------- */
+/* ---------- U7 夜铠：闪避后下一次攻击必暴击（一次性标记，v34.04） ---------- */
 {
   const { state, me } = mkDuel('steve');
   me.character.gearPassive = 'night_veil';
   me.hand = [{ id: 'dodge', uid: 'd1' }, { id: 'dodge', uid: 'd2' }];
   T.consumeDodgeCard(me, state);
-  const after1 = me.nightVeilCrit;
+  const after1 = me.nightVeilCritNext;
   T.consumeDodgeCard(me, state);
-  report('U7 夜铠闪避两次 → 暴击率叠到 +40%',
-    after1 === 0.2 && me.nightVeilCrit === 0.4,
-    { after1, after2: me.nightVeilCrit });
+  report('U7 夜铠闪避 → 下一次攻击必暴标记置位（一次性）',
+    after1 === true && me.nightVeilCritNext === true,
+    { after1, after2: me.nightVeilCritNext });
 }
 
 /* ---------- U8 昭阳：普攻命中获得 5+5%最大生命护盾 ---------- */

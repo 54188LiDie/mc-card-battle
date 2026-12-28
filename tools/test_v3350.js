@@ -37,7 +37,7 @@ report('A2 主商店传说角色显示勋章兑换入口 + 每日商店标注传
 report('B1 人机房沿用排位选择（前端发包 + 服务端房间 + match_found）',
   (game.match(/queueType: State\.pvpQueueType === 'ranked' \? 'ranked' : 'casual'/g) || []).length >= 2 &&
   srv.includes("queueType: data.queueType === 'ranked' ? 'ranked' : 'casual'") &&
-  srv.includes("send(ws, 'match_found', { roomId, mode, isAI: true, queueType: room.queueType });"));
+  /send\(ws, 'match_found', \{ roomId, mode, (brawlMode: room\.brawlMode \|\| null, )?isAI: true, queueType: room\.queueType \}\);/.test(srv));
 report('B2 AI 全属性 +50% 常量与单点注入（不碰 PVE/BOSS）',
   srv.includes('const AI_PVP_STAT_MULT = 1.5;') &&
   srv.includes('if (p.isAI && !isPve && !isBossMode && !p.isBoss)') &&

@@ -26,12 +26,12 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.167', swSrc.includes('mc-card-battle-v1.3.167'));
-report('VER local-server?v=110', idxSrc.includes('js/local-server.js?v=144'));
-report('VER game.js?v=158', idxSrc.includes('js/game.js?v=158'));
-report('VER board.css?v=98', idxSrc.includes('css/board.css?v=98'));
-report('VER battle-v3.css?v=33', idxSrc.includes('css/battle-v3.css?v=33'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
+report('VER local-server?v=110', idxSrc.includes('js/local-server.js?v=194'));
+report('VER js/game.js?v=221', idxSrc.includes('js/game.js?v=221'));
+report('VER board.css?v=117', idxSrc.includes('css/board.css?v=117'));
+report('VER battle-v3.css?v=50', idxSrc.includes('css/battle-v3.css?v=50'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ================= 需求1：角色注册与资源 ================= */
 const sansDef = (srvSrc.match(/'sans': \{ id: 'sans'[\s\S]*?ultimate: \{ id: 'judgement'/) || [''])[0];

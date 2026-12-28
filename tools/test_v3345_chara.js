@@ -22,13 +22,13 @@ const bcss = fs.readFileSync(path.join(ROOT, 'mobile-app/www/css/board.css'), 'u
 
 report('S1 服务端12批各1道、间隔0.3s',
   ls.includes('var slashBatchPlan = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]') &&
-  ls.includes('var batchDelay = sBatch * 300') &&
-  ls.includes('var CHARA_GENOCIDE_VISUAL_MS = 300'));
+  ls.includes('var batchDelay = sBatch * CHARA_GENOCIDE_BATCH_MS') &&
+  ls.includes('var CHARA_GENOCIDE_VISUAL_MS = 220'));
 report('S2 每道斩击下发 0.3s 生命周期',
   ls.includes('life: CHARA_GENOCIDE_VISUAL_MS'));
 report('S3 CSS 默认隐藏 + 0.3s 红黑斩击',
   /\.chara-random-slash \{[\s\S]{0,180}opacity: 0;/.test(bcss) &&
-  bcss.includes('animation: charaRedBlackSlash .3s ease-out forwards;'));
+  bcss.includes('animation: charaRedBlackSlash .22s ease-out forwards;'));
 
 (async () => {
   const browser = await playwright.chromium.launch({ executablePath: CHROME, args: ['--no-sandbox'] });

@@ -28,7 +28,7 @@ report('A2 血崩描述三项效果齐全',
   pv.includes('恢复自身20%血量') &&
   pv.includes('获得5%此次伤害的额外血量上限加成'));
 report('A3 已加入 6★ 抽卡池末尾（历史前缀断言兼容）',
-  pv.includes("'w8_crown_shard', 'w6_butcher']") &&
+  pv.includes("'w8_crown_shard', 'w6_butcher', 'w15_blood_rage']") &&
   pv.includes("6: ['w6_genesis', 'w6_final', 'w6_cangsha', 'w6_heavenfall', 'w6_universe', 'w6_inferno', 'w6_blood_shadow', 'w6_yamato',"));
 
 /* ============ B. +25% 技能伤害 ============ */

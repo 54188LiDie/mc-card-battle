@@ -24,16 +24,16 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.167', swSrc.includes('mc-card-battle-v1.3.167'));
-report('VER game.js?v=158 (未改)', idxSrc.includes('js/game.js?v=158'));
-report('VER local-server.js?v=144', idxSrc.includes('js/local-server.js?v=144'));
-report('VER board.css?v=98 (未改)', idxSrc.includes('css/board.css?v=98'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
+report('VER js/game.js?v=221 (未改)', idxSrc.includes('js/game.js?v=221'));
+report('VER local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
+report('VER board.css?v=117 (未改)', idxSrc.includes('css/board.css?v=117'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ================= 静态：服务端门禁 ================= */
-report('SRV1 game_action 回合门禁存在 sans_miss 例外',
-  /var isSansMissResponse = data\.action === 'use_skill' && data\.skillId === 'sans_miss' &&\s*!!state\.pendingSansMiss && state\.pendingSansMiss\.targetId === gamePlayer\.id;/.test(srvSrc) &&
-  /if \(!isSansMissResponse && state\.players\[state\.currentPlayerIndex\]\.id !== gamePlayer\.id\)/.test(srvSrc));
+report('SRV1 game_action 回合门禁存在 sans_miss 例外（v33.96 含 ld1_guard 格挡）',
+  /var isSansMissResponse = data\.action === 'use_skill' &&\s*\(data\.skillId === 'sans_miss' \|\| data\.skillId === 'ld1_guard'( \|\| data\.skillId === 'dread_parry')?\) &&\s*!!state\.pendingSansMiss && state\.pendingSansMiss\.targetId === gamePlayer\.id;/.test(srvSrc) &&
+  /if \(!isSansMissResponse( && !isLidie1GuardFree)? &&\s*state\.players\[state\.currentPlayerIndex\]\.id !== gamePlayer\.id\)/.test(srvSrc));
 report('SRV2 例外仅限挂起窗口的目标玩家',
   srvSrc.includes('state.pendingSansMiss.targetId === gamePlayer.id') &&
   srvSrc.includes('避免绕过回合制随意释放技能'));
@@ -46,7 +46,7 @@ report('SRV4 测试钩子导出', srvSrc.includes('handleGameAction: handleGameA
 // v33.28 起 onclick 带 stage 参数，仍走 use_skill
 report('FE1 技能栏点击仍走 use_skill', /btn\.onclick = \(\) => useSkill\(ability\.id/.test(gameSrc));
 report('FE2 非回合放行 sans_miss（v33.22）',
-  /if \(!isMyTurn && skillId !== 'sans_miss'\)/.test(gameSrc));
+  /if \(!isMyTurn && skillId !== 'sans_miss' && (skillId !== 'ld1_guard'|!_guardFree)\)/.test(gameSrc));
 report('FE3 弹窗按钮直接发 sans_miss_response', gameSrc.includes("send('sans_miss_response', {})"));
 
 /* ================= 动态复现 ================= */

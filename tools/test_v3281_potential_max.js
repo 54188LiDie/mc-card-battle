@@ -25,10 +25,10 @@ const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'u
 const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 
 /* ==================== 静态 ==================== */
-report('S1 版本 bump（local-server v83 / game v94 / pve.js v16 / pve.css v16 / board.css v59 / sw 1.3.167）',
-  htmlSrc.includes('local-server.js?v=144') && htmlSrc.includes('game.js?v=158') &&
-  htmlSrc.includes('pve.js?v=43') && htmlSrc.includes('pve.css?v=33') &&
-  htmlSrc.includes('board.css?v=98') && swSrc.includes('1.3.167'));
+report('S1 版本 bump（local-server v83 / game v94 / pve.js v16 / pve.css v16 / board.css v59 / sw 1.3.246）',
+  htmlSrc.includes('local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('pve.js?v=60') && htmlSrc.includes('pve.css?v=43') &&
+  htmlSrc.includes('board.css?v=117') && swSrc.includes('1.3.246'));
 
 const CHAR_IDS = ['steve', 'alex', 'golem_golden', 'evoker', 'blood_abyss', 'a_camp', 'lidie4',
   'piglin_priest', 'twilight_lich', 'entity303', 'ice_mage', 'druid', 'drowned_king',
@@ -165,7 +165,7 @@ function mkFight(charId, opts) {
   me.totemAvailable = true;
   me.totemCooldown = 0;
   me.armor = 0; me.shield = 0;
-  T.applyDamage(me, 999, state, foe, { room: room });
+  T.applyDamage(me, 999, state, foe, { room: room, noPveAllyDodge: true });
   report('U5 唤魔者潜能：不死图腾回复量 10→15', me.hp === 15, { hp: me.hp });
 }
 
@@ -217,7 +217,8 @@ function mkFight(charId, opts) {
   me.zuiyeUltTurns = 3;
   me.armor = 0; me.shield = 0;
   const foeBefore = foe.hp;
-  T.applyDamage(me, 100, state, foe, { room: room });
+  // v34.05：PVE 我方角色有 10% 闪避，用 noPveAllyDodge 关闭以隔离测潜能反弹
+  T.applyDamage(me, 100, state, foe, { room: room, noPveAllyDodge: true });
   report('U9 罪烨潜能：崅炎反弹 10% 伤害', foeBefore - foe.hp === 10, { reflected: foeBefore - foe.hp });
 }
 
@@ -319,7 +320,7 @@ function mkFight(charId, opts) {
   me.effects.push({ type: 'block_stance', duration: 3 });
   me.armor = 0; me.shield = 0;
   const before = me.colderEnergy || 0;
-  T.applyDamage(me, 20, state, foe, { room: room });
+  T.applyDamage(me, 20, state, foe, { room: room, noPveAllyDodge: true });
   report('U18 Mr.colder 潜能：格挡获得 2 层充能',
     (me.colderEnergy || 0) - before === 2, { before, after: me.colderEnergy });
 }
@@ -332,7 +333,8 @@ function mkFight(charId, opts) {
   me.armor = 0; me.shield = 0;
   foe.position = { x: 3, y: 2 };
   const foeBefore = foe.hp;
-  T.applyDamage(me, 9999, state, foe, { room: room });
+  // v34.07：PVE 我方角色 10% 闪避会随机吞掉这次触发伤害导致反弹为 0，隔离随机性只测潜能反弹
+  T.applyDamage(me, 9999, state, foe, { room: room, noPveAllyDodge: true });
   report('U19 刹潜能：觉醒爆发对 2 格内敌人造成伤害',
     me.hp > 0 && foe.hp < foeBefore, { hp: me.hp, foeDmg: foeBefore - foe.hp });
 }

@@ -5,8 +5,11 @@
 const AudioSystem = (function() {
   let ctx = null;
   let masterGain = null;
+  let sfxGain = null;       // v33.61 音效专用总线：语音播放时自动压低，避免技能音效盖住台词
   let enabled = true;
   let _preloaded = false;
+  const SFX_DUCK_LEVEL = 0.34; // 语音期间音效压低到34%
+  const VOICE_GAP_MS = 2800;   // v33.64 全局语音冷却：任意两条台词至少间隔 2.8 秒
 
   function init() {
     if (ctx) return;
@@ -15,6 +18,9 @@ const AudioSystem = (function() {
       masterGain = ctx.createGain();
       masterGain.gain.value = 0.35;
       masterGain.connect(ctx.destination);
+      sfxGain = ctx.createGain();
+      sfxGain.gain.value = 1;
+      sfxGain.connect(masterGain);
       // 后台预加载全部采样音效（不阻塞首次交互）
       if (!_preloaded) { _preloaded = true; setTimeout(function() { try { preload(); } catch (e) {} }, 60); }
     } catch (e) {
@@ -75,6 +81,8 @@ const AudioSystem = (function() {
     ultCooldown: 'sounds/ult_cooldown.mp3',  // 大招完成冷却
     kill1to4: 'sounds/kill_1to4.mp3',        // 一到四杀
     kill5: 'sounds/kill_5.mp3',              // 五杀
+    // v33.71 十三章 Jump Scare 鬼叫（岛主开战/觉醒突脸，超大声）
+    ghostScream: 'sounds/ghost_scream.wav',
     // 既有
     hurt: 'sounds/hurt.mp3',
     swordStab: 'sounds/sword_stab.mp3',
@@ -115,7 +123,53 @@ const AudioSystem = (function() {
     ranked:      { synth: 'ranked' },       // PVP 排位赛
     victory:     { synth: 'victory' },      // 胜利结算
     defeat:      { synth: 'defeat' },       // 失败结算
-    story:       { synth: 'story' }         // 剧情 CG
+    story:       { synth: 'story' },        // 剧情 CG
+    // v33.58 李蝶大聪明原创曲目（汽水音乐分享链接转化）
+    the_end:     'music/bgm_the_end.mp3',      // 《The End》 - 李蝶大聪明
+    shenjiao:    'music/bgm_shenjiao.mp3',     // 《神教》 - 李蝶大聪明
+    fen:         'music/bgm_fen.mp3',          // 《焚》 - 李蝶大聪明
+    blood_cross: 'music/bgm_blood_cross.mp3',  // 《血色十字架》 - 李蝶大聪明
+    // v33.60 豆包原创曲目（局内）
+    dawn_forward: 'music/bgm_dawn_forward.mp3' // 《破晓向前》 - 李蝶/豆包AI生成
+  };
+
+  // v33.63 BGM 轮播：默认场景曲不再单曲循环，播完后依次切到李蝶原创曲目
+  const BGM_NEW_TRACKS = ['the_end', 'shenjiao', 'fen', 'blood_cross', 'dawn_forward'];
+  const BGM_BASE_TRACKS = { menu: 1, battle: 1, boss: 1, ranked: 1, pve_battle: 1, pve_hub: 1, dungeon: 1, silver_city: 1 };
+
+  // ============ v33.58 角色语音 ============
+  // lidie2 / lidie4 的语音直接取自用户提供的视频原声；其余角色为 AI 合成，贴合各自背景故事。
+  // TV-壹、香蕉猫、sans、chara 按用户要求暂不制作。
+  const VOICE_LIB = {
+    steve: { s1: ['voice/steve_s1.mp3','voice/steve_s1b.mp3'], ult: ['voice/steve_ult.mp3','voice/steve_ultb.mp3'], s2: ['voice/steve_s2.mp3','voice/steve_s2b.mp3'], s3: ['voice/steve_s3.mp3','voice/steve_s3b.mp3'], card: 'voice/steve_card.mp3', attack: 'voice/steve_attack.mp3', move: 'voice/steve_move.mp3' },
+    golem_golden: { s1: ['voice/golem_golden_s1.mp3','voice/golem_golden_s1b.mp3'], ult: ['voice/golem_golden_ult.mp3','voice/golem_golden_ultb.mp3'], s2: ['voice/golem_golden_s2.mp3','voice/golem_golden_s2b.mp3'], s3: ['voice/golem_golden_s3.mp3','voice/golem_golden_s3b.mp3'], card: 'voice/golem_golden_card.mp3', attack: 'voice/golem_golden_attack.mp3', move: 'voice/golem_golden_move.mp3' },
+    alex: { s1: ['voice/alex_s1.mp3','voice/alex_s1b.mp3'], ult: ['voice/alex_ult.mp3','voice/alex_ultb.mp3'], s2: ['voice/alex_s2.mp3','voice/alex_s2b.mp3'], s3: ['voice/alex_s3.mp3','voice/alex_s3b.mp3'], card: 'voice/alex_card.mp3', attack: 'voice/alex_attack.mp3', move: 'voice/alex_move.mp3' },
+    evoker: { s1: ['voice/evoker_s1.mp3','voice/evoker_s1b.mp3'], ult: ['voice/evoker_ult.mp3','voice/evoker_ultb.mp3'], s2: ['voice/evoker_s2.mp3','voice/evoker_s2b.mp3'], s3: ['voice/evoker_s3.mp3','voice/evoker_s3b.mp3'], card: 'voice/evoker_card.mp3', attack: 'voice/evoker_attack.mp3', move: 'voice/evoker_move.mp3' },
+    piglin_priest: { s1: ['voice/piglin_priest_s1.mp3','voice/piglin_priest_s1b.mp3'], ult: ['voice/piglin_priest_ult.mp3','voice/piglin_priest_ultb.mp3'], s2: ['voice/piglin_priest_s2.mp3','voice/piglin_priest_s2b.mp3'], s3: ['voice/piglin_priest_s3.mp3','voice/piglin_priest_s3b.mp3'], card: 'voice/piglin_priest_card.mp3', attack: 'voice/piglin_priest_attack.mp3', move: 'voice/piglin_priest_move.mp3' },
+    blood_abyss: { s1: ['voice/blood_abyss_s1.mp3','voice/blood_abyss_s1b.mp3'], ult: ['voice/blood_abyss_ult.mp3','voice/blood_abyss_ultb.mp3'], s2: ['voice/blood_abyss_s2.mp3','voice/blood_abyss_s2b.mp3'], s3: ['voice/blood_abyss_s3.mp3','voice/blood_abyss_s3b.mp3'], card: 'voice/blood_abyss_card.mp3', attack: 'voice/blood_abyss_attack.mp3', move: 'voice/blood_abyss_move.mp3' },
+    a_camp: { s1: ['voice/a_camp_s1.mp3','voice/a_camp_s1b.mp3'], ult: ['voice/a_camp_ult.mp3','voice/a_camp_ultb.mp3'], s2: ['voice/a_camp_s2.mp3','voice/a_camp_s2b.mp3'], s3: ['voice/a_camp_s3.mp3','voice/a_camp_s3b.mp3'], card: 'voice/a_camp_card.mp3', attack: 'voice/a_camp_attack.mp3', move: 'voice/a_camp_move.mp3' },
+    wither: { s1: ['voice/wither_s1.mp3','voice/wither_s1b.mp3'], ult: ['voice/wither_ult.mp3','voice/wither_ultb.mp3'], s2: ['voice/wither_s2.mp3','voice/wither_s2b.mp3'], s3: ['voice/wither_s3.mp3','voice/wither_s3b.mp3'], card: 'voice/wither_card.mp3', attack: 'voice/wither_attack.mp3', move: 'voice/wither_move.mp3' },
+    entity303: { s1: ['voice/entity303_s1.mp3','voice/entity303_s1b.mp3'], ult: ['voice/entity303_ult.mp3','voice/entity303_ultb.mp3'], s2: ['voice/entity303_s2.mp3','voice/entity303_s2b.mp3'], s3: ['voice/entity303_s3.mp3','voice/entity303_s3b.mp3'], card: 'voice/entity303_card.mp3', attack: 'voice/entity303_attack.mp3', move: 'voice/entity303_move.mp3' },
+    // v33.63 用户视频原声：蝶二 4 句（含大招斩杀）、蝶四 4 句（含击杀语音）
+    lidie4:             { s1: ['voice/lidie4_s1.mp3', 'voice/lidie4_s1b.mp3'], s2: 'voice/lidie4_s2.mp3', s3: 'voice/lidie4_s3.mp3', ult: 'voice/lidie4_ult.mp3', kill: 'voice/lidie4_kill.mp3' },
+    lidie2:             { s1: ['voice/lidie2_s1.mp3', 'voice/lidie2_s1b.mp3'], s2: ['voice/lidie2_s2.mp3', 'voice/lidie2_s2b.mp3'], s3: 'voice/lidie2_s3.mp3', ult: 'voice/lidie2_ult.mp3' },
+    twilight_lich: { s1: ['voice/twilight_lich_s1.mp3','voice/twilight_lich_s1b.mp3'], ult: ['voice/twilight_lich_ult.mp3','voice/twilight_lich_ultb.mp3'], s2: ['voice/twilight_lich_s2.mp3','voice/twilight_lich_s2b.mp3'], s3: ['voice/twilight_lich_s3.mp3','voice/twilight_lich_s3b.mp3'], card: 'voice/twilight_lich_card.mp3', attack: 'voice/twilight_lich_attack.mp3', move: 'voice/twilight_lich_move.mp3' },
+    illusionist: { s1: ['voice/illusionist_s1.mp3','voice/illusionist_s1b.mp3'], ult: ['voice/illusionist_ult.mp3','voice/illusionist_ultb.mp3'], s2: ['voice/illusionist_s2.mp3','voice/illusionist_s2b.mp3'], s3: ['voice/illusionist_s3.mp3','voice/illusionist_s3b.mp3'], card: 'voice/illusionist_card.mp3', attack: 'voice/illusionist_attack.mp3', move: 'voice/illusionist_move.mp3' },
+    sha: { s1: ['voice/sha_s1.mp3','voice/sha_s1b.mp3'], ult: ['voice/sha_ult.mp3','voice/sha_ultb.mp3'], s2: ['voice/sha_s2.mp3','voice/sha_s2b.mp3'], s3: ['voice/sha_s3.mp3','voice/sha_s3b.mp3'], card: 'voice/sha_card.mp3', attack: 'voice/sha_attack.mp3', move: 'voice/sha_move.mp3' },
+    baizhou: { s1: ['voice/baizhou_s1.mp3','voice/baizhou_s1b.mp3'], ult: ['voice/baizhou_ult.mp3','voice/baizhou_ultb.mp3'], s2: ['voice/baizhou_s2.mp3','voice/baizhou_s2b.mp3'], s3: ['voice/baizhou_s3.mp3','voice/baizhou_s3b.mp3'], card: 'voice/baizhou_card.mp3', attack: 'voice/baizhou_attack.mp3', move: 'voice/baizhou_move.mp3' },
+    drowned_king: { s1: ['voice/drowned_king_s1.mp3','voice/drowned_king_s1b.mp3'], ult: ['voice/drowned_king_ult.mp3','voice/drowned_king_ultb.mp3'], s2: ['voice/drowned_king_s2.mp3','voice/drowned_king_s2b.mp3'], s3: ['voice/drowned_king_s3.mp3','voice/drowned_king_s3b.mp3'], card: 'voice/drowned_king_card.mp3', attack: 'voice/drowned_king_attack.mp3', move: 'voice/drowned_king_move.mp3' },
+    ice_mage: { s1: ['voice/ice_mage_s1.mp3','voice/ice_mage_s1b.mp3'], ult: ['voice/ice_mage_ult.mp3','voice/ice_mage_ultb.mp3'], s2: ['voice/ice_mage_s2.mp3','voice/ice_mage_s2b.mp3'], s3: ['voice/ice_mage_s3.mp3','voice/ice_mage_s3b.mp3'], card: 'voice/ice_mage_card.mp3', attack: 'voice/ice_mage_attack.mp3', move: 'voice/ice_mage_move.mp3' },
+    druid: { s1: ['voice/druid_s1.mp3','voice/druid_s1b.mp3'], ult: ['voice/druid_ult.mp3','voice/druid_ultb.mp3'], s2: ['voice/druid_s2.mp3','voice/druid_s2b.mp3'], s3: ['voice/druid_s3.mp3','voice/druid_s3b.mp3'], card: 'voice/druid_card.mp3', attack: 'voice/druid_attack.mp3', move: 'voice/druid_move.mp3' },
+    wanderer: { s1: ['voice/wanderer_s1.mp3','voice/wanderer_s1b.mp3'], ult: ['voice/wanderer_ult.mp3','voice/wanderer_ultb.mp3'], s2: ['voice/wanderer_s2.mp3','voice/wanderer_s2b.mp3'], s3: ['voice/wanderer_s3.mp3','voice/wanderer_s3b.mp3'], card: 'voice/wanderer_card.mp3', attack: 'voice/wanderer_attack.mp3', move: 'voice/wanderer_move.mp3' },
+    creeper: { s1: ['voice/creeper_s1.mp3','voice/creeper_s1b.mp3'], ult: ['voice/creeper_ult.mp3','voice/creeper_ultb.mp3'], s2: ['voice/creeper_s2.mp3','voice/creeper_s2b.mp3'], s3: ['voice/creeper_s3.mp3','voice/creeper_s3b.mp3'], card: 'voice/creeper_card.mp3', attack: 'voice/creeper_attack.mp3', move: 'voice/creeper_move.mp3' },
+    zui_ye: { s1: ['voice/zui_ye_s1.mp3','voice/zui_ye_s1b.mp3'], ult: ['voice/zui_ye_ult.mp3','voice/zui_ye_ultb.mp3'], s2: ['voice/zui_ye_s2.mp3','voice/zui_ye_s2b.mp3'], s3: ['voice/zui_ye_s3.mp3','voice/zui_ye_s3b.mp3'], card: 'voice/zui_ye_card.mp3', attack: 'voice/zui_ye_attack.mp3', move: 'voice/zui_ye_move.mp3' },
+    ender_dragon: { s1: ['voice/ender_dragon_s1.mp3','voice/ender_dragon_s1b.mp3'], ult: ['voice/ender_dragon_ult.mp3','voice/ender_dragon_ultb.mp3'], s2: ['voice/ender_dragon_s2.mp3','voice/ender_dragon_s2b.mp3'], s3: ['voice/ender_dragon_s3.mp3','voice/ender_dragon_s3b.mp3'], card: 'voice/ender_dragon_card.mp3', attack: 'voice/ender_dragon_attack.mp3', move: 'voice/ender_dragon_move.mp3' },
+    mr_colder: { s1: ['voice/mr_colder_s1.mp3','voice/mr_colder_s1b.mp3'], ult: ['voice/mr_colder_ult.mp3','voice/mr_colder_ultb.mp3'], s2: ['voice/mr_colder_s2.mp3','voice/mr_colder_s2b.mp3'], s3: ['voice/mr_colder_s3.mp3','voice/mr_colder_s3b.mp3'], card: 'voice/mr_colder_card.mp3', attack: 'voice/mr_colder_attack.mp3', move: 'voice/mr_colder_move.mp3' },
+    villager_king: { s1: ['voice/villager_king_s1.mp3','voice/villager_king_s1b.mp3'], ult: ['voice/villager_king_ult.mp3','voice/villager_king_ultb.mp3'], s2: ['voice/villager_king_s2.mp3','voice/villager_king_s2b.mp3'], s3: ['voice/villager_king_s3.mp3','voice/villager_king_s3b.mp3'], card: 'voice/villager_king_card.mp3', attack: 'voice/villager_king_attack.mp3', move: 'voice/villager_king_move.mp3' },
+    puffer_joe: { s1: ['voice/puffer_joe_s1.mp3','voice/puffer_joe_s1b.mp3'], ult: ['voice/puffer_joe_ult.mp3','voice/puffer_joe_ultb.mp3'], s2: ['voice/puffer_joe_s2.mp3','voice/puffer_joe_s2b.mp3'], s3: ['voice/puffer_joe_s3.mp3','voice/puffer_joe_s3b.mp3'], card: 'voice/puffer_joe_card.mp3', attack: 'voice/puffer_joe_attack.mp3', move: 'voice/puffer_joe_move.mp3' },
+    mustard: { s1: ['voice/mustard_s1.mp3','voice/mustard_s1b.mp3'], ult: ['voice/mustard_ult.mp3','voice/mustard_ultb.mp3'], s2: ['voice/mustard_s2.mp3','voice/mustard_s2b.mp3'], s3: ['voice/mustard_s3.mp3','voice/mustard_s3b.mp3'], card: 'voice/mustard_card.mp3', attack: 'voice/mustard_attack.mp3', move: 'voice/mustard_move.mp3' },
+    wither_storm_boss: { s1: ['voice/wither_storm_boss_s1.mp3','voice/wither_storm_boss_s1b.mp3'], ult: ['voice/wither_storm_boss_ult.mp3','voice/wither_storm_boss_ultb.mp3'], s2: ['voice/wither_storm_boss_s2.mp3','voice/wither_storm_boss_s2b.mp3'], s3: ['voice/wither_storm_boss_s3.mp3','voice/wither_storm_boss_s3b.mp3'], card: 'voice/wither_storm_boss_card.mp3', attack: 'voice/wither_storm_boss_attack.mp3', move: 'voice/wither_storm_boss_move.mp3' },
+    execution_dragon: { s1: ['voice/execution_dragon_s1.mp3','voice/execution_dragon_s1b.mp3'], ult: ['voice/execution_dragon_ult.mp3','voice/execution_dragon_ultb.mp3'], s2: ['voice/execution_dragon_s2.mp3','voice/execution_dragon_s2b.mp3'], s3: ['voice/execution_dragon_s3.mp3','voice/execution_dragon_s3b.mp3'], card: 'voice/execution_dragon_card.mp3', attack: 'voice/execution_dragon_attack.mp3', move: 'voice/execution_dragon_move.mp3' },
   };
 
   // ============ v33.46 程序化背景音乐合成器 ============
@@ -262,10 +316,17 @@ const AudioSystem = (function() {
   const _bgmLoading = {};   // name -> [resolve...]
   let musicGain = null;     // 音乐专用音量节点（独立于音效总音量）
   let bgmEnabled = true;    // 音乐开关（与音效开关分离）
-  let _bgmVol = 0.45;       // 音乐音量（低于音效，避免盖住打击感）
+  let _bgmVol = 0.38;       // 音乐音量（v33.60 下调，低于角色语音，避免盖住台词）
   let _bgmSrc = null;       // 当前循环源
   let _bgmName = null;      // 当前曲名
   let _bgmRequested = null; // 正在请求的曲名（防同曲重复启动）
+  let _bgmPlaylist = null;  // v33.63 当前轮播歌单
+  let _bgmPlaylistIndex = 0;
+  const _voiceBuffers = {};   // path -> AudioBuffer
+  const _voiceLoading = {};   // path -> Promise
+  let _voiceSrc = null;       // 当前语音源（同一时刻只播一条）
+  let _lastVoiceAt = {};      // 同一句台词节流
+  let _lastAnyVoiceAt = 0;    // v33.64 全局语音冷却：任意角色台词之间至少间隔，避免频繁开口
 
   function _ensureMusicGain() {
     if (musicGain || !ctx) return;
@@ -309,6 +370,7 @@ const AudioSystem = (function() {
   }
 
   function _stopBgmInternal(fade) {
+    _bgmPlaylist = null; _bgmPlaylistIndex = 0;
     if (!_bgmSrc) { _bgmRequested = null; return; }
     var src = _bgmSrc; _bgmSrc = null; _bgmName = null; _bgmRequested = null;
     if (musicGain && fade > 0 && ctx) {
@@ -322,7 +384,43 @@ const AudioSystem = (function() {
     }
   }
 
-  // 播放背景音乐（循环）；同曲不重启，可传入 volume 调整
+  // v33.63 轮播内部播放：playlist 存在时单曲不循环，播完自动切下一首
+  function _startBgmTrack(name, playlist, opts, reqToken) {
+    loadMusic(name).then(function(buf) {
+      if (!buf || reqToken !== _bgmRequested) return; // 期间已切换别的曲子
+      var old = _bgmSrc;
+      _bgmSrc = null; _bgmName = null;
+      if (old && musicGain && opts.fade > 0 && ctx) {
+        var t0 = ctx.currentTime;
+        musicGain.gain.cancelScheduledValues(t0);
+        musicGain.gain.setValueAtTime(Math.max(0.0001, musicGain.gain.value), t0);
+        musicGain.gain.linearRampToValueAtTime(0.0001, t0 + opts.fade);
+        setTimeout(function() { try { old.stop(); } catch (e) {} }, opts.fade * 1000 + 60);
+      } else if (old) {
+        try { old.stop(); } catch (e) {}
+      }
+      var src = ctx.createBufferSource();
+      src.buffer = buf; src.loop = !playlist;
+      src.connect(musicGain);
+      var now = ctx.currentTime;
+      musicGain.gain.cancelScheduledValues(now);
+      musicGain.gain.setValueAtTime(0.0001, now);
+      musicGain.gain.linearRampToValueAtTime(bgmEnabled ? _bgmVol : 0, now + Math.max(0.05, opts.fade));
+      if (playlist) {
+        src.onended = function() {
+          if (_bgmSrc !== src) return; // 已被新歌单/切屏接管
+          _bgmPlaylistIndex = (_bgmPlaylistIndex + 1) % playlist.length;
+          var next = playlist[_bgmPlaylistIndex];
+          _bgmRequested = next;
+          _startBgmTrack(next, playlist, { fade: 0.6 }, next);
+        };
+      }
+      try { src.start(); } catch (e) {}
+      _bgmSrc = src; _bgmName = name; _bgmRequested = name;
+    });
+  }
+
+  // 播放背景音乐；默认场景曲播完后轮播李蝶原创曲，同曲不重启
   function playBgm(name, opts) {
     if (!enabled) return;
     if (!ctx) init();
@@ -331,26 +429,20 @@ const AudioSystem = (function() {
     if (!ctx) return;
     opts = opts || {};
     if (opts.volume !== undefined) _bgmVol = opts.volume;
+    var playlist = opts.noPlaylist ? null : (BGM_BASE_TRACKS[name] ? [name].concat(BGM_NEW_TRACKS) : null);
+    // 同一歌单正在轮播时，重复切屏不从头重启
+    if (playlist && _bgmPlaylist && playlist[0] === _bgmPlaylist[0] && playlist.indexOf(_bgmName) >= 0) {
+      if (musicGain) musicGain.gain.value = bgmEnabled ? _bgmVol : 0;
+      return;
+    }
     if (_bgmRequested === name || _bgmName === name) {
       if (musicGain) musicGain.gain.value = bgmEnabled ? _bgmVol : 0;
       return;
     }
+    _bgmPlaylist = playlist;
+    _bgmPlaylistIndex = 0;
     _bgmRequested = name;
-    loadMusic(name).then(function(buf) {
-      if (!buf || _bgmRequested !== name) return; // 期间已切换别的曲子
-      _stopBgmInternal(0.7);
-      _bgmRequested = name;
-      var src = ctx.createBufferSource();
-      src.buffer = buf; src.loop = true;
-      src.connect(musicGain);
-      var fade = opts.fade === undefined ? 1.4 : opts.fade;
-      var now = ctx.currentTime;
-      musicGain.gain.cancelScheduledValues(now);
-      musicGain.gain.setValueAtTime(0.0001, now);
-      musicGain.gain.linearRampToValueAtTime(bgmEnabled ? _bgmVol : 0, now + Math.max(0.05, fade));
-      try { src.start(); } catch (e) {}
-      _bgmSrc = src; _bgmName = name;
-    });
+    _startBgmTrack(name, playlist, { fade: opts.fade === undefined ? 1.4 : opts.fade }, name);
   }
 
   function stopBgm(fade) {
@@ -371,6 +463,102 @@ const AudioSystem = (function() {
     if (musicGain && bgmEnabled) musicGain.gain.value = v;
   }
 
+  // 加载角色语音（同一路径并发请求合并，解码后缓存）
+  function loadVoice(path) {
+    if (_voiceBuffers[path]) return Promise.resolve(_voiceBuffers[path]);
+    if (_voiceLoading[path]) return _voiceLoading[path];
+    if (!ctx) init();
+    if (!ctx) return Promise.resolve(null);
+    _voiceLoading[path] = fetch(path)
+      .then(function(res) { return res.arrayBuffer(); })
+      .then(function(buf) { return ctx.decodeAudioData(buf); })
+      .then(function(decoded) { _voiceBuffers[path] = decoded; _voiceLoading[path] = null; return decoded; })
+      .catch(function() { _voiceLoading[path] = null; return null; });
+    return _voiceLoading[path];
+  }
+
+  // 播放角色语音。kind: idle / s1 / s2 / s3 / ult / card / attack / move / kill。
+  // v33.60：技能槽为多句数组时随机选一句，尽量避免与上一句相同；语音音量高于 BGM。
+  // 语音不覆盖 BGM 音量控制：走 masterGain，并受音效总开关约束。
+  var _lastVoicePath = {};    // 每个角色每个技能槽上次播放的路径（避免连续重复）
+  var _voiceDuckTimer = null; // v33.61 语音结束后恢复音效音量的定时器
+  // v33.61 语音播放期间把音效总线压低，结束再渐入，保证台词不被技能音效盖住
+  function duckSfxForVoice(seconds) {
+    if (!ctx || !sfxGain) return;
+    var now = ctx.currentTime;
+    sfxGain.gain.cancelScheduledValues(now);
+    sfxGain.gain.setValueAtTime(sfxGain.gain.value, now);
+    sfxGain.gain.linearRampToValueAtTime(SFX_DUCK_LEVEL, now + 0.05);
+    if (_voiceDuckTimer) clearTimeout(_voiceDuckTimer);
+    _voiceDuckTimer = setTimeout(function () {
+      if (!ctx || !sfxGain) return;
+      var t = ctx.currentTime;
+      sfxGain.gain.cancelScheduledValues(t);
+      sfxGain.gain.setValueAtTime(sfxGain.gain.value, t);
+      sfxGain.gain.linearRampToValueAtTime(1, t + 0.18);
+      _voiceDuckTimer = null;
+    }, Math.max(180, (seconds || 1.2) * 1000 + 120));
+  }
+  function playVoice(charId, kind, opts) {
+    var lib = VOICE_LIB[charId];
+    if (!lib || !enabled) return false;
+    var key = kind || 's1';
+    // v33.63 击杀语音只有明确登记的角色才播，不回退到一技能台词
+    if (key === 'kill' && !lib.kill) return false;
+    var entry = lib[key] || lib.s1 || lib.idle;
+    if (!entry) return false;
+    var path;
+    if (Array.isArray(entry)) {
+      if (entry.length === 1) path = entry[0];
+      else {
+        var last = _lastVoicePath[charId + '|' + key];
+        var pick = entry[Math.floor(Math.random() * entry.length)];
+        if (entry.length > 1 && pick === last) pick = entry[(entry.indexOf(pick) + 1) % entry.length];
+        path = pick;
+      }
+    } else path = entry;
+    _lastVoicePath[charId + '|' + key] = path;
+    opts = opts || {};
+    var now = Date.now();
+    // v33.64 同句节流 900ms → 4s，并执行全局冷却：少量出现，不连续开口
+    if (!opts.force && now - (_lastVoiceAt[path] || 0) < (opts.throttle || 4000)) return false;
+    if (!opts.force && now - _lastAnyVoiceAt < VOICE_GAP_MS) return false;
+    if (!ctx) init();
+    if (!ctx) return false;
+    resume();
+    _lastVoiceAt[path] = now;
+    _lastAnyVoiceAt = now;
+    loadVoice(path).then(function(buf) {
+      if (!buf || !ctx) return;
+      try { if (_voiceSrc) _voiceSrc.stop(); } catch (e) {}
+      var src = ctx.createBufferSource();
+      var gain = ctx.createGain();
+      src.buffer = buf;
+      // v33.61 语音音量提高到 1.45（高于 BGM 0.38，也高于被压低后的技能音效）
+      gain.gain.value = opts.volume === undefined ? 1.45 : opts.volume;
+      src.connect(gain); gain.connect(masterGain);
+      duckSfxForVoice(buf.duration || 1.2); // v33.61 台词期间压低音效，结束后恢复
+      src.onended = function() { if (_voiceSrc === src) _voiceSrc = null; };
+      try { src.start(); } catch (e) { return; }
+      _voiceSrc = src;
+    });
+    return true;
+  }
+
+  function stopVoice() {
+    if (!_voiceSrc) return;
+    try { _voiceSrc.stop(); } catch (e) {}
+    _voiceSrc = null;
+    // 提前打断语音时立即恢复音效，避免长时间处于压低状态
+    if (_voiceDuckTimer) { clearTimeout(_voiceDuckTimer); _voiceDuckTimer = null; }
+    if (ctx && sfxGain) {
+      var t = ctx.currentTime;
+      sfxGain.gain.cancelScheduledValues(t);
+      sfxGain.gain.setValueAtTime(sfxGain.gain.value, t);
+      sfxGain.gain.linearRampToValueAtTime(1, t + 0.12);
+    }
+  }
+
   // 播放已解码的采样（180ms 节流，避免多重受伤音效叠成爆音）
   function playSample(name, volume) {
     if (!samples[name]) return;
@@ -382,7 +570,7 @@ const AudioSystem = (function() {
     var gain = ctx.createGain();
     gain.gain.value = volume === undefined ? 0.8 : volume;
     src.connect(gain);
-    gain.connect(masterGain);
+    gain.connect(sfxGain || masterGain); // v33.61 语音播放时统一压低音效
     src.start();
   }
 
@@ -404,7 +592,7 @@ const AudioSystem = (function() {
     gain.gain.linearRampToValueAtTime(volume, now + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
-    gain.connect(masterGain);
+    gain.connect(sfxGain || masterGain); // v33.61 语音期间闪避技能音效
     osc.start(now);
     osc.stop(now + duration);
   }
@@ -429,7 +617,7 @@ const AudioSystem = (function() {
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     source.connect(filter);
     filter.connect(gain);
-    gain.connect(masterGain);
+    gain.connect(sfxGain || masterGain); // v33.61 语音期间闪避技能音效
     source.start(now);
     source.stop(now + duration);
   }
@@ -885,9 +1073,21 @@ const AudioSystem = (function() {
     init, play, playAny, preload, toggle, isEnabled, resume,
     // 背景音乐
     playBgm, stopBgm, toggleBgm, isBgmEnabled, setBgmVolume,
+    // v33.58 角色语音
+    playVoice, stopVoice,
     // 只读诊断（测试/排障用）
     getBgmState: function() {
-      return { name: _bgmName, requested: _bgmRequested, enabled: bgmEnabled, volume: _bgmVol, buffered: Object.keys(_bgmBuffers), lib: Object.keys(BGM_LIB), synth: Object.keys(SYNTH_TRACKS) };
+      return { name: _bgmName, requested: _bgmRequested, enabled: bgmEnabled, volume: _bgmVol, playlist: _bgmPlaylist ? _bgmPlaylist.slice() : null, playlistIndex: _bgmPlaylistIndex, buffered: Object.keys(_bgmBuffers), lib: Object.keys(BGM_LIB), synth: Object.keys(SYNTH_TRACKS) };
+    },
+    getVoiceCatalog: function() {
+      var out = {};
+      Object.keys(VOICE_LIB).forEach(function(k) { out[k] = Object.keys(VOICE_LIB[k]); });
+      return out;
+    },
+    // v33.61 混音诊断：测试用例断言语音/技能音效音量关系
+    getMixState: function() {
+      return { voiceGain: 1.45, sfxDuck: SFX_DUCK_LEVEL, sfxGain: sfxGain ? sfxGain.gain.value : null,
+               voiceGap: VOICE_GAP_MS, voiceThrottle: 4000 };
     }
   };
 })();

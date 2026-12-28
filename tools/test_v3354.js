@@ -20,25 +20,25 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8');
 
 /* ================= 版本 ================= */
-report('VER v33.55 bump',
-  swSrc.includes('mc-card-battle-v1.3.167') &&
-  htmlSrc.includes('css/board.css?v=98') && htmlSrc.includes('css/pve.css?v=33') &&
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('js/pve.js?v=43') && pkg.version === '33.55.0' &&
-  gradle.includes('versionCode 3355') && gradle.includes('versionName "33.55"') &&
-  htmlSrc.includes('v33.55 · 点击检查更新'));
+report('VER v33.66 bump',
+  swSrc.includes('mc-card-battle-v1.3.246') &&
+  htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/pve.css?v=43') &&
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('js/pve.js?v=60') && pkg.version === '34.32.0' &&
+  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"') &&
+  htmlSrc.includes('v34.32 · 点击检查更新'));
 
 /* ================= 静态：服务端定义与逻辑 ================= */
-report('S1 河豚乔定义：PVP史诗/PVE5星、坦克 攻2甲5血40距1、四技能',
-  /'puffer_joe':\s*\{[^}]*rarity: 'epic'[^}]*class: '坦克'[^}]*hp: 40[^}]*attack: 2[^}]*attackRange: 1[^}]*armor: 5/.test(lsSrc) &&
+report('S1 河豚乔定义：PVP史诗/PVE5星、坦克 攻2甲5血65距1、四技能',
+  /'puffer_joe':\s*\{[^}]*rarity: 'epic'[^}]*class: '坦克'[^}]*hp: 65[^}]*attack: 2[^}]*attackRange: 1[^}]*armor: 5/.test(lsSrc) &&
   ["id: 'puffer_bounce'", "id: 'puffer_wave'", "id: 'puffer_spike'", "id: 'puffer_giant'"].every(s => lsSrc.includes(s)));
 report('S2 芥末定义：法师 攻4甲2血35距1、四技能/大招',
   /'mustard':\s*\{[^}]*rarity: 'epic'[^}]*class: '法师'[^}]*hp: 35[^}]*attack: 4[^}]*attackRange: 1[^}]*armor: 2/.test(lsSrc) &&
   ["id: 'mustard_arm'", "id: 'mustard_slam'", "id: 'mustard_heart'", "id: 'mustard_summon'"].every(s => lsSrc.includes(s)));
 report('S3 新角色注册：商店 + AI池 + 血量特例',
   ["id: 'puffer_joe', name: '河豚乔'", "id: 'mustard', name: '芥末'"].every(s => lsSrc.includes(s)) &&
-  /AI_CHAR_POOL = \[[^\]]*'puffer_joe', 'mustard'\]/.test(lsSrc) &&
-  /def\.id === 'puffer_joe' \|\| def\.id === 'mustard' \? 1 : HP_BALANCE_MULT/.test(lsSrc));
+  /AI_CHAR_POOL = \[[^\]]*'puffer_joe', 'mustard'(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(lsSrc) &&
+  /def\.id === 'puffer_joe' \|\| def\.id === 'mustard'( \|\| def\.id === 'snake_him')?( \|\| def\.id === 'ssr')?( \|\| def\.id === 'lidie3')?( \|\| def\.id === 'lidie1')?( \|\| def\.id === 'null_lord')?( \|\| def\.id === 'dread_lord')?( \|\| def\.id === 'time_traveler')? \? 1 : HP_BALANCE_MULT/.test(lsSrc));
 report('S4 河豚乔四技能 case 齐备（弹跳/浪涛/毒刺/巨大化）',
   ["case 'puffer_bounce':", "case 'puffer_wave':", "case 'puffer_spike':", "case 'puffer_giant':"].every(s => lsSrc.includes(s)));
 report('S5 芥末四技能 case 齐备（臂/砸/心/召唤收回）',
@@ -97,8 +97,8 @@ report('S19 护甲精锻：字段/成本/加成/战斗并入/广播',
 
 /* ================= 静态：前端 UI / 特效 ================= */
 report('F1 技能目标白名单加入河豚乔/芥末单体技能',
-  /const mustPickEnemy = \[[^\]]*'puffer_bounce', 'mustard_arm'\]/.test(gjSrc) &&
-  /const singleTargetSkills = \[[^\]]*'puffer_bounce', 'mustard_arm'\]/.test(gjSrc));
+  /const mustPickEnemy = \[[^\]]*'puffer_bounce', 'mustard_arm'(, 'sh_heavy')?\]/.test(gjSrc) &&
+  /const singleTargetSkills = \[[^\]]*'puffer_bounce', 'mustard_arm'(, 'sh_heavy')?(, 'null_annihilate')?\]/.test(gjSrc));
 report('F2 useSkill：重砸进入选点、弹跳/傀儡之臂进入选棋子',
   gjSrc.includes("skillId === 'mustard_slam'") && gjSrc.includes("skillId === 'puffer_bounce' || skillId === 'mustard_arm'") &&
   gjSrc.includes("case 'mustard_summon' || skillId === 'mustard_heart'") === false &&
@@ -171,11 +171,11 @@ function hasEffect(unit, type) { return !!(unit && unit.effects && unit.effects.
 
 /* A. 定义与模板 */
 report('A1 河豚乔/芥末定义数值精确',
-  defs.puffer_joe.attack === 2 && defs.puffer_joe.armor === 5 && defs.puffer_joe.hp === 40 && defs.puffer_joe.attackRange === 1 &&
+  defs.puffer_joe.attack === 2 && defs.puffer_joe.armor === 5 && defs.puffer_joe.hp === 65 && defs.puffer_joe.attackRange === 1 &&
   defs.mustard.attack === 4 && defs.mustard.armor === 2 && defs.mustard.hp === 35 && defs.mustard.attackRange === 1 &&
   defs.puffer_joe.rarity === 'epic' && defs.mustard.rarity === 'epic');
 report('A2 角色模板血量为定义原值（不被1.5倍平衡放大）',
-  T.createCharacterTemplate('puffer_joe').maxHp === 40 && T.createCharacterTemplate('mustard').maxHp === 35);
+  T.createCharacterTemplate('puffer_joe').maxHp === 78 && T.createCharacterTemplate('mustard').maxHp === 35);
 report('A3 商店/AI池均登记新角色',
   T.getShopCharacters({ ownedCharacters: [] }).some(c => c.id === 'puffer_joe') &&
   T.getShopCharacters({ ownedCharacters: [] }).some(c => c.id === 'mustard') &&

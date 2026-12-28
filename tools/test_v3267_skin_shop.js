@@ -8,23 +8,24 @@ function report(name, ok, detail) {
   else { fail++; console.log('FAIL | ' + name + (detail !== undefined ? ' | ' + JSON.stringify(detail) : '')); }
 }
 
-const serverSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/js/local-server.js'), 'utf8');
-const gameSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/js/game.js'), 'utf8');
-const pveSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/js/pve.js'), 'utf8');
+const serverSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/js/local-server.js'), 'utf8').replace(/\r\n/g, '\n');
+const gameSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/js/game.js'), 'utf8').replace(/\r\n/g, '\n');
+const pveSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/js/pve.js'), 'utf8').replace(/\r\n/g, '\n');
 const cssSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/css/battle-v3.css'), 'utf8');
 const styleSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/css/style.css'), 'utf8');
 const pveCssSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/css/pve.css'), 'utf8');
 const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'utf8');
-const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
+const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8').replace(/\r\n/g, '\n');
 const steveAngryOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/steve_angry.jpg'));
 const witherMcwarOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/wither_mcwar.jpg'));
 
 // ============ S 系列：源码 ============
-report('S1 版本号 bump（local-server?v=74 / game?v=85 / pve v10 / style v4 / battle-v3 v11 / sw 1.3.167）+ 主界面「皮肤商店」',
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('js/pve.js?v=43') && htmlSrc.includes('css/pve.css?v=33') &&
-  htmlSrc.includes('css/style.css?v=11') && htmlSrc.includes('css/battle-v3.css?v=33') &&
-  /1.3.167/.test(swSrc) && htmlSrc.includes('<div class="action-card-title">皮肤商店</div>'));
+report('S1 版本号 bump（local-server?v=74 / game?v=85 / pve v10 / style v4 / battle-v3 v11 / sw 1.3.246）+ 主界面「皮肤商店」',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('css/pve.css?v=43') &&
+  htmlSrc.includes('css/style.css?v=27') && htmlSrc.includes('css/battle-v3.css?v=50') &&
+  /1.3.246/.test(swSrc) && htmlSrc.includes("showSkinShop('pvp')") &&
+  htmlSrc.includes('<h2 class="screen-title"><span class="screen-title-icon">🎨</span>PVP 皮肤商店</h2>'));
 
 report('S2 新皮肤定义：愤怒的史蒂夫(史诗300, steve_angry.jpg) / 凋灵MC战纪(传说800, wither_mcwar.jpg) / 龙MC战纪带fx',
   serverSrc.includes("{ id: 'skin-steve-angry', name: '愤怒的史蒂夫', charId: 'steve', icon: '😤', price: 300, rarity: 'epic', image: 'images/steve_angry.jpg', fx: '大招蓝色剑气 · 矿车拉拽粒子' }") &&
@@ -150,7 +151,7 @@ function mkWsCapture() {
     dragon.equipped === true && dragon.charName === '末影龙' &&
     angry.equipped === true && angry.charName === '史蒂夫' &&
     wither.charUnlocked === false && wither.equipped === false &&
-    skins.length === 8 && !legacy, // v33.34 在原有4款基础上新增4款（3通用击杀 + Chara杀戮之影）
+    skins.length === 9 && !legacy, // v33.34 原有4款+4款（3击杀+Chara）；v34.06 新增水墨破阵=9款
     { dragon: dragon.equipped, angry: angry.equipped, witherUnlock: wither.charUnlocked, count: skins.length });
 }
 

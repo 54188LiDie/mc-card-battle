@@ -79,10 +79,10 @@ report('S8 光束目标端箭头 + 攻击线非对称渐变，方向可读',
   /border-left: 8px solid/.test(boardSrc) &&
   /background: linear-gradient\(90deg, rgba\(255,102,0,0\) 0%, #ff6600 30%, #ffcc66 78%, #fff4c4 100%\)/.test(boardSrc), {});
 
-report('S9 版本号：board.css?v=98 / style.css?v=11 / game.js?v=158 / sw 1.3.167 / local-server?v=91',
-  htmlSrc.includes('css/board.css?v=98') && htmlSrc.includes('css/style.css?v=11') &&
-  htmlSrc.includes('js/game.js?v=158') && htmlSrc.includes('js/local-server.js?v=144') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.167'"), {});
+report('S9 版本号：board.css?v=117 / style.css?v=13 / js/game.js?v=221 / sw 1.3.246 / local-server?v=91',
+  htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/style.css?v=27') &&
+  htmlSrc.includes('js/game.js?v=221') && htmlSrc.includes('js/local-server.js?v=194') &&
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"), {});
 
 report('S10 对象池复用时清空内联样式，--fxang 不会残留上一次角度',
   /function fxTake\(layer\)[\s\S]{0,700}el\.style\.cssText = '';/.test(gameSrc), {});

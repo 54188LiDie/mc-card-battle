@@ -23,14 +23,14 @@ const cloudPkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'cloud', 'package.js
 const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8');
 
 /* ================= 版本 ================= */
-report('VER v33.55 bump',
-  swSrc.includes('mc-card-battle-v1.3.167') &&
-  htmlSrc.includes('css/board.css?v=98') && htmlSrc.includes('css/pve.css?v=33') &&
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('js/pve.js?v=43') && pkg.version === '33.55.0' &&
-  cloudPkg.version === '33.55.0' &&
-  gradle.includes('versionCode 3355') && gradle.includes('versionName "33.55"') &&
-  htmlSrc.includes('v33.55 · 点击检查更新'));
+report('VER v33.66 bump',
+  swSrc.includes('mc-card-battle-v1.3.246') &&
+  htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/pve.css?v=43') &&
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('js/pve.js?v=60') && pkg.version === '34.32.0' &&
+  cloudPkg.version === '34.32.0' &&
+  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"') &&
+  htmlSrc.includes('v34.32 · 点击检查更新'));
 
 /* ================= 静态：PVE 仓库 / 护甲栏 ================= */
 report('P1 PVE 仓库入口按钮 + openWarehouse API 导出',
@@ -44,12 +44,14 @@ report('P2 仓库内升级后原地重绘弹窗（不跳回角色页）',
    'function whGearLvUp(gid) { if (levelUpGear(gid)) { warehouseModal(); updateWalletUI(); } }',
    'function whGearBreak(gid) { if (breakthroughGear(gid)) { warehouseModal(); updateWalletUI(); } }',
    'function whGearRefine(gid) { if (refineGear(gid)) { warehouseModal(); updateWalletUI(); } }'].every(s => pvSrc.includes(s)));
-report('P3 护甲装备栏说明行移入 pve-opt-name，与武器卡片结构一致',
-  pvSrc.includes('v33.55：潜能/精锻/被动说明移入 pve-opt-name 内') &&
-  /'<span class="pve-wpn-btns">'[\s\S]{0,2000}\(gp\.potential > 0 \? '<span class="pve-pot-line">[\s\S]{0,500}\(gr\.refine > 0 \? '<span class="pve-pot-line">[\s\S]{0,500}\(g\.passive \? '<span class="pve-wpn-passive">/.test(pvSrc));
-report('P4 精锻按钮固定短文案（材料移入 title）',
+report('P3 护甲潜能/精锻/被动说明在全屏详情中展示（v34.19 卡片重构）',
+  pvSrc.includes('function gearDetailModal(kind, id, cid, back)') &&
+  pvSrc.includes('<div class="pve-gd-row"><span>潜能</span>') &&
+  pvSrc.includes('<div class="pve-gd-row"><span>精锻</span>') &&
+  pvSrc.includes('pve-gd-passive'));
+report('P4 精锻按钮材料提示（材料移入 title / 全屏详情展示）',
   pvSrc.includes('title="\' + matListText(gRefineCost) + \'"') &&
-  (pvSrc.match(/⚒ 精锻<\/button>/g) || []).length >= 2 &&
+  pvSrc.includes("⚒ 精锻（' + matListText(gRefineCost) + '）") &&
   !pvSrc.includes('⚒ 精锻 \' + matListText'));
 report('P5 PVE 装备栏对齐 CSS（说明行独占/按钮不换行/数值右对齐）',
   pveCss.includes('.pve-opt-name { display: block; line-height: 1.5; }') &&
@@ -84,8 +86,8 @@ report('D5 死亡特效坐标含 zoom、CSS 只用 --piece-size 自适应（未�
 
 /* ================= 静态：香蕉猫大招 ================= */
 report('B1 香蕉猫大招开局进入冷却（createGameState 预置 moonfall CD）',
-  /skillCooldowns: \(charData\.id === 'banana_cat'\)[\s\S]{0,160}moonfall: \(charData\.ultimate && charData\.ultimate\.cd\) \|\| 7/.test(lsSrc) &&
-  /id: 'moonfall', name: '月辉坠星', cd: 7, description: '[^']*3格内[^']*开局即进入冷却'/.test(lsSrc));
+  /skillCooldowns: \(charData\.id === 'banana_cat'\)[\s\S]{0,160}moonfall: \(charData\.ultimate && charData\.ultimate\.cd\) \|\| 4/.test(lsSrc) &&
+  /id: 'moonfall', name: '月辉坠星', cd: 4, description: '[^']*3格内[^']*开局即进入冷却'/.test(lsSrc));
 report('B2 大招只打 3 格内敌人 + 无目标提示',
   /var mfEnemies = \(state\.players \|\| \[\]\)\.filter\(function \(p\) \{[\s\S]{0,300}manhattanDistance\(player\.position, p\.position\) <= 3;/.test(lsSrc) &&
   lsSrc.includes("message: '3格内没有敌人可砸'"));
@@ -242,8 +244,8 @@ report('A1 芥末角色模板可用（傀儡基础攻击见 M4 静态 + A2~A4 �
   T.handleUseSkill(ctx.room, ctx.me, { skillId: 'moonfall' });
   report('D2 3 格内敌人被陨石命中', ctx.foe.hp < hp0, { hp0: hp0, hp: ctx.foe.hp });
 }
-report('D3 香蕉猫开局 CD 来源：createGameState 预置（见 B1 静态），大招 CD=7',
-  typeof T.createGameState === 'function' && !!defs.banana_cat && defs.banana_cat.ultimate.cd === 7);
+report('D3 香蕉猫开局 CD 来源：createGameState 预置（见 B1 静态），大招 CD=4',
+  typeof T.createGameState === 'function' && !!defs.banana_cat && defs.banana_cat.ultimate.cd === 4);
 
 /* E. 三叉戟狂欢 18 伤 */
 {

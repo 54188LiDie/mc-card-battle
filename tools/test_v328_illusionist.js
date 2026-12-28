@@ -437,7 +437,7 @@ async function makeGame(page) {
   });
   report('B11 幻术空间分身加成：攻5 → 伤害6（×1.2）', b11.dmg === 6 && b11.multiplier === true, 'dmg=' + b11.dmg);
 
-  // ---- B12 幻术之箭 15伤 + 吸血 ----
+  // ---- B12 幻术之箭 17伤 + 吸血（v33.95 15→17） ----
   const b12 = await page.evaluate(() => {
     const room = window.__t.room('1v1'); const st = room.state;
     const me = window.__t.me(room); const foe = window.__t.foe(room);
@@ -449,23 +449,23 @@ async function makeGame(page) {
     T.handleUseSkill(room, me, { skillId: 'illusion_arrow', targetId: foe.id });
     return { dmg: 200 - foe.hp, healed: me.hp - (me.maxHp - 10), cd: me.skillCooldowns['illusion_arrow'] };
   });
-  report('B12 幻术之箭：15伤 + 吸血2（round(15×0.1)）+ cd2', b12.dmg === 15 && b12.healed === 2 && b12.cd === 2, JSON.stringify(b12));
+  report('B12 幻术之箭：17伤 + 吸血2（round(17×0.1)）+ cd2（v33.95）', b12.dmg === 17 && b12.healed === 2 && b12.cd === 2, JSON.stringify(b12));
 
-  // ---- B13 回魂：后撤2格 + 5+10%已损 ----
+  // ---- B13 回魂：后撤2格 + 7+10%已损（v33.95 基础5→7） ----
   const b13 = await page.evaluate(() => {
     const room = window.__t.room('1v1'); const st = room.state;
     const me = window.__t.me(room); const foe = window.__t.foe(room);
     const T = window.LocalGameServer._test;
     me.skillCooldowns = {};
     me.position = { x: 4, y: 4 }; foe.position = { x: 4, y: 5 };
-    foe.armor = 0; foe.effects = []; foe.shield = 0; foe.hp = 185; // 固定已损15，清除前序用例残留护甲（否则固定减伤2 → dmg5 偶发）
-    const foeHpBefore = foe.hp; // 185，已损15 → 伤害 5+2=7
+    foe.armor = 0; foe.effects = []; foe.shield = 0; foe.hp = 185; // 固定已损15，清除前序用例残留护甲
+    const foeHpBefore = foe.hp; // 185，已损15 → 伤害 7+2=9（v33.95）
     const distBefore = Math.abs(me.position.x - foe.position.x) + Math.abs(me.position.y - foe.position.y);
     T.handleUseSkill(room, me, { skillId: 'soul_recoil', targetId: foe.id });
     const distAfter = Math.abs(me.position.x - foe.position.x) + Math.abs(me.position.y - foe.position.y);
     return { dmg: foeHpBefore - foe.hp, distBefore, distAfter, cd: me.skillCooldowns['soul_recoil'] };
   });
-  report('B13 回魂：伤害7(5+10%已损) + 拉开距离 + cd2', b13.dmg === 7 && b13.distAfter > b13.distBefore && b13.cd === 2, JSON.stringify(b13));
+  report('B13 回魂：伤害9(7+10%已损) + 拉开距离 + cd2（v33.95）', b13.dmg === 9 && b13.distAfter > b13.distBefore && b13.cd === 2, JSON.stringify(b13));
 
   // ---- B14 每小回合召唤物行动（敌方恼鬼在真人回合也攻击） ----
   const b14 = await page.evaluate(() => {
@@ -564,7 +564,8 @@ async function makeGame(page) {
   const gSrc = fs.readFileSync(ROOT + '/js/game.js', 'utf8');
   const cssSrc = fs.readFileSync(ROOT + '/css/board.css', 'utf8');
   report('C1 renderCloneThreads 已挂主渲染循环', gSrc.indexOf('renderCloneThreads();') !== -1 && gSrc.indexOf('function renderCloneThreads()') !== -1);
-  report('C2 本体紫色特效类 space-master 接入渲染', gSrc.indexOf('const spaceMaster = p.effects') !== -1 && gSrc.indexOf("'space-master'") !== -1);
+  // v33.95 同步：effects 重构为 _et 集合后写法改为 _et.has('illusion_space') ? 'space-master' : ''
+  report('C2 本体紫色特效类 space-master 接入渲染', /const spaceMaster = _et\.has\('illusion_space'\) \? 'space-master'/.test(gSrc) && gSrc.indexOf("'space-master'") !== -1);
   report('C3 分身渲染：clone-copy / clone-space-on', gSrc.indexOf("' clone-copy'") !== -1 && gSrc.indexOf("' clone-space-on'") !== -1);
   report('C4 分身控制条系统（enterCloneControl/sendCloneAction/renderCloneControlUI）', gSrc.indexOf('function enterCloneControl') !== -1 && gSrc.indexOf('function sendCloneAction') !== -1 && gSrc.indexOf('function renderCloneControlUI') !== -1 && gSrc.indexOf('function exitCloneControl') !== -1);
   report('C5 复制选择弹窗 showCloneCopyModal + pendingCloneCopyOf', gSrc.indexOf('function showCloneCopyModal()') !== -1 && gSrc.indexOf('State.pendingCloneCopyOf') !== -1);

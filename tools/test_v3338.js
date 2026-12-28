@@ -22,11 +22,11 @@ const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER local-server.js?v=144', idx.includes('js/local-server.js?v=144'));
-report('VER game.js?v=158', idx.includes('js/game.js?v=158'));
-report('VER board.css?v=98', idx.includes('css/board.css?v=98'));
-report('VER sw 1.3.167', sw.includes('mc-card-battle-v1.3.167'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER local-server.js?v=194', idx.includes('js/local-server.js?v=194'));
+report('VER js/game.js?v=221', idx.includes('js/game.js?v=221'));
+report('VER board.css?v=117', idx.includes('css/board.css?v=117'));
+report('VER sw 1.3.246', sw.includes('mc-card-battle-v1.3.246'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ============ A. 一技能剑气 → 蝶二刀锋形状 ============ */
 report('A1 蝶二刀锋参考形状存在（42×26 橄榄形 + 渐变 + scaleX 拉伸）',
@@ -71,7 +71,7 @@ report('C3 皮肤斩击同样从 scaleX(0) 生长',
   /@keyframes charaShadowSlash \{[\s\S]{0,600}36%[\s\S]{0,160}scaleX\(1\) scaleY\(1\.15\)/.test(css));
 report('C4 斩击仍用 transform-origin:0 50%（从左端生长）与 .5s 动画（v33.40）',
   /\.chara-qi-beam,[\s\S]{0,260}transform-origin: 0 50%/.test(css) &&
-  css.includes('animation: charaRedBlackSlash .3s ease-out forwards'));
+  css.includes('animation: charaRedBlackSlash .22s ease-out forwards'));
 report('C5 旧「一使用就整条」写法移除（scaleX(.1) 起手 / shadow scaleX(.04) 起手）',
   !css.includes('transform: rotate(var(--cqa,0deg)) scaleX(.1);') &&
   !css.includes('transform: rotate(var(--cqa,0deg)) scaleX(.04) scaleY(.25);'));

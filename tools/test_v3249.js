@@ -19,9 +19,9 @@ const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'u
 const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 
 // ============ S 系列：静态 ============
-report('S1 版本号 bump（local-server?v=75 / game?v=86 / battle-v3.css?v=14 / sw 1.3.167）',
-  htmlSrc.includes('local-server.js?v=144') && htmlSrc.includes('game.js?v=158') &&
-  htmlSrc.includes('battle-v3.css?v=33') && swSrc.includes('1.3.167'));
+report('S1 版本号 bump（local-server?v=75 / game?v=86 / battle-v3.css?v=14 / sw 1.3.246）',
+  htmlSrc.includes('local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('battle-v3.css?v=50') && swSrc.includes('1.3.246'));
 
 report('S2 属性侵凌系统四元素阈值（3/6）',
   serverSrc.includes('v32.49 属性侵凌') && serverSrc.includes('_elemStrikeTurn') &&
@@ -41,7 +41,7 @@ report('S4 余火4大回合（潜能满级5）',
 
 report('S5 血量x1.5（HP_BALANCE_MULT + 模板两分支 + 商店20条）',
   serverSrc.includes('const HP_BALANCE_MULT = 1.5;') &&
-  /Math\.round\(def\.hp \* \(def\.id === 'chara'(\s*\|\|\s*def\.id === '[^']+')* \? 1 : HP_BALANCE_MULT\)\)/.test(serverSrc) &&
+  /Math\.round\(def\.hp \* \(def\.id === 'chara'(\s*\|\|\s*def\.id === '[^']+')*( \|\| def\.id === 'time_traveler')? \? 1 : HP_BALANCE_MULT\)\)/.test(serverSrc) &&
   (serverSrc.match(/Math\.round\(steveDef\.hp \* HP_BALANCE_MULT\)/g) || []).length === 1 &&
   serverSrc.includes("class: '战士', hp: 68") && serverSrc.includes("class: '战士', hp: 75"));
 

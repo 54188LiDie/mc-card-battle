@@ -25,10 +25,10 @@ const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'u
 const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 
 /* ============ S 系列：静态 ============ */
-report('S1 版本 bump（local-server v78 / game v89 / pve v14 / pve.css v14 / battle-v3 v14 / sw 1.3.167）',
-  htmlSrc.includes('local-server.js?v=144') && htmlSrc.includes('game.js?v=158') &&
-  htmlSrc.includes('js/pve.js?v=43') && htmlSrc.includes('pve.css?v=33') &&
-  htmlSrc.includes('battle-v3.css?v=33') && swSrc.includes('1.3.167'));
+report('S1 版本 bump（local-server v78 / game v89 / pve v14 / pve.css v14 / battle-v3 v14 / sw 1.3.246）',
+  htmlSrc.includes('local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('pve.css?v=43') &&
+  htmlSrc.includes('battle-v3.css?v=50') && swSrc.includes('1.3.246'));
 
 report('S2 等级常量：上限 90 + 5 段成长 + 4 个突破门槛',
   pveSrc.includes('var LEVEL_CAP = 90;') &&
@@ -65,7 +65,7 @@ report('S6 战斗数值接入：payload 传 lvAtkMul/lvHpMul/lvArmorAdd，服务
   pveSrc.includes('lvAtkMul: roleAtkMul(id),') && pveSrc.includes('lvHpMul: roleHpMul(id),') &&
   pveSrc.includes('lvArmorAdd: roleArmorAdd(id),') &&
   serverSrc.includes('const lvAtkMul = Math.max(1, (entry && entry.lvAtkMul) || 1);') &&
-  serverSrc.includes('tpl.pveAtkMul = lvAtkMul;') && serverSrc.includes('tpl.pveHealMul = lvHpMul;'));
+  /tpl\.pveAtkMul = lvAtkMul( \* talentAtkMul)?;/.test(serverSrc) && serverSrc.includes('tpl.pveHealMul = lvHpMul;'));
 
 report('S7 燃烧上限 5 层（addBurnEffect 统一收口；罪烨除外）',
   serverSrc.includes('var BURN_MAX_LAYERS = 5;') &&

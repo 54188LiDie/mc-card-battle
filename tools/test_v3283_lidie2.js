@@ -4,7 +4,7 @@
  * 覆盖：
  *  A 李蝶二号分身：一闪 / 突刺 / 刀锋 / 魂影双生 / 被动嗜血（增伤·吸血·2次普攻·无上限流血）
  *    + v32.84 改动1：被动不再充能储存，改为每次普攻随机减少一个技能CD 1回合
- *    + v32.84 改动2：使用技能后普攻附带【3技能·刀锋】剑气（伤害7）
+ *    + v33.75 改动：刀锋伤害9；使用技能后强化普攻改为选方向推进剑气波（无方向兜底伤害9）
  *    + v32.84 改动3：释放技能后大量子事件改走轻量广播 broadcastFx，不再每次重算完整快照（消除卡顿）
  *  B AI 不移动修复：出牌次数上限 + 收尾出牌 + 移动阶段可达
  *  C 罪烨：焚烬 7+10%已损 / 强化后两段 5+20%已损 / 燃烧层数无上限
@@ -70,8 +70,8 @@ report('S8 罪烨焚烬 7+10%已损 / 强化后两段 5+20%已损（v33.08 增�
   serverSrc.includes('let abDmg = 7 + Math.floor(abMissing * 0.1);') &&
   serverSrc.includes('const xDmg = 5 + Math.floor((abTarget.maxHp - abTarget.hp) * 0.2);'));
 
-report('S9 罪烨燃烧层数无上限（仅 zui_ye，其余角色仍 5 层）',
-  serverSrc.includes("const unlimited = effect && effect.source === 'zui_ye';") &&
+report('S9 燃烧层数无上限（zui_ye + lidie3_nuke v33.79，其余来源仍 5 层）',
+  /const unlimited = effect && \(effect\.source === 'zui_ye' \|\| effect\.source === 'lidie3_nuke'/.test(serverSrc) &&
   serverSrc.includes('if (!unlimited && burnLayerCount(target) >= BURN_MAX_LAYERS) return false;'));
 
 report('S10 PC 全屏修复：desktop-v2.css 存在且作用域限定在 (min-width:769px) and (pointer:fine)',
@@ -86,7 +86,7 @@ report('S11 v32.84 被动重构：充能模型已移除 + 新被动/剑气/轻�
   serverSrc.includes('function lidie2ReduceAllCd(player, room, state, amount)') &&
   serverSrc.includes('lidie2BladeAura = true') &&
   serverSrc.includes('function broadcastFx(room, event)') &&
-  /case 'fx_event':[\s\S]{0,80}playLidie2Fx\(msg\.data\)/.test(gameSrc) &&
+  /case 'fx_event':[\s\S]{0,160}playLidie2Fx\(msg\.data\)/.test(gameSrc) &&
   gameSrc.includes('function playLidie2Fx(d)') &&
   gameSrc.includes("'lidie2_blade_aura'") &&
   gameSrc.includes('function createL2ShadowPhantom(x, y)') &&
@@ -97,14 +97,14 @@ report('S11 v32.84 被动重构：充能模型已移除 + 新被动/剑气/轻�
   cssBoardSrc.includes('.l2-exec-ready') &&
   cssBoardSrc.includes('@keyframes l2ExecPulse'));
 
-report('S13 v33.35 数值调整：大招CD1 + 刀锋18伤 + 流血20%易伤',
+report('S13 v33.75 数值调整：大招CD1 + 刀锋9伤 + 流血20%易伤',
   /id: 'shadow_twin', name: '魂影双生', cd: 1,/.test(serverSrc) &&
-  serverSrc.includes("对该方向上宽3格内的所有目标造成18伤害") &&
-  serverSrc.includes('applyDamage(hit, 18, state, owner)') &&
+  serverSrc.includes("对该方向上宽3格内的所有目标造成9伤害") &&
+  serverSrc.includes('damage: 9, // v33.75 三技能刀锋伤害 18 → 9') &&
   serverSrc.includes("type: 'vulnerable', duration: dur, ampPct: 0.2, label: '流血易伤', source: 'lidie2_bleed'") &&
   serverSrc.includes("流血层数无上限，附带20%易伤") &&
-  gameSrc.includes('对该方向宽3格内所有目标造成18伤害') &&
-  !serverSrc.includes('对该方向上宽3格内的所有目标造成15伤害'));
+  gameSrc.includes('对该方向宽3格内所有目标造成9伤害') &&
+  !serverSrc.includes('对该方向上宽3格内的所有目标造成18伤害'));
 
 report('S14 v32.86 剑气特效方向修复：旋转走 --l2ang 变量不被动画覆盖',
   gameSrc.includes("el.style.setProperty('--l2ang', ang + 'deg')") &&
@@ -114,10 +114,10 @@ report('S14 v32.86 剑气特效方向修复：旋转走 --l2ang 变量不被动�
 
 report('S12 v32.84 前端清理：不再引用 lidie2Charges 充能显示',
   !/lidie2Charges|isL2Minor|l2Charges/.test(gameSrc) &&
-  htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('js/local-server.js?v=144') &&
-  htmlSrc.includes('css/board.css?v=98') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.167'"));
+  htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('js/local-server.js?v=194') &&
+  htmlSrc.includes('css/board.css?v=117') &&
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"));
 
 
 /* ==================== 运行时 ==================== */
@@ -233,7 +233,7 @@ function mkFight(charId, opts) {
     { pos: { x: me.position.x, y: me.position.y }, hpBefore, hpAfter: foe.hp, bleedLayers });
 }
 
-/* ---------- A5 刀锋：剑气每小回合前进3格 + 宽3格命中造成18伤害（v33.35） ---------- */
+/* ---------- A5 刀锋：剑气每小回合前进3格 + 宽3格命中造成9伤害（v33.75） ---------- */
 {
   const { room, state, me, foe } = mkFight('lidie2');
   me.position = { x: 0, y: 2 };
@@ -246,8 +246,8 @@ function mkFight(charId, opts) {
   T.tickBladeWaves(room, state);
   const waveAfter = (state.bladeWaves || [])[0];
   const wavePos = waveAfter ? { x: waveAfter.x, y: waveAfter.y } : null;
-  report('A5 刀锋：斩出剑气 + 每小回合前进3格 + 命中宽3格带造成18伤害',
-    waveCreated && wavePos && wavePos.x === 3 && foe.hp === hpBefore - 18,
+  report('A5 刀锋：斩出剑气 + 每小回合前进3格 + 命中宽3格带造成9伤害',
+    waveCreated && wavePos && wavePos.x === 3 && foe.hp === hpBefore - 9,
     { waveCreated, wavePos, hpBefore, hpAfter: foe.hp });
 }
 
@@ -299,7 +299,7 @@ function mkFight(charId, opts) {
     { dmg, expect: me.attack * 2, left: me.lidie2AttacksLeft });
 }
 
-/* ---------- A9 v32.84：使用技能后普攻附带剑气（伤害7）+ 被动每普攻随机减1技能CD ---------- */
+/* ---------- A9 v33.75：使用技能后普攻附带剑气（无方向兜底伤害9）+ 被动每普攻随机减1技能CD ---------- */
 {
   const { room, state, me, foe } = mkFight('lidie2');
   me.position = { x: 1, y: 2 };
@@ -311,15 +311,15 @@ function mkFight(charId, opts) {
   // 释放大招 shadow_twin（满血目标不触发斩杀、不上流血、不造成伤害）→ 触发剑气附魔；大招效果：全技能CD-1
   T.handleUseSkill(room, me, { skillId: 'shadow_twin' });
   const auraOn = me.lidie2BladeAura === true;
-  // 普攻：基础攻击(攻4) + 剑气附魔(7)，无流血无暴击 → 恰为 11
+  // 普攻：基础攻击(攻4) + 剑气附魔(9+攻击力=13)，无流血无暴击 → 恰为 17（v33.79 剑气受攻击力加成）
   const hpBefore = foe.hp;
   const cdSumBefore = Object.values(me.skillCooldowns).reduce((a, b) => a + (b || 0), 0);
   T.handleAttack(room, me, { targetId: foe.id });
   const dealt = hpBefore - foe.hp;
   // 被动：本次普攻随机减一个CD>0技能1回合（总和-1）
   const cdSumAfter = Object.values(me.skillCooldowns).reduce((a, b) => a + (b || 0), 0);
-  report('A9 v32.84：使用技能后普攻附带剑气(伤害7) + 被动普攻减1技能CD',
-    auraOn && dealt === me.attack + 7 && cdSumBefore - cdSumAfter === 1,
+  report('A9 v33.79：使用技能后普攻附带剑气(9+攻击力) + 被动普攻减1技能CD',
+    auraOn && dealt === me.attack + (9 + me.attack) && cdSumBefore - cdSumAfter === 1,
     { auraOn, dealt, atk: me.attack, cdSumBefore, cdSumAfter });
 }
 

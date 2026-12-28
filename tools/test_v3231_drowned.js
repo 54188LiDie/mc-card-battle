@@ -3,7 +3,7 @@
  *  ① 角色定义/AI池/商店/AI技能优先级 + 出生近战形态初始化（旧甲+3后再×1.5）
  *  ② 一技能引雷：4格落点 7电磁+1导电；雷雨+30%攻真伤+2导电；落点留三叉戟
  *  ③ 二技能激流：水域（雷雨不限）BFS≤6格位移，沿途敌人15伤（近战+10%），无CD
- *  ④ 三技能转换：近战(距2,甲+50%,激流+10%)⇄远程(距4,攻+50%,普攻10%真伤,导电每层+15)，每次切换+20护盾
+ *  ④ 三技能转换：近战(距2,甲+50%,激流+10%)⇄远程(距4,额外+25%攻击,普攻10%真伤,导电每层+15)，每次切换+20护盾（v33.95 攻击加成50%→25%）
  *  ⑤ 大招三叉戟狂欢（v33.55）：每戟2格内 18伤，导电每层+20%；引爆后三叉戟消失
  *  ⑥ 被动雷雨：导电目标近链/近戟2格内每大回合4电磁伤
  *  ⑦ 广播白名单 conductive/drownedForm + 三叉戟不倒计时 + 前端六处白名单/状态chip/样式
@@ -47,9 +47,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 console.log('\n---------- S 系列：源码断言 ----------');
 
-report('S1 版本号 bump（local-server?v=136 / game?v=150 / board.css?v=98 / battle-v3?v=30 / sw 1.3.167）',
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('css/board.css?v=98') && htmlSrc.includes('css/battle-v3.css?v=33') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.167'"));
+report('S1 版本号 bump（local-server?v=136 / game?v=150 / board.css?v=117 / battle-v3?v=30 / sw 1.3.246）',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/battle-v3.css?v=50') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"));
 
 report('S2 角色定义：溺尸王 射手/战士 epic 攻5血45(v32.49x1.5)甲4距2 + 四技能 + 贴图',
   serverSrc.includes("'drowned_king': { id: 'drowned_king', name: '溺尸王', rarity: 'epic', icon: '🔱', class: '射手/战士', image: 'images/drowned_king.jpg', hp: 30, maxHp: 30, attack: 5") &&
@@ -57,7 +57,8 @@ report('S2 角色定义：溺尸王 射手/战士 epic 攻5血45(v32.49x1.5)甲4
   serverSrc.includes("{ id: 'lightning_rod', name: '引雷', cd: 2") &&
   serverSrc.includes("{ id: 'riptide', name: '激流', cd: 0") &&
   serverSrc.includes("{ id: 'drowned_form_switch', name: '转换', cd: 2") &&
-  serverSrc.includes("ultimate: { id: 'trident_carnival', name: '三叉戟狂欢', cd: 3"));
+  // v33.82 三叉戟狂欢 CD 3→2（自伤25%最大生命，致死化身战神之刃）
+  serverSrc.includes("ultimate: { id: 'trident_carnival', name: '三叉戟狂欢', cd: 2"));
 
 report('S3 出生近战形态初始化：旧甲+3后×1.5 + drownedForm=melee + 基准值保存',
   serverSrc.includes("armor: (charData.id === 'drowned_king')") &&
@@ -68,7 +69,7 @@ report('S3 出生近战形态初始化：旧甲+3后×1.5 + drownedForm=melee + 
   serverSrc.includes("drownedForm: charData.id === 'drowned_king' ? 'melee' : undefined"));
 
 report('S4 AI三处：AI_CHAR_POOL / 商店列表 / AI_SKILL_PRIORITY + getSkillRange',
-  /'sha', 'baizhou', 'drowned_king', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?\]/.test(serverSrc) &&
+  /'sha', 'baizhou', 'drowned_king', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(serverSrc) &&
   serverSrc.includes("{ id: 'drowned_king', name: '溺尸王', rarity: 'epic', icon: '🔱', price: 250") &&
   serverSrc.includes("'trident_carnival': 1, 'lightning_rod': 2, 'drowned_form_switch': 3, 'riptide': 4") &&
   serverSrc.includes("'lightning_rod': 4, 'riptide': 6, 'drowned_form_switch': 0, 'trident_carnival': 0"));
@@ -86,19 +87,20 @@ report('S6 激流：水域/雷雨门槛 + bfsPathLimited≤6 + 沿途7伤近战�
   serverSrc.includes("Math.round(7 * ((player.drownedForm || 'melee') === 'melee' ? 1.1 : 1))") &&
   /case 'riptide':[\s\S]{0,4000}applyCellEntryEffects\(room, state, player\)/.test(serverSrc));
 
-report('S7 转换：近战⇄远程 攻±50%/甲∓50%/距离2⇄4 + 每次20护盾',
-  /case 'drowned_form_switch':[\s\S]{0,1000}player\.drownedForm = 'ranged';[\s\S]{0,500}player\.attack = Math\.max\(1, Math\.round\(dBaseAtk \* 1\.5\)\);/.test(serverSrc) &&
+report('S7 转换：近战⇄远程 攻击+25%/甲∓50%/距离2⇄4 + 每次20护盾（v33.95 远程攻击50%→25%）',
+  /case 'drowned_form_switch':[\s\S]{0,1000}player\.drownedForm = 'ranged';[\s\S]{0,500}player\.attack = Math\.max\(1, Math\.round\(dBaseAtk \* 1\.25\)\);/.test(serverSrc) &&
   /case 'drowned_form_switch':[\s\S]{0,2000}player\.armor = dBaseArmor;[\s\S]{0,300}player\.attackRange = 4;/.test(serverSrc) &&
   /case 'drowned_form_switch':[\s\S]{0,3000}player\.drownedForm = 'melee';[\s\S]{0,500}player\.armor = dMeleeArmor;/.test(serverSrc) &&
   /case 'drowned_form_switch':[\s\S]{0,3500}player\.attackRange = 2;[\s\S]{0,500}const dShield = shieldByLevel\(player, 20\);/.test(serverSrc) &&
   /case 'drowned_form_switch':[\s\S]{0,4000}player\.shield = \(player\.shield \|\| 0\) \+ dShield;/.test(serverSrc));
 
+// v33.82：case 开头新增自伤25%最大生命+免死化身逻辑（约+575字符），历史正则窗口需放宽
 report('S8 三叉戟狂欢（v33.55）：每把18电磁伤，导电每层+20%，每戟各爆炸一次，引爆后清除+detonated事件',
-  /case 'trident_carnival':[\s\S]{0,700}const blastBase = 18;/.test(serverSrc) &&
-  /case 'trident_carnival':[\s\S]{0,1600}const mult = 1 \+ 0\.2 \* layers;/.test(serverSrc) &&
-  /case 'trident_carnival':[\s\S]{0,2200}applySummonDamage\(room, state, sm, blastBase, player\)/.test(serverSrc) &&
-  /case 'trident_carnival':[\s\S]{0,4500}tcKeys\.forEach\(k => delete state\.groundTraps\[k\]\)/.test(serverSrc) &&
-  /case 'trident_carnival':[\s\S]{0,5000}event: 'trident_carnival', detonated/.test(serverSrc));
+  /case 'trident_carnival':[\s\S]{0,1500}const blastBase = 18;/.test(serverSrc) &&
+  /case 'trident_carnival':[\s\S]{0,2100}const mult = 1 \+ 0\.2 \* layers;/.test(serverSrc) &&
+  /case 'trident_carnival':[\s\S]{0,3000}applySummonDamage\(room, state, sm, blastBase, player\)/.test(serverSrc) &&
+  /case 'trident_carnival':[\s\S]{0,5200}tcKeys\.forEach\(k => delete state\.groundTraps\[k\]\)/.test(serverSrc) &&
+  /case 'trident_carnival':[\s\S]{0,5600}event: 'trident_carnival', detonated/.test(serverSrc));
 
 report('S9 远程普攻：导电每层+15基础伤 + 10%攻击真伤（ignoreArmor）',
   serverSrc.includes("if (player.characterId === 'drowned_king' && player.drownedForm === 'ranged' && (target.conductive || 0) > 0)") &&
@@ -173,6 +175,18 @@ window.__t = {
     me.effects = []; foe.effects = []; me.hand = []; foe.hand = [];
     me.conductive = 0; foe.conductive = 0;
     me.skillCooldowns = {}; foe.skillCooldowns = {};
+    // 全量偶发修复：随机 AI 对手可能带特殊被动（SSR 免控+易伤、墨蝶守护霸体、护甲/韧性减伤），
+    // 或残留增伤/减伤字段，致引雷7伤变0。统一固定对手为普通角色并清增强字段。
+    ['pveAtkMul','potionAtkBuff','contractWeak','contractSilence','contractFragile','damageDealt',
+     'skillDamageMult','wpnSkillFlat','damageAmp','brawlPermanentPoise','gearReduce','gearRefine'].forEach(k => { delete me[k]; delete foe[k]; });
+    // v34.04 技能可暴击：机制测试关闭技能暴击，保持精确伤害断言确定性
+    me.__noSkillCrit = true; foe.__noSkillCrit = true;
+    foe.characterId = 'alex';
+    if (foe.character) {
+      foe.character.gearPassive = null; foe.character.wpnPassive = null;
+      foe.character.wpnSkillFlat = 0; foe.character.skillDamageMult = 1;
+    }
+    foe.effects = [];
     st.summons = []; st.blockedTiles = {}; st.groundTraps = {};
     st.weather = null;
     st.actionUsed = { move: false, attack: false, card: false, charge: false };
@@ -232,8 +246,8 @@ async function makeGame(page, charId) {
     const me = window.__t.me(room);
     return { id: me.characterId, atk: me.attack, armor: me.armor, range: me.attackRange, hp: me.hp, maxHp: me.maxHp, form: me.drownedForm, cond: me.conductive || 0 };
   });
-  report('U1 出生即近战形态：攻5/甲11((4+3)×1.5)/距2/血45',
-    u1.id === 'drowned_king' && u1.atk === 5 && u1.armor === 11 && u1.range === 2 && u1.hp === 45 && u1.maxHp === 45 && u1.form === 'melee', JSON.stringify(u1));
+  report('U1 出生即近战形态：攻8(v34.32射手+60%)/甲11((4+3)×1.5)/距2/血45',
+    u1.id === 'drowned_king' && u1.atk === 8 && u1.armor === 11 && u1.range === 2 && u1.hp === 45 && u1.maxHp === 45 && u1.form === 'melee', JSON.stringify(u1));
 
   // U2 引雷：7电磁+1导电+落点三叉戟
   const u2 = await page.evaluate(() => {
@@ -287,7 +301,7 @@ async function makeGame(page, charId) {
   report('U5 激流：旱地被拒；雷雨天气平原可用（近战8伤）',
     u5.rejected && u5.moved && u5.dmg === 8, JSON.stringify(u5));
 
-  // U6 转换：近战⇄远程（攻8/甲4/距4 → 回近战 攻5/甲11/距2），每次+20护盾
+  // U6 转换：近战⇄远程（攻6/甲4/距4 → 回近战 攻5/甲11/距2），每次+20护盾；v33.95 远程攻击加成25%（5×1.25=6）
   const u6 = await page.evaluate(() => {
     const T = window.__t.T(); const room = window.__t.room('1v1');
     const { st, me } = window.__t.base(room);
@@ -299,9 +313,9 @@ async function makeGame(page, charId) {
     const melee = { form: me.drownedForm, atk: me.attack, armor: me.armor, range: me.attackRange, shield: me.shield };
     return { ranged, melee };
   });
-  report('U6 转换：远程(攻8/甲4/距4/盾20)⇄近战(攻5/甲11/距2/盾40)',
-    u6.ranged.form === 'ranged' && u6.ranged.atk === 8 && u6.ranged.armor === 4 && u6.ranged.range === 4 && u6.ranged.shield === 20 &&
-    u6.melee.form === 'melee' && u6.melee.atk === 5 && u6.melee.armor === 11 && u6.melee.range === 2 && u6.melee.shield === 40, JSON.stringify(u6));
+  report('U6 转换：远程(攻10/甲4/距4/盾20)⇄近战(攻8/甲11/距2/盾40)（v33.95 +25%，v34.32 射手+60%）',
+    u6.ranged.form === 'ranged' && u6.ranged.atk === 10 && u6.ranged.armor === 4 && u6.ranged.range === 4 && u6.ranged.shield === 20 &&
+    u6.melee.form === 'melee' && u6.melee.atk === 8 && u6.melee.armor === 11 && u6.melee.range === 2 && u6.melee.shield === 40, JSON.stringify(u6));
 
   // U7 大招三叉戟狂欢（v33.55）：每把18电磁伤；导电2层 → ×1.4 = 25
   const u7 = await page.evaluate(() => {
@@ -312,8 +326,9 @@ async function makeGame(page, charId) {
     T.handleUseSkill(room, me, { skillId: 'trident_carnival' });
     return { hp: foe.hp, dmg: 200 - foe.hp, trapsLeft: Object.keys(st.groundTraps).length, cd: me.skillCooldowns['trident_carnival'] };
   });
-  report('U7 狂欢（v33.55）：每把18电磁伤 ×导电2层1.4倍 = 25伤，三叉戟清除，CD3',
-    u7.dmg === 25 && u7.trapsLeft === 0 && u7.cd === 3, JSON.stringify(u7));
+  // v33.82：CD 3→2（自伤25%最大生命，正常满血不会致死化身，故 CD=2）
+  report('U7 狂欢（v33.55）：每把18电磁伤 ×导电2层1.4倍 = 25伤，三叉戟清除，CD2',
+    u7.dmg === 25 && u7.trapsLeft === 0 && u7.cd === 2, JSON.stringify(u7));
 
   // U8 被动：雷雨+导电+距戟2格内 → 每大回合4电磁伤
   const u8 = await page.evaluate(() => {

@@ -16,9 +16,9 @@ const swJs = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pveSrc = fs.readFileSync(path.join(WWW, 'js', 'pve.js'), 'utf8');
 const pveCss = fs.readFileSync(path.join(WWW, 'css', 'pve.css'), 'utf8');
 
-report('S1 版本（pve.js?v=10 / pve.css?v=10 / sw 1.3.167）',
-  indexHtml.includes('js/pve.js?v=43') && indexHtml.includes('css/pve.css?v=33') &&
-  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.167'"),
+report('S1 版本（pve.js?v=10 / pve.css?v=10 / sw 1.3.246）',
+  indexHtml.includes('js/pve.js?v=60') && indexHtml.includes('css/pve.css?v=43') &&
+  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"),
   {});
 
 report('S2 贴图解析助手（charImgOf / nameImgOf + 缓存）',

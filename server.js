@@ -481,6 +481,12 @@ function createGameState(room) {
       // 唤魔者专属状态
       totemAvailable: charData.id === 'evoker',
       empowerActive: false,
+      // v33.66 死亡触发技能字段（PVP 免死判定所需，对齐 local-server.js）
+      rage: charData.id === 'sha' ? 0 : undefined,          // 刹·觉醒：怒气层数
+      snakeForm: charData.id === 'snake_him' ? 'black' : undefined, // 蛇刃Him 四形态
+      snakeEnergy: charData.id === 'snake_him' ? 0 : undefined,
+      snakeImmuneNext: false,
+      reviveLeft: charData.reviveLeft || 0,                 // 守夜人斗篷·复生
     });
   });
   
@@ -762,6 +768,55 @@ function applyDamage(target, damage, state, attacker) {
     }
   }
   
+  // v33.66 守夜人斗篷：1 次复生——致命伤时满血复活（最先判定，先于图腾/觉醒/形态）
+  if (target.hp - hpDamage <= 0 && target.reviveLeft > 0) {
+    target.reviveLeft--;
+    target.hp = target.maxHp || target.hp;
+    if (state) {
+      addLog(state, `🌃 ${target.name} 的【守夜复生】触发！以满血复活（剩余复生${target.reviveLeft}次）`);
+      const revRoom = findPlayerRoom(target.id);
+      if (revRoom) broadcastGameState(revRoom, { event: 'revive', targetId: target.id, hp: target.hp, passive: 'nightwatch_cloak' });
+    }
+    return { totalDamage: damage, shieldAbsorb, hpDamage: 0, targetHp: target.hp, targetShield: target.shield || 0, revived: true };
+  }
+
+  // v33.66 蛇刃Him 被击败不死亡：黑刃→解放；解放/噬魂→周围1格爆发20伤后化为曜魂
+  if (target.characterId === 'snake_him' && target.alive !== false &&
+      (target.snakeForm === 'black' || target.snakeForm === 'liberated' || target.snakeForm === 'devoured') &&
+      target.hp - hpDamage <= 0) {
+    const shPrev = target.snakeForm;
+    const shBurst = shPrev !== 'black';
+    const shRoom = findPlayerRoom(target.id);
+    const shCfg = { yohun: { name: '曜魂', hp: 20, attack: 7, armor: 2, range: 2, move: 3 },
+                    liberated: { name: '蛇刃-解放', hp: 40, attack: 12, armor: 3, range: 2, move: 2 } };
+    const nextForm = shBurst ? 'yohun' : 'liberated';
+    const cfg = shCfg[nextForm];
+    target.snakeForm = nextForm;
+    target.hp = cfg.hp; target.maxHp = cfg.hp;
+    target.attack = cfg.attack; target.baseAttack = cfg.attack;
+    target.armor = cfg.armor; target.attackRange = cfg.range; target.moveRange = cfg.move;
+    target.shield = 0; target.effects = []; target.skillCooldowns = {};
+    target.snakeImmuneNext = false;
+    if (nextForm === 'liberated') target.snakeEnergy = 0;
+    if (target.character) {
+      target.character.name = cfg.name; target.character.hp = cfg.hp; target.character.maxHp = cfg.hp;
+      target.character.attack = cfg.attack; target.character.armor = cfg.armor;
+    }
+    target.characterName = cfg.name;
+    if (state) addLog(state, `🐍 ${target.name} ${shBurst ? '【被击败】爆发蛇刃冲击并化为' : '【黑刃被击败】觉醒为'}【${cfg.name}】`);
+    if (shRoom) broadcastGameState(shRoom, { event: 'snake_him_transform', playerId: target.id, from: shPrev, form: nextForm, name: cfg.name });
+    if (shBurst && state) {
+      (state.players || []).forEach(function (q) {
+        if (!q || !q.alive || q.id === target.id || q.team === target.team) return;
+        if (!q.position || !target.position || manhattanDistance(target.position, q.position) > 1) return;
+        const r = applyDamage(q, 20, state, target);
+        if (!r.parried) target.damageDealt = (target.damageDealt || 0) + (r.totalDamage || 0);
+        checkDeath(shRoom, state, q, target);
+      });
+    }
+    return { totalDamage: damage, shieldAbsorb, hpDamage: 0, targetHp: target.hp, targetShield: 0, snakeTransform: nextForm };
+  }
+
   // 唤魔者不死图腾：血量低于1时自动触发
   if (target.hp - hpDamage <= 0 && target.totemAvailable && target.characterId === 'evoker') {
     target.totemAvailable = false;
@@ -798,6 +853,25 @@ function applyDamage(target, damage, state, attacker) {
       targetShield: target.shield,
       totemTriggered: true
     };
+  }
+
+  // v33.66 刹·觉醒：致命伤时消耗全部怒气——每层回5血/+1攻、血量上限+10；怒气>10永久+20%伤害；冷却中或怒气0则正常死亡
+  const awakenCd = !!(target.skillCooldowns && (target.skillCooldowns['awaken'] || 0) > 0);
+  if (target.hp - hpDamage <= 0 && target.characterId === 'sha' && (target.rage || 0) >= 1 && !awakenCd) {
+    const used = target.rage;
+    target.rage = 0;
+    target.attack += used;
+    target.maxHp = (target.maxHp || target.hp) + 10;
+    target.hp = used * 5;
+    if (used > 10) target.damageAmp = (target.damageAmp || 0) + 0.2;
+    if (!target.skillCooldowns) target.skillCooldowns = {};
+    target.skillCooldowns['awaken'] = 1;
+    if (state) {
+      addLog(state, `💜 ${target.name} 的【觉醒】触发！消耗${used}层怒气，恢复${target.hp}血、攻击+${used}、血量上限+10`);
+      const awRoom = findPlayerRoom(target.id);
+      if (awRoom) broadcastGameState(awRoom, { event: 'skill_used', data: { event: 'skill_used', playerId: target.id, skillId: 'awaken', rageUsed: used, maxHp: target.maxHp } });
+    }
+    return { totalDamage: damage, shieldAbsorb, hpDamage: 0, targetHp: target.hp, targetShield: target.shield || 0, awakenTriggered: true };
   }
   
   target.hp = Math.max(0, target.hp - hpDamage);
@@ -3261,6 +3335,27 @@ function handleEndTurn(room, player) {
 
 // ============ 死亡和胜利检查 ============
 function checkDeath(room, state, target, killer) {
+  // v33.66 生命之契：被击败瞬间自动触发，强行恢复1点生命免死
+  if (target && target.alive && target.hp <= 0 && Array.isArray(target.hand)) {
+    const ci = target.hand.findIndex(c => c && c.id === 'life_contract');
+    if (ci !== -1) {
+      target.hand.splice(ci, 1);
+      target.hp = 1;
+      if (state) addLog(state, `📜 ${target.name} 濒死之际【生命之契】燃起！强行恢复1点生命，免于死亡`);
+      if (room) broadcastGameState(room, { event: 'life_contract_save', playerId: target.id, targetId: target.id, hp: 1 });
+    }
+  }
+  // v33.66 幻术空间：被击败瞬间免疫死亡，恢复5血+20护盾（每次释放限一次）
+  if (target && target.alive && target.hp <= 0 && Array.isArray(target.effects)) {
+    const ispace = target.effects.find(e => e && e.type === 'illusion_space' && !e.deathSaveUsed);
+    if (ispace) {
+      ispace.deathSaveUsed = true;
+      target.hp = 5;
+      target.shield = (target.shield || 0) + 20;
+      if (state) addLog(state, `🌌 ${target.name} 的【幻术空间】撕裂了死亡的帷幕！恢复5血并获得20护盾`);
+      if (room) broadcastGameState(room, { event: 'illusion_space_save', playerId: target.id, hp: 5, shield: target.shield });
+    }
+  }
   if (target.hp <= 0 && target.alive) {
     target.alive = false;
     target.hp = 0;

@@ -19,12 +19,12 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8');
 
 /* ================= 版本 ================= */
-report('VER v33.55 bump',
-  swSrc.includes('mc-card-battle-v1.3.167') &&
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('js/pve.js?v=43') && pkg.version === '33.55.0' &&
-  gradle.includes('versionCode 3355') && gradle.includes('versionName "33.55"') &&
-  htmlSrc.includes('v33.55 · 点击检查更新'));
+report('VER v33.66 bump',
+  swSrc.includes('mc-card-battle-v1.3.246') &&
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('js/pve.js?v=60') && pkg.version === '34.32.0' &&
+  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"') &&
+  htmlSrc.includes('v34.32 · 点击检查更新'));
 
 /* ================= A. Chara 真刀二段无视障碍 ================= */
 report('A1 服务端二段位移移除 canMoveTo 障碍中断 + 保留占位校验',
@@ -74,7 +74,7 @@ report('C6 星辉剑改为刺客武器（显式 suitClasses 覆盖 type=剑 默�
   pveSrc.includes('// v33.52：星辉剑为刺客武器'));
 
 report('C5 护甲潜能 UI 展示与导出',
-  pveSrc.includes('⚡潜\' + gp.potential + \'/5') &&
+  pveSrc.includes('<div class="pve-gd-row"><span>潜能</span>') &&
   pveSrc.includes('gearPotentialBonus: gearPotentialBonus, // v33.52 护甲潜能加成'));
 
 /* ================= D. 香蕉猫区间增伤语义 ================= */

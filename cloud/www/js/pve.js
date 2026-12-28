@@ -58,28 +58,28 @@
       passive: { id: 'burn', name: '余烬灼烧', desc: '普攻附加灼烧：2回合内每回合3点伤害', icon: '🔥' } },
     w5_ender: { id: 'w5_ender', name: '末影长弓', star: 5, icon: '🌌', atk: 10, type: '弓',
       passive: { id: 'elem', name: '末影附着', desc: '普攻附带火属性（灼热）伤害', icon: '🌌' } },
-    w6_genesis: { id: 'w6_genesis', name: '创世之刃', star: 6, icon: '🌟', atk: 18, type: '剑',
+    w6_genesis: { id: 'w6_genesis', name: '创世之刃', star: 6, icon: '🌟', atk: 18, type: '剑', image: 'images/w6_genesis.jpg', 
       passive: { id: 'corrode', name: '创世腐蚀', desc: '普攻命中使目标护甲-1（最低0，本场生效）', icon: '🟢' } },
-    w6_final: { id: 'w6_final', name: '终焉法杖', star: 6, icon: '🔮', atk: 16, type: '杖',
+    w6_final: { id: 'w6_final', name: '终焉法杖', star: 6, icon: '🔮', atk: 16, type: '杖', image: 'images/w6_final.jpg', 
       passive: { id: 'amp', name: '终焉增幅', desc: '普攻与技能伤害+15%', icon: '🟣' } },
     /* v32.87 新武器 */
-    w6_cangsha: { id: 'w6_cangsha', name: '苍杀', star: 6, icon: '💀', atk: 15, type: '剑',
+    w6_cangsha: { id: 'w6_cangsha', name: '苍杀', star: 6, icon: '💀', atk: 15, type: '剑', image: 'images/w6_cangsha.jpg', 
       suitClasses: ['战士', '刺客'],
       passive: { id: 'cangsha_crit', name: '苍杀·追命', desc: '每次普攻使暴击率+2%、暴击伤害+1%（最多叠20层，本场有效）', icon: '💀' } },
-    w6_heavenfall: { id: 'w6_heavenfall', name: '天堂陨落长弓', star: 6, icon: '🌠', atk: 12, type: '弓',
+    w6_heavenfall: { id: 'w6_heavenfall', name: '天堂陨落长弓', star: 6, icon: '🌠', atk: 12, type: '弓', image: 'images/w6_heavenfall.jpg', 
       passive: { id: 'arrow_rain', name: '天堂陨落', desc: '普攻命中后降下箭雨，对目标周围1格内敌人造成10点伤害（随攻击力提升）', icon: '🌠' } },
     w5_poison_halberd: { id: 'w5_poison_halberd', name: '淬毒戟', star: 5, icon: '🔱', atk: 6, type: '戟',
       passive: { id: 'erode', name: '淬毒侵蚀', desc: '技能命中使目标护甲-1（最低0，本场生效）', icon: '🧪' } },
     w4_iron_sharp: { id: 'w4_iron_sharp', name: '铁剑·锋利1', star: 4, icon: '🗡️', atk: 4, type: '剑',
       passive: { id: 'sharp_next', name: '锋利', desc: '释放技能后，下一次普攻伤害+40%', icon: '✨' } },
     /* v32.94 新 6★武器：stats 为进入服务端战斗的数值属性（老武器无此字段，行为不变） */
-    w6_universe: { id: 'w6_universe', name: '寰宇支配之剑', star: 6, icon: '🌌', atk: 20, type: '剑',
+    w6_universe: { id: 'w6_universe', name: '寰宇支配之剑', star: 6, icon: '🌌', atk: 20, type: '剑', image: 'images/w6_universe.jpg', 
       stats: { atk: 20, crit: 0.10 },
       passive: { id: 'universe_sword', name: '破甲·寰宇', desc: '+10%暴击；使用大招后下3次普攻必定暴击', icon: '🌌' } },
     w6_inferno: { id: 'w6_inferno', name: '炼狱弑神刀', star: 6, icon: '🔥', atk: 7, type: '短刃',
       stats: { atk: 7 },
       passive: { id: 'inferno_blade', name: '炼狱弑神', desc: '技能伤害变为火属性并附带5%已损血量，对燃烧目标伤害×2', icon: '🔥' } },
-    w6_blood_shadow: { id: 'w6_blood_shadow', name: '血影刀', star: 6, icon: '🩸', atk: 10, type: '短刃',
+    w6_blood_shadow: { id: 'w6_blood_shadow', name: '血影刀', star: 6, icon: '🩸', atk: 10, type: '短刃', image: 'images/w6_blood_shadow.jpg', 
       suitClasses: ['战士', '刺客'],
       stats: { atk: 10 },
       passive: { id: 'blood_shadow_blade', name: '血影双形态', desc: '镰刀形态：普攻2格范围伤害并流血；使用大招后切换太刀形态（技能伤害+20%，用技能使下次普攻全技能CD-1）', icon: '🩸' } },
@@ -87,18 +87,18 @@
       stats: { atkPct: 0.20 },
       passive: { id: 'yamato', name: '阎魔刀·斩刺挑', desc: '攻击+20%，替换原技能组为8技能：1斩/2挑/3刺/R虚无刀界/T五月雨/Y幻影剑/U次元斩/I次元斩·极，每回合各限1次', icon: '⚔️' } },
     /* v32.97 新 6★武器：法师 / 射手 / 辅助坦克 */
-    w6_judgment: { id: 'w6_judgment', name: '裁决', star: 6, icon: '⚖️', atk: 16, type: '杖',
+    w6_judgment: { id: 'w6_judgment', name: '裁决', star: 6, icon: '⚖️', atk: 16, type: '杖', image: 'images/w6_judgment.jpg', 
       passive: { id: 'judgment', name: '裁决', desc: '+30%技能吸血，+20%技能伤害；造成伤害后目标回血效率-30%（持续2回合）', icon: '⚖️' } },
     w6_ancient_codex: { id: 'w6_ancient_codex', name: '远古法典', star: 6, icon: '📜', atk: 15, type: '杖',
       passive: { id: 'ancient_codex', name: '远古法典', desc: '+50%技能伤害；每造成10点技能伤害使技能伤害+4%（最高10层，+40%）', icon: '📜' } },
-    w6_fortress_bow: { id: 'w6_fortress_bow', name: '守城重弓', star: 6, icon: '🏹', atk: 15, type: '弓',
+    w6_fortress_bow: { id: 'w6_fortress_bow', name: '守城重弓', star: 6, icon: '🏹', atk: 15, type: '弓', image: 'images/w6_fortress_bow.jpg', 
       stats: { atk: 15 },
       passive: { id: 'fortress_bow', name: '守城重弓', desc: '+15攻击，攻击距离+2，无视目标75%护甲', icon: '🏹' } },
-    w6_emerald_orb: { id: 'w6_emerald_orb', name: '绿宝石法球', star: 6, icon: '💚', atk: 8, type: '盾',
+    w6_emerald_orb: { id: 'w6_emerald_orb', name: '绿宝石法球', star: 6, icon: '💚', atk: 8, type: '盾', image: 'images/w6_emerald_orb.jpg', 
       suitClasses: ['辅助', '坦克'],
       stats: { hpPct: 0.50 },
       passive: { id: 'emerald_orb', name: '绿宝石法球', desc: '+50%生命上限；治疗/护盾效率+40%', icon: '💚' } },
-    w6_revival_staff: { id: 'w6_revival_staff', name: '复苏之杖', star: 6, icon: '🌿', atk: 3, type: '杖',
+    w6_revival_staff: { id: 'w6_revival_staff', name: '复苏之杖', star: 6, icon: '🌿', atk: 3, type: '杖', image: 'images/w6_revival_staff.jpg', 
       suitClasses: ['辅助'],
       stats: { atk: 3 },
       passive: { id: 'revival_staff', name: '复苏之杖', desc: '+3攻击；治疗目标时额外为其回复10%生命上限', icon: '🌿' } },
@@ -111,15 +111,23 @@
       stats: { atk: 17 },
       passive: { id: 'crown_shard', name: '碎冠之刃', desc: '+17攻击；对护甲高于自己的目标伤害+35%（王冠的重量，压在比你更弱的人身上）', icon: '👑' } },
     /* v33.13 第九章 · 地下实验室 章末奖励 */
-    w9_lab_core: { id: 'w9_lab_core', name: '无名核心', star: 6, icon: '🧬', atk: 19, type: '杖',
+    w9_lab_core: { id: 'w9_lab_core', name: '无名核心', star: 6, icon: '🧬', atk: 19, type: '杖', image: 'images/w9_lab_core.jpg', 
       stats: { atk: 19 },
       passive: { id: 'lab_core', name: '无名核心', desc: '+19攻击；对带有诅咒/控制状态的目标伤害+40%；击杀回血 8%（从编号里抢回名字）', icon: '🧬' } },
     /* v33.44 第十二章 · 白银之城 章末奖励 */
-    w12_silver_edge: { id: 'w12_silver_edge', name: '白银之刃', star: 6, icon: '⚔️', atk: 20, type: '剑',
+    w12_silver_edge: { id: 'w12_silver_edge', name: '白银之刃', star: 6, icon: '⚔️', atk: 20, type: '剑', image: 'images/w12_silver_edge.jpg', 
       stats: { atk: 20 },
       passive: { id: 'silver_edge', name: '白银之刃', desc: '+20攻击；对护甲8以上的目标伤害+25%（刺穿锁国的墙）', icon: '⚔️' } },
+    /* v33.67 第三幕续 · 格灵岛入侵 章末奖励 */
+    w13_grinn_edge: { id: 'w13_grinn_edge', name: '破舰·格灵之刃', star: 6, icon: '⚓', atk: 24, type: '剑', image: 'images/w13_grinn_edge.jpg', 
+      stats: { atk: 24 },
+      passive: { id: 'grinn_edge', name: '破舰', desc: '+24攻击；对水域中的敌人伤害+30%，击沉舰船类目标时回复15%血量', icon: '⚓' } },
+    /* v33.70 第十三章 · 格灵岛反攻 章末奖励 */
+    w14_grinn_core: { id: 'w14_grinn_core', name: '岛核·格灵之心', star: 6, icon: '👑', atk: 30, type: '剑', image: 'images/w14_grinn_core.jpg', 
+      stats: { atk: 30 },
+      passive: { id: 'grinn_core', name: '岛核共鸣', desc: '+30攻击；血量越低伤害越高（最多+35%），击破召唤物或脉格类目标时回复10%血量', icon: '👑' } },
     /* v33.36 新 6★武器：屠刀 · 血崩 */
-    w6_butcher: { id: 'w6_butcher', name: '屠刀', star: 6, icon: '🔪', atk: 12, type: '短刃',
+    w6_butcher: { id: 'w6_butcher', name: '屠刀', star: 6, icon: '🔪', atk: 12, type: '短刃', image: 'images/w6_butcher.jpg', 
       stats: { atk: 12 },
       passive: { id: 'butcher_blood', name: '血崩', desc: '+25%技能伤害；每次使用技能额外造成9%目标已损血量的伤害，恢复自身20%血量，并获得5%此次伤害的额外血量上限加成', icon: '🩸' } },
     /* v33.51 新 6★武器：星辉剑 / 红斧 / 电磁三叉戟 / 曜黑盾 */
@@ -128,15 +136,23 @@
       suitClasses: ['刺客'],
       stats: { atk: 7, skillFlat: 2, cdReduce: 1 },
       passive: { id: 'starlight_sword', name: '夜幕', desc: '+7攻击；基础技能伤害+2，所有技能冷却-1；对带有寂夜的目标造成的伤害+55%', icon: '🌟' } },
-    w6_red_axe: { id: 'w6_red_axe', name: '红斧', star: 6, icon: '🪓', atk: 8, type: '斧',
+    w6_red_axe: { id: 'w6_red_axe', name: '红斧', star: 6, icon: '🪓', atk: 8, type: '斧', image: 'images/w6_red_axe.jpg', 
       stats: { atk: 8, atkRange: 1, move: 1, armorPiercePct: 0.40 },
       passive: { id: 'red_axe', name: '裂甲', desc: '攻击距离+1，移动距离+1，获得40%破甲', icon: '🪓' } },
-    w6_emerald_trident: { id: 'w6_emerald_trident', name: '电磁三叉戟', star: 6, icon: '🔱', atk: 12, type: '戟',
+    w6_emerald_trident: { id: 'w6_emerald_trident', name: '电磁三叉戟', star: 6, icon: '🔱', atk: 12, type: '戟', image: 'images/w6_emerald_trident.jpg', 
       stats: { atk: 12 },
       passive: { id: 'emerald_trident', name: '雷噬回锋', desc: '+12攻击；释放【三叉戟狂欢】时将爆炸后的三叉戟召回，对召回路径上的目标造成10点电磁伤害', icon: '🔱' } },
     w6_obsidian_shield: { id: 'w6_obsidian_shield', name: '曜黑盾', star: 6, icon: '🛡️', atk: 2, type: '盾',
       stats: { atk: 2, armor: 3 },
-      passive: { id: 'obsidian_shield', name: '汲血为盾', desc: '+2攻击、+3护甲；每回合吸收周围3格内敌人5%血量转化为自身护盾', icon: '🛡️' } }
+      passive: { id: 'obsidian_shield', name: '汲血为盾', desc: '+2攻击、+3护甲；每回合吸收周围3格内敌人5%血量转化为自身护盾', icon: '🛡️' } },
+    /* v33.62 新 6★武器：蛇刃（撕咬） */
+    w6_snake_blade: { id: 'w6_snake_blade', name: '蛇刃', star: 6, icon: '🐍', atk: 14, type: '剑', image: 'images/w6_snake_blade.jpg', 
+      stats: { atk: 14, atkRange: 2 },
+      passive: { id: 'snake_bite', name: '撕咬', desc: '普攻距离+2；命中后对目标连续撕咬5次，每次造成10%普攻伤害并削减1点护甲', icon: '🐍' } },
+    /* v33.76 新 6★武器：血怒 */
+    w15_blood_rage: { id: 'w15_blood_rage', name: '血怒', star: 6, icon: '🩸', atk: 10, type: '短刃', image: 'images/w15_blood_rage.jpg', 
+      stats: { atk: 10, armorPiercePct: 0.20 },
+      passive: { id: 'blood_rage', name: '血怒', desc: '+10攻击、永久20%破甲；每5个大回合获得1张【力量药水】', icon: '🩸' } }
   };
   var WEAPON_POOL = {
     3: ['w3_wood', 'w3_iron', 'w3_bow', 'w3_rod', 'w3_shield'],
@@ -144,8 +160,8 @@
     5: ['w5_nether', 'w5_ender', 'w5_poison_halberd'],
     6: ['w6_genesis', 'w6_final', 'w6_cangsha', 'w6_heavenfall', 'w6_universe', 'w6_inferno', 'w6_blood_shadow', 'w6_yamato',
       'w6_judgment', 'w6_ancient_codex', 'w6_fortress_bow', 'w6_emerald_orb', 'w6_revival_staff', 'w7_nameless_quill',
-      'w6_starlight', 'w6_red_axe', 'w6_emerald_trident', 'w6_obsidian_shield',
-      'w8_crown_shard', 'w6_butcher']
+      'w6_starlight', 'w6_red_axe', 'w6_emerald_trident', 'w6_obsidian_shield', 'w6_snake_blade',
+      'w8_crown_shard', 'w6_butcher', 'w15_blood_rage']
   };
 
   /* ---------- 装备表 ---------- */
@@ -156,7 +172,7 @@
     g_nether: { id: 'g_nether', name: '合金护甲', star: 5, icon: '🔥', armor: 5, hp: 30 },
     /* v32.93 新 6★护甲：词条在服务端战斗真实生效 */
     g_night_veil: { id: 'g_night_veil', name: '夜铠', star: 6, icon: '🌑', armor: 5, hp: 10,
-      passive: { id: 'night_veil', name: '夜影闪袭', desc: '每次闪避攻击后暴击率+20%（本场叠加）', icon: '🌑' } },
+      passive: { id: 'night_veil', name: '夜影闪袭', desc: '每次闪避后，下一次攻击（普攻和技能）必定暴击', icon: '🌑' } },
     g_zhaoyang: { id: 'g_zhaoyang', name: '昭阳', star: 6, icon: '☀️', armor: 4, hp: 15,
       passive: { id: 'zhaoyang', name: '昭阳护佑', desc: '普攻命中获得5+5%最大生命的护盾', icon: '☀️' } },
     /* v32.94 新 6★护甲：stats 为进入服务端战斗的数值属性 */
@@ -181,7 +197,19 @@
       passive: { id: 'sea_god', name: '潮涌', desc: '+5护甲；在水中可以普攻，且造成的电磁伤害+5', icon: '🌊' } },
     g_beast_guard: { id: 'g_beast_guard', name: '巨兽守护', star: 6, icon: '🐗', armor: 6, hp: 30,
       stats: { armor: 6, hpPct: 0.30 },
-      passive: { id: 'beast_guard', name: '巨兽之息', desc: '+6护甲；每回合增加3%生命上限', icon: '🐗' } }
+      passive: { id: 'beast_guard', name: '巨兽之息', desc: '+6护甲；每回合增加3%生命上限', icon: '🐗' } },
+    /* v33.76 新 6★护甲：护腕 */
+    g_wrist_guard: { id: 'g_wrist_guard', name: '护腕', star: 6, icon: '🧤', armor: 2, hp: 10,
+      stats: { armor: 2 },
+      passive: { id: 'wrist_guard', name: '血怒护腕', desc: '+2护甲、+20%韧性（受到伤害-20%）；血量越低伤害越高（最高200%）。TV-壹专属：蓄意轰拳献祭50%当前血量换取67%增伤，护盾>300时转化为血量并提升上限', icon: '🧤' } },
+    /* v33.76 新 6★护甲：远古重铠 */
+    g_ancient_armor: { id: 'g_ancient_armor', name: '远古重铠', star: 6, icon: '🛡️', armor: 12, hp: 50,
+      stats: { armor: 12, hp: 50, hpPct: 0.60 },
+      passive: { id: 'ancient_power', name: '远古力量', desc: '+12护甲、+50血量、+60%生命上限；每回合回复10%最大生命', icon: '🛡️' } },
+    /* v33.80 新 6★护甲：墨蝶守护（被动永久霸体，PVE 与无极限均生效） */
+    g_moth_guard: { id: 'g_moth_guard', name: '墨蝶守护', star: 6, icon: '🦋', armor: 17, hp: 20,
+      stats: { armor: 17, hp: 20 },
+      passive: { id: 'moth_guard', name: '墨蝶守护', desc: '+17护甲、+20生命；永久霸体（免疫一切控制）', icon: '🦋' } }
   };
   /* v32.65 抽卡可出护甲：普通共鸣的武器位有 25% 概率改为掉落同星级护甲
      v32.93：6★ 神兵池专属两件护甲也进入普通共鸣的 6★护甲掉落（不进角色池）
@@ -190,8 +218,96 @@
     3: ['g_leather', 'g_iron'],
     4: ['g_diamond'],
     5: ['g_nether'],
-    6: ['g_night_veil', 'g_zhaoyang', 'g_swift_boots', 'g_aurora', 'g_thunder_flame', 'g_nightwatch', 'g_lava', 'g_sea_god', 'g_beast_guard']
+    6: ['g_night_veil', 'g_zhaoyang', 'g_swift_boots', 'g_aurora', 'g_thunder_flame', 'g_nightwatch', 'g_lava', 'g_sea_god', 'g_beast_guard', 'g_wrist_guard', 'g_ancient_armor', 'g_moth_guard']
   };
+
+  /* ============================================================
+     v34.04 饰品系统（PVE）
+       · 每名角色 2 个饰品栏，饰品由副本掉落（不进共鸣池）
+       · 饰品提供「基础效果」= 面板数值（攻击 / 生命 / 护甲 / 暴击），
+         并带专属被动词条（passive），进入战斗后由服务端真实结算
+       · 饰品与护甲/武器一样按星级分档，共享背包（accBag）
+     ============================================================ */
+  var ACC_DEFS = {
+    a_atk_ring: { id: 'a_atk_ring', name: '力量指环', star: 3, icon: '💍', stats: { atk: 2 },
+      passive: { id: 'acc_atk', name: '锋锐', desc: '攻击力+2', icon: '💍' } },
+    a_hp_amulet: { id: 'a_hp_amulet', name: '生命护符', star: 3, icon: '📿', stats: { hp: 10 },
+      passive: { id: 'acc_hp', name: '坚韧', desc: '生命上限+10', icon: '📿' } },
+    a_armor_band: { id: 'a_armor_band', name: '守护手环', star: 3, icon: '🔮', stats: { armor: 1 },
+      passive: { id: 'acc_armor', name: '壁垒', desc: '护甲+1', icon: '🔮' } },
+    a_crit_pendant: { id: 'a_crit_pendant', name: '精密吊坠', star: 4, icon: '🎯', stats: { crit: 0.05 },
+      passive: { id: 'acc_crit', name: '精密', desc: '暴击率+5%', icon: '🎯' } },
+    a_vamp_fang: { id: 'a_vamp_fang', name: '吸血獠牙', star: 4, icon: '🦷', stats: { atk: 1 },
+      passive: { id: 'acc_lifesteal', name: '嗜血', desc: '普攻伤害的15%回复生命', icon: '🦷' } },
+    a_pierce_eye: { id: 'a_pierce_eye', name: '破甲之眼', star: 5, icon: '👁️', stats: { atk: 2 },
+      passive: { id: 'acc_pierce', name: '洞悉', desc: '无视目标30%护甲', icon: '👁️' } },
+    a_crit_crown: { id: 'a_crit_crown', name: '暴君之冠', star: 5, icon: '👑', stats: { crit: 0.10, atk: 2 },
+      passive: { id: 'acc_critdmg', name: '暴君', desc: '暴击率+10%，暴击伤害+50%', icon: '👑' } },
+    a_titan_core: { id: 'a_titan_core', name: '泰坦之心', star: 6, icon: '💎', stats: { hp: 40, armor: 4 },
+      passive: { id: 'acc_titan', name: '泰坦', desc: '生命上限+40、护甲+4，受到伤害-10%', icon: '💎' } },
+    a_storm_sigil: { id: 'a_storm_sigil', name: '风暴徽记', star: 6, icon: '⚡', stats: { atk: 4, crit: 0.10 },
+      passive: { id: 'acc_storm', name: '风暴', desc: '攻击+4、暴击率+10%，技能伤害+20%', icon: '⚡' } },
+    // v34.07 新增 12 件饰品（5★×11 + 6★×1），副本掉落
+    a_fire_heart: { id: 'a_fire_heart', name: '烈火之心', star: 5, icon: '🔥', stats: { atk: 2 },
+      passive: { id: 'acc_burn_aura', name: '燃烧', desc: '周围2格敌人每回合受到1次燃烧', icon: '🔥' } },
+    a_prophet_eye: { id: 'a_prophet_eye', name: '预言之眼', star: 5, icon: '👁️', stats: { crit: 0.05 },
+      passive: { id: 'acc_prophecy', name: '预言', desc: '对攻击你的目标造成减速（冷却1回合）', icon: '👁️' } },
+    a_dark_erosion: { id: 'a_dark_erosion', name: '黑暗侵蚀', star: 5, icon: '🌑', stats: { atk: 2 },
+      passive: { id: 'acc_dark_night', name: '暗夜', desc: '获得60%破甲', icon: '🌑' } },
+    a_tree_guard: { id: 'a_tree_guard', name: '树灵守护', star: 5, icon: '🌳', stats: { hp: 20 },
+      passive: { id: 'acc_life', name: '生命', desc: '每回合回复15%血量', icon: '🌳' } },
+    a_berserk_core: { id: 'a_berserk_core', name: '狂暴核心', star: 5, icon: '💢', stats: { atk: 2 },
+      passive: { id: 'acc_frenzy', name: '狂击', desc: '普攻次数+1', icon: '💢' } },
+    a_clear_mirror: { id: 'a_clear_mirror', name: '明晰镜', star: 5, icon: '🪞', stats: { crit: 0.05 },
+      passive: { id: 'acc_insight', name: '识破', desc: '暴击伤害+50%', icon: '🪞' } },
+    a_dyson_sphere: { id: 'a_dyson_sphere', name: '戴森球', star: 5, icon: '🔆', stats: { atk: 3 },
+      passive: { id: 'acc_devour', name: '吞噬', desc: '技能伤害+75%', icon: '🔆' } },
+    a_god_bane: { id: 'a_god_bane', name: '鬼神引', star: 6, icon: '🗡️', stats: { atk: 4 },
+      passive: { id: 'acc_burnout', name: '燃尽本源', desc: '每回合失去15%生命（最多75%），自身所有伤害+80%×扣血回合数', icon: '🗡️' } },
+    a_raging_wave: { id: 'a_raging_wave', name: '怒涛', star: 5, icon: '🌊', stats: { hp: 15 },
+      passive: { id: 'acc_rage_wave', name: '怒涛', desc: '在水中时所有伤害+50%，每回合回复10%血量', icon: '🌊' } },
+    a_source_core: { id: 'a_source_core', name: '源能核心', star: 5, icon: '⚡', stats: { atk: 2 },
+      passive: { id: 'acc_source_core', name: '源能', desc: '电磁和灼热伤害+85%', icon: '⚡' } },
+    a_named_blade: { id: 'a_named_blade', name: '名刀司命', star: 5, icon: '⚔️', stats: { atk: 2 },
+      passive: { id: 'acc_kusanagi', name: '司命', desc: '免疫一次死亡并获得3回合无敌', icon: '⚔️' } },
+    a_butler_orb: { id: 'a_butler_orb', name: '执事法球', star: 5, icon: '🔮', stats: { atk: 1, crit: 0.05 },
+      passive: { id: 'acc_butler_orb', name: '执事', desc: '获得40%冷却缩减', icon: '🔮' } },
+    // v34.26 新增：金坷垃——多形态角色开局自选形态
+    a_jin_kela: { id: 'a_jin_kela', name: '金坷垃', star: 6, icon: '🌾', stats: { atk: 2 },
+      passive: { id: 'acc_form_choice', name: '开局变形', desc: '拥有多个形态的角色开局可自选形态出战（李蝶一号/蛇刃Him）', icon: '🌾' } }
+  };
+  var ACC_POOL = {
+    3: ['a_atk_ring', 'a_hp_amulet', 'a_armor_band'],
+    4: ['a_crit_pendant', 'a_vamp_fang'],
+    5: ['a_pierce_eye', 'a_crit_crown', 'a_fire_heart', 'a_prophet_eye', 'a_dark_erosion', 'a_tree_guard',
+        'a_berserk_core', 'a_clear_mirror', 'a_dyson_sphere', 'a_raging_wave', 'a_source_core', 'a_named_blade', 'a_butler_orb'],
+    6: ['a_titan_core', 'a_storm_sigil', 'a_god_bane', 'a_jin_kela']
+  };
+  // 按星级随机取一件饰品（副本掉落用）
+  function pickAccByStar(star) {
+    var pool = ACC_POOL[star] || ACC_POOL[3];
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  // v34.08 饰品爆率：普通15% / 困难50% / 地狱必出1件且再概率出第2件（50%）。
+  // 替换原「首通必掉1件」规则：每次通关（含重复挑战）都按当前难度掷骰。
+  var ACC_DROP_RATE = { normal: 0.15, hard: 0.50, hell: 1 };
+  var ACC_HELL_EXTRA_RATE = 0.50; // 地狱必出1件后，额外第2件的概率
+  // rollAccDrops(diff, star) → 饰品 defId 数组（可能为空）。同款不重复入包由调用方去重。
+  function rollAccDrops(diff, star) {
+    var d = (diff === 'hard' || diff === 'hell') ? diff : 'normal';
+    var out = [];
+    // 测试钩子：__forceAccDrop 可强制掉落数量（0/1/2），用于稳定断言；正常游玩不设置。
+    var forced = (typeof window !== 'undefined' && window.__forceAccDrop !== undefined) ? window.__forceAccDrop : null;
+    if (d === 'hell') {
+      out.push(pickAccByStar(star));
+      if (forced !== null ? forced >= 2 : (Math.random() < ACC_HELL_EXTRA_RATE)) out.push(pickAccByStar(star));
+    } else {
+      var rate = ACC_DROP_RATE[d];
+      if (forced !== null ? forced >= 1 : (Math.random() < rate)) out.push(pickAccByStar(star));
+    }
+    return out;
+  }
 
   /* ============================================================
      v32.73 等级系统（角色 / 武器）
@@ -904,6 +1020,360 @@
       chapter: '第十二章 · 白银之城', habitat: '白银王座',
       desc: '白银二世。他下令闭关锁国那天，城里锣鼓齐鸣；格灵的舰队抵达那天，他仍在王座上数金币。对他来说，城墙是账本，百姓是四舍五入掉的零头。',
       trait: '👑 最终首领 · 【白银敕令】盖印处决 ｜ 【锁国壁垒】巨盾 ｜ 【御前守卫】召来守卫护驾 ｜ 【格灵科技】无视护甲的光束 ｜ 半血狂暴'
+    },
+    /* ---------- v33.67 第三幕续 · 格灵岛舰队入侵（第十二章）---------- */
+    gling_skiff: {
+      id: 'gling_skiff', name: '格灵轻型快船', icon: '⛵',
+      hp: 90, atk: 9, range: 3, armor: 1,
+      chapter: '第十二章 · 白银之城', habitat: '白银之城外海浅滩',
+      desc: '格灵岛侦察舰队的急先锋。船体轻、速度快，贴着浅滩不断骚扰海岸，给登陆步兵打掩护。',
+      trait: '⛵ 高机动 · 移动力4 / 远程3 / 分批近海骚扰'
+    },
+    gling_infantry: {
+      id: 'gling_infantry', name: '格灵登岸步兵', icon: '🪖',
+      hp: 120, atk: 12, range: 1, armor: 3,
+      chapter: '第十二章 · 白银之城', habitat: '白银之城海岸沙滩',
+      desc: '第一批踩上白银之城沙滩的入侵者。重甲短刀，登陆后直扑瞭望塔与防线缺口。',
+      trait: '🪖 登陆兵 · 重甲 / 近战 / 目标是抢占沙滩阵地'
+    },
+    gling_archer: {
+      id: 'gling_archer', name: '格灵弓箭手', icon: '🏹',
+      hp: 80, atk: 14, range: 5, armor: 1,
+      chapter: '第十二章 · 白银之城', habitat: '格灵登陆舰船',
+      desc: '站在船舷就能把箭送上海滩的远程手，射程极长，专挑守军薄弱环节点射。',
+      trait: '🏹 长程点射 · 攻击距离5 / 高伤'
+    },
+    gling_warship: {
+      id: 'gling_warship', name: '格灵中型战舰', icon: '🚢',
+      hp: 260, atk: 18, range: 5, armor: 6,
+      chapter: '第十二章 · 白银之城', habitat: '白银之城近海深水区',
+      desc: '先锋舰队的主力。装甲厚、舰炮远，能在陆地守军够不到的地方持续炮击。',
+      trait: '🚢 舰炮齐射 · 远程5 / 范围炮击 / 厚甲'
+    },
+    gling_bombard: {
+      id: 'gling_bombard', name: '格灵炮击舰', icon: '🛳️',
+      hp: 200, atk: 22, range: 7, armor: 4,
+      chapter: '第十二章 · 白银之城', habitat: '白银之城近海深水区',
+      desc: '专门拆防御工事的重炮舰。射程冠绝全场，一发就能把守军掀翻在沙滩上。',
+      trait: '🛳️ 远程炮击 · 攻击距离7 / 命中击退 / 威胁岸防炮台'
+    },
+    gling_heavy: {
+      id: 'gling_heavy', name: '格灵重装登岸兵', icon: '🛡️',
+      hp: 240, atk: 16, range: 1, armor: 9,
+      chapter: '第十二章 · 白银之城', habitat: '白银之城海岸防线',
+      desc: '先锋舰队踏上沙滩的重甲部队，盾厚得像一堵会走路的墙，正面几乎砍不动。',
+      trait: '🛡️ 重甲冲锋 · 护甲9 / 近战压制'
+    },
+    gling_engineer: {
+      id: 'gling_engineer', name: '格灵工程兵', icon: '🔧',
+      hp: 110, atk: 8, range: 2, armor: 2,
+      chapter: '第十二章 · 白银之城', habitat: '岸防炮台阵地',
+      desc: '带着炸药包潜入炮阵的破坏专家。放着不管，白银之城的岸防炮台会被一节节拆掉。',
+      trait: '🔧 头号威胁 · 每回合破坏岸防炮台 / 必须优先击杀'
+    },
+    gling_ironclad: {
+      id: 'gling_ironclad', name: '格灵重装装甲舰', icon: '⚔️',
+      hp: 420, atk: 24, range: 4, armor: 12,
+      chapter: '第十二章 · 白银之城', habitat: '外海深海战区',
+      desc: '格灵攻坚的核心。铁甲厚到炮弹都跳弹，只有当它贴近时引爆才能快速击穿。',
+      trait: '⚔️ 重甲要塞 · 护甲12 / 【舷侧齐射】/ 残血放出精英海战士 / 贴近可爆破秒杀'
+    },
+    gling_escort: {
+      id: 'gling_escort', name: '格灵火力护卫舰', icon: '🔫',
+      hp: 240, atk: 20, range: 6, armor: 5,
+      chapter: '第十二章 · 白银之城', habitat: '外海深海战区',
+      desc: '为核心装甲舰护航的快速火力舰。高机动、远射程，编织出交叉火力的另一半。',
+      trait: '🔫 交叉火力 · 移动力3 / 远程6'
+    },
+    gling_marine: {
+      id: 'gling_marine', name: '格灵精英海战士', icon: '🗡️',
+      hp: 180, atk: 26, range: 1, armor: 6,
+      chapter: '第十二章 · 白银之城', habitat: '外海深海战区',
+      desc: '装甲舰残血时从舱门涌出的精锐。登船近战无人可挡，是打断你输出节奏的尖刀。',
+      trait: '🗡️ 精英突袭 · 高伤近战 / 由残血装甲舰召唤'
+    },
+    gling_sniper: {
+      id: 'gling_sniper', name: '格灵舰船狙击手', icon: '🎯',
+      hp: 100, atk: 34, range: 8, armor: 1,
+      chapter: '第十二章 · 白银之城', habitat: '外海深海战区',
+      desc: '藏在舰队后排的狙击手。射程覆盖整个战场，瞄准镜锁定的要害无视护甲。',
+      trait: '🎯 无视护甲 · 攻击距离8 / 【精准射击】穿透'
+    },
+    gling_siege: {
+      id: 'gling_siege', name: '格灵重装攻城兵', icon: '🔨',
+      hp: 300, atk: 28, range: 1, armor: 11,
+      chapter: '第十二章 · 白银之城', habitat: '白银之城主城城门',
+      desc: '水陆联军的破城锤。重甲巨力，专门朝城门最脆弱的地方一次次撞上去。',
+      trait: '🔨 破城先锋 · 护甲11 / 对城门造成额外破坏'
+    },
+    gling_catapult: {
+      id: 'gling_catapult', name: '格灵投石工程队', icon: '🪨',
+      hp: 150, atk: 30, range: 6, armor: 2,
+      chapter: '第十二章 · 白银之城', habitat: '白银之城外墙',
+      desc: '在城下架起投石机的工程队。巨石越过城墙砸进城内，守军防不胜防。',
+      trait: '🪨 越墙投石 · 远程6 / 范围伤害'
+    },
+    gling_turret: {
+      id: 'gling_turret', name: '旗舰核心炮台', icon: '💠',
+      hp: 320, atk: 20, range: 6, armor: 8,
+      chapter: '第十二章 · 白银之城', habitat: '格灵总指挥旗舰',
+      desc: '旗舰的四座核心炮台。只有全部摧毁，才能破除舰体护盾，逼出舰队统领。',
+      trait: '💠 核心炮台 · 固定不动 / 四座全破破除护盾'
+    },
+    boss_gling_flagship: {
+      id: 'boss_gling_flagship', name: '格灵总指挥旗舰', icon: '⚓', boss: true, image: 'images/boss_grinn_flagship.jpg',
+      hp: 3200, atk: 30, range: 7, armor: 18,
+      chapter: '第十二章 · 白银之城', habitat: '白银之城近海终极战场',
+      desc: '格灵岛远征军的意志中枢，一座会移动的海上堡垒。全屏炮轰、巨浪冲击、烈焰爆破——它一出现，整片海都是战场。',
+      trait: '⚓ 终极旗舰 · 【全屏舰载炮轰】｜【海面巨浪冲击】｜【大范围火焰爆破】｜ 四座核心炮台护盾'
+    },
+    boss_gling_commander: {
+      id: 'boss_gling_commander', name: '格灵舰队统领', icon: '⚔️', boss: true, image: 'images/boss_grinn_commander.jpg',
+      hp: 1800, atk: 34, range: 1, armor: 10,
+      chapter: '第十二章 · 白银之城', habitat: '白银之城近海终极战场',
+      desc: '旗舰被击沉后登岸的格灵最高指挥官。近战狂攻、护盾格挡，濒死时撕下披风进入狂暴——伤害翻倍。',
+      trait: '⚔️ 舰队统领 · 【近战狂攻】｜【护盾格挡】｜ 残血狂暴伤害翻倍 ｜ 玩家绝境buff逆风翻盘'
+    },
+
+    /* ---------- 第十三章 · 格灵岛反攻突袭（v33.70） ---------- */
+    island_coast_infantry: {
+      id: 'island_coast_infantry', name: '格灵岸防步兵', icon: '🪖',
+      hp: 210, atk: 15, range: 1, armor: 4,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '南岸潮间带',
+      desc: '格灵岛的正规陆军，配备合金护甲与制式长矛，在潮滩上列阵推进。',
+      trait: '近战 · 合金护甲'
+    },
+    island_crossbow: {
+      id: 'island_crossbow', name: '格灵弩手', icon: '🏹',
+      hp: 150, atk: 18, range: 4, armor: 1,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '南岸潮间带',
+      desc: '躲在步兵身后的远程兵，浸水格会让它命中下降。',
+      trait: '远程 · 攻击距离 4'
+    },
+    island_patrol: {
+      id: 'island_patrol', name: '登陆巡逻兵', icon: '🔭',
+      hp: 170, atk: 14, range: 2, armor: 2,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '南岸潮间带',
+      desc: '沿着潮线来回巡逻的哨兵，警惕性很高。',
+      trait: '巡逻 · 攻击距离 2'
+    },
+    boss_tide_centurion: {
+      id: 'boss_tide_centurion', name: '滩头百夫长', icon: '🌊', boss: true, image: 'images/boss_tide_centurion.jpg',
+      hp: 1400, atk: 25, range: 1, armor: 8,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '潮滩水线',
+      desc: '潮滩防线的小队长。只会沿浸水格直线踏浪冲锋，撞开路径上的单位；一旦冲进礁石死角就会落空。',
+      trait: '🌊 踏浪冲锋 · 沿浸水格直线突进击退 / 礁石死角可使冲锋落空'
+    },
+    island_scout: {
+      id: 'island_scout', name: '丛林斥候', icon: '🌿',
+      hp: 140, atk: 16, range: 2, armor: 1,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '雾林哨站',
+      desc: '潜伏在灌木丛中的眼睛，视线被浓雾限制。',
+      trait: '隐匿 · 隐匿于灌木'
+    },
+    island_dart: {
+      id: 'island_dart', name: '毒镖手', icon: '🎯',
+      hp: 120, atk: 17, range: 3, armor: 0,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '雾林哨站',
+      desc: '吹管射出淬毒飞镖的伏兵，命中附加中毒。',
+      trait: '远程 · 中毒'
+    },
+    island_ambusher: {
+      id: 'island_ambusher', name: '伏击盗贼', icon: '🗡️',
+      hp: 160, atk: 21, range: 1, armor: 1,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '雾林哨站',
+      desc: '藏在灌木里等待背后一击的刺客，显形后爆发极高。',
+      trait: '伏击 · 高爆发'
+    },
+    boss_mist_hunter: {
+      id: 'boss_mist_hunter', name: '雾影猎手', icon: '🌫️', boss: true, image: 'images/boss_mist_hunter.jpg',
+      hp: 1700, atk: 28, range: 3, armor: 6,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '雾林哨站',
+      desc: '哨站头目。每回合结束与随机灌木格互换位置，并在原地留下毒雾；只有侦察逼其显形才能锁定。',
+      trait: '🌫️ 影遁换位 · 每回合换位并留下毒雾 / 需侦察逼其显形'
+    },
+    island_fort_guard: {
+      id: 'island_fort_guard', name: '炮垒守备队', icon: '🎖️',
+      hp: 230, atk: 16, range: 2, armor: 4,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '岸防炮垒',
+      desc: '驻守高台炮垒的正规军，熟悉每一门炮台的位置。',
+      trait: '阵地 · 高台防御'
+    },
+    island_shield: {
+      id: 'island_shield', name: '重装盾兵', icon: '🛡️',
+      hp: 320, atk: 12, range: 1, armor: 9,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '岸防炮垒',
+      desc: '举着合金塔盾的重甲兵，正面极难击穿。',
+      trait: '重装 · 高护甲'
+    },
+    island_powder_engineer: {
+      id: 'island_powder_engineer', name: '火药房工兵', icon: '🧨',
+      hp: 130, atk: 10, range: 1, armor: 0,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '岸防炮垒',
+      desc: '专门点燃弹药库的工兵，一旦得手会引发范围爆炸——必须优先击杀。',
+      trait: '⚠️ 点燃弹药库 · 范围爆炸'
+    },
+    boss_iron_admiral: {
+      id: 'boss_iron_admiral', name: '铁壁提督', icon: '🎖️', boss: true, image: 'images/boss_iron_admiral.jpg',
+      hp: 2100, atk: 27, range: 3, armor: 11,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '岸防炮垒高台',
+      desc: '炮垒指挥官。每两回合调动未占领的炮台齐射，落弹留下燃烧格；玩家抢占炮台后可用炮火把燃烧格清成安全区。',
+      trait: '💣 齐射号令 · 随机落弹+燃烧格 / 抢占炮台可反制'
+    },
+    island_bog_beast: {
+      id: 'island_bog_beast', name: '沼地妖兽', icon: '🐊',
+      hp: 300, atk: 19, range: 1, armor: 3,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '腐沼迷境',
+      desc: '黑沼里伏击的巨兽，皮糙肉厚，喜欢把猎物拖进毒沼。',
+      trait: '血厚 · 近战'
+    },
+    island_plague_medic: {
+      id: 'island_plague_medic', name: '毒巫医', icon: '🧪',
+      hp: 190, atk: 15, range: 3, armor: 1,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '腐沼迷境',
+      desc: '能把浅滩临时转化为毒沼的巫医，是瘴气蔓延的源头。',
+      trait: '☠️ 转化毒沼 · 远程'
+    },
+    island_corpse: {
+      id: 'island_corpse', name: '腐尸召唤物', icon: '🧟',
+      hp: 160, atk: 13, range: 1, armor: 0,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '腐沼迷境',
+      desc: '母巫秽雨召出的腐尸，专门堵住高地入口。',
+      trait: '召唤物 · 堵路'
+    },
+    boss_mire_matron: {
+      id: 'boss_mire_matron', name: '腐沼母巫', icon: '🧙', boss: true, image: 'images/boss_mire_matron.jpg',
+      hp: 2400, atk: 26, range: 3, armor: 7,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '腐沼迷境深处',
+      desc: '沼泽首领。每四回合降下秽雨，将半数浅滩变为毒沼并召唤腐尸堵住高地；要抢在变格前占据高地。',
+      trait: '☠️ 秽雨笼罩 · 半数浅滩变毒沼+召唤腐尸堵高地'
+    },
+    island_greatsword: {
+      id: 'island_greatsword', name: '要塞大剑卫', icon: '⚔️',
+      hp: 280, atk: 22, range: 1, armor: 5,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '山地要塞',
+      desc: '守在坡道上的重剑卫，占据高处时格外凶猛。',
+      trait: '高低差加成 · 近战'
+    },
+    island_spearman: {
+      id: 'island_spearman', name: '掷矛兵', icon: '🔱',
+      hp: 180, atk: 20, range: 3, armor: 1,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '山地要塞',
+      desc: '从高台往下投掷长矛的远程兵，高位攻击又快又准。',
+      trait: '远程 · 高位压制'
+    },
+    island_shieldwall: {
+      id: 'island_shieldwall', name: '盾墙方阵', icon: '🛡️',
+      hp: 340, atk: 14, range: 1, armor: 10,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '山地要塞',
+      desc: '相邻结成方阵的盾兵，正面伤害减半——需绕侧后或破阵。',
+      trait: '盾墙 · 正面减伤50%'
+    },
+    island_high_mage: {
+      id: 'island_high_mage', name: '高台法师', icon: '🔮',
+      hp: 170, atk: 24, range: 4, armor: 0,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '山地要塞顶层',
+      desc: '站在顶层平台施法的法师，视野覆盖整条坡道。',
+      trait: '远程 · 高台压制'
+    },
+    boss_landslide_giant: {
+      id: 'boss_landslide_giant', name: '山崩巨汉', icon: '🗿', boss: true, image: 'images/boss_landslide_giant.jpg',
+      hp: 2900, atk: 31, range: 2, armor: 12,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '山地要塞顶层',
+      desc: '要塞守将。每回合从顶层向坡道与谷底投掷落石，砸出碎石障碍并震退相邻单位；可用碎石卡断敌方增援。',
+      trait: '⛰️ 落石轰击 · 碎石障碍格(不可通行2回合)+震退'
+    },
+    island_city_elite: {
+      id: 'island_city_elite', name: '城防精锐', icon: '🪖',
+      hp: 240, atk: 20, range: 2, armor: 5,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '主城街巷',
+      desc: '主城城防军的精锐，分多路封堵街口。',
+      trait: '多线 · 中等护甲'
+    },
+    island_ranger: {
+      id: 'island_ranger', name: '游侠', icon: '🏹',
+      hp: 170, atk: 19, range: 4, armor: 1,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '主城屋顶',
+      desc: '占据屋顶的远程射手，居高临下压制街道。',
+      trait: '屋顶 · 远程压制'
+    },
+    island_arsonist: {
+      id: 'island_arsonist', name: '纵火队', icon: '🔥',
+      hp: 150, atk: 16, range: 2, armor: 0,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '主城街巷',
+      desc: '放火形成火巷格阻断通路的纵火兵，可从相邻水道取水灭火。',
+      trait: '🔥 火巷 · 阻断通路+灼烧'
+    },
+    island_militia: {
+      id: 'island_militia', name: '增援民兵', icon: '🪓',
+      hp: 140, atk: 13, range: 1, armor: 1,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '主城要点',
+      desc: '据点失守时刷出的敌方增援民兵，人数众多。',
+      trait: '据点增援'
+    },
+    boss_flame_marquis: {
+      id: 'boss_flame_marquis', name: '烈焰侯爵', icon: '🔥', boss: true, image: 'images/boss_flame_marquis.jpg',
+      hp: 3200, atk: 30, range: 3, armor: 9,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '主城官邸',
+      desc: '城主。每三回合点燃一条主街格线，把地图切割成互不连通的区块，迫使玩家分兵；快速抢点可避免被分割包围。',
+      trait: '🔥 火巷封锁 · 每3回合切割地图 / 需快速抢点'
+    },
+    island_temple_guard: {
+      id: 'island_temple_guard', name: '神殿圣卫', icon: '🛡️',
+      hp: 260, atk: 20, range: 1, armor: 7,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '神殿回廊',
+      desc: '守护回廊的重甲圣卫，光照下攻防更高。',
+      trait: '光照加成 · 重甲'
+    },
+    island_rune_priest: {
+      id: 'island_rune_priest', name: '符文祭司', icon: '📜',
+      hp: 200, atk: 21, range: 3, armor: 2,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '神殿回廊',
+      desc: '能切换整片区域明暗的祭司，明暗翻转时最危险。',
+      trait: '🌗 切换明暗 · 远程'
+    },
+    island_phantom: {
+      id: 'island_phantom', name: '幻影守卫', icon: '👻',
+      hp: 130, atk: 24, range: 2, armor: 0,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '神殿暗影区',
+      desc: '只在暗影区显形的幻影，光照下会被驱散。',
+      trait: '暗影隐身 · 需范围技清除'
+    },
+    boss_dual_priest: {
+      id: 'boss_dual_priest', name: '双相神官', icon: '🌗', boss: true, image: 'images/boss_dual_priest.jpg',
+      hp: 3400, atk: 28, range: 4, armor: 8,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '神殿中央祭坛',
+      desc: '神殿守护者。每隔一回合翻转全图明暗：阴影中召唤幻影，光亮中给自己护盾；需在光照回合破盾、暗影回合清幻影。',
+      trait: '🌗 明暗转换 · 光中护盾/暗中召幻影 / 符文踩踏解通路'
+    },
+    island_vein: {
+      id: 'island_vein', name: '岛脉能量体', icon: '⚡',
+      hp: 260, atk: 18, range: 2, armor: 3,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '王座能量脉格',
+      desc: '王座周围的能量脉格凝聚体，激活后会释放范围冲击波；瘫痪全部脉格可让岛主陷入虚弱。',
+      trait: '⚡ 脉格 · 瘫痪全部使BOSS虚弱'
+    },
+    boss_grinn_lord: {
+      id: 'boss_grinn_lord', name: '格灵之主', icon: '👑', boss: true, image: 'images/boss_grinn_lord_p1.jpg',
+      hp: 5200, atk: 34, range: 4, armor: 14,
+      chapter: '第十三章 · 格灵岛反攻', habitat: '岛主王座大殿',
+      desc: '格灵岛的岛主。一阶段远程指挥脉格冲击波，血量过半离座觉醒：脉格全转爆发格、地图持续重组、可用空间逐回合缩小；相邻队友可合击，血越低伤害越高。',
+      trait: '👑 双阶段 · 【深渊锚定】封锁格｜【岛核崩鸣】熔岩废墟 / 脉格全瘫=虚弱窗口'
+    },
+    /* v33.76 PVE BOSS 挑战 */
+    boss_storm_pve: {
+      id: 'boss_storm_pve', name: '凋灵风暴·PVE挑战', icon: '🌪️', boss: true, image: 'images/boss_storm_p1.jpg',
+      hp: 12000, atk: 48, range: 4, armor: 28,
+      chapter: 'BOSS挑战', habitat: '吞噬世界之风',
+      desc: '从风暴猎人模式移植而来的终末灾害。三阶段合计约12000血，技能伤害、吞噬回血与召唤物同步强化，拖得越久越难打。',
+      trait: '🌪️ 三阶段 · 风暴之首/共生体/风暴射线 · 吞噬地图成长'
+    },
+    boss_dragon_pve: {
+      id: 'boss_dragon_pve', name: '执行之龙·PVE挑战', icon: '🐉', boss: true, image: 'images/execution_dragon.jpg',
+      hp: 12000, atk: 60, range: 3, armor: 42,
+      chapter: 'BOSS挑战', habitat: '无名之地',
+      desc: '从终末之诗模式移植而来的法则之龙。两阶段合计约12000血，龙息、冲撞、冲击波与无名之地全面强化。',
+      trait: '🐉 双阶段 · 龙息领域/无名之地 · 法则能量强化'
     }
   };
 
@@ -933,7 +1403,11 @@
     { id: 10, name: '王国残骸试炼', icon: '🏚️', open: true, act: 2, dungeon: true, sub: '材料副本 · 从王国的残骸里取回突破所需' },
     { id: 11, name: '培养舱试炼', icon: '🧬', open: true, act: 2, dungeon: true, sub: '经验副本 · 高强度对抗换取大量经验' },
     // v33.44 第三幕 · 白银之城：GOS 汇报 → 乔装潜入 → 地牢/求援 → 真相 → 刺杀国王
-    { id: 12, name: '白银之城', icon: '🏙️', open: true, act: 3, sub: '闭关锁国的城，与城外不属于这个世界的科技' }
+    { id: 12, name: '白银之城', icon: '🏙️', open: true, act: 3, sub: '闭关锁国的城，与城外不属于这个世界的科技' },
+    // v33.70 第三幕续 · 格灵岛反攻突袭：外海滩头一路突入岛内核心（13-1~13-8）
+    { id: 13, name: '格灵岛反攻', icon: '🏝️', open: true, act: 3, sub: '登陆、突入、夺还——岛主王座下的科技之源' },
+    // v33.76 PVE BOSS 挑战：原 PVP 风暴猎人 / 终末之诗移植入 PVE（约12000血强化版）
+    { id: 14, name: 'BOSS挑战', icon: '🐉', open: true, act: 3, dungeon: true, sub: '凋灵风暴与执行之龙 · 12000血强化复刻' }
   ];
   // 主线章节（非副本）/ 副本章节；可传 act 过滤（v33.13 幕分离）
   function mainChapters(act) {
@@ -1585,8 +2059,295 @@
         { id: 'boss_silver_ii', count: 1, rank: 1 },
         { id: 'king_guard', count: 2, rank: 1 }
       ]
+    },
+
+    /* ============ v33.67 第三幕续 · 格灵岛舰队入侵（12-6~12-10）============
+       海陆双线：上半水域敌舰 / 下半沙滩我方；剧情解锁避水咒后水中可普攻 */
+    {
+      id: '12-6', chapter: 12, no: 6, map: 'fleet_coast',
+      board: { w: 16, h: 16 },
+      name: '近海警戒 · 敌舰抵岸', icon: '🌊',
+      goal: '坚守6回合，全歼侦察舰队，保全海岸瞭望塔',
+      reward: { emerald: 1600, diamond: 200 },
+      pre: 's12_6_pre', post: 's12_6_post',
+      cg: { name: '格灵侦察舰队', icon: '⛵', image: 'images/boss_grinn_flagship.jpg', title: 'ACT III · 续章 · 格灵岛入侵', line: '“反叛的城邦，该学会什么叫大海的规矩了。”' },
+      // 机制：坚守回合数 + 瞭望塔箭雨（可激活）+ 瞭望塔守护
+      fleet: { holdTurns: 6, towerArrow: { damage: 18, cd: 3 }, protectTower: true },
+      enemies: [
+        { id: 'gling_skiff', count: 4, rank: 1 },
+        { id: 'gling_infantry', count: 3, rank: 1 },
+        { id: 'gling_archer', count: 2, rank: 1 }
+      ]
+    },
+    {
+      id: '12-7', chapter: 12, no: 7, map: 'fleet_coast',
+      board: { w: 16, h: 16 },
+      name: '岸防死守 · 炮火封锁', icon: '🔥',
+      goal: '击溃先锋舰队，至少保全2座岸防炮台',
+      reward: { emerald: 1800, diamond: 230 },
+      pre: 's12_7_pre', post: 's12_7_post',
+      cg: { name: '格灵先锋舰队', icon: '🚢', image: 'images/boss_grinn_flagship.jpg', title: 'WAVE · 岸防炮火', line: '“炮击舰就位——把他们的防线从海上轰平。”' },
+      // 机制：双线压力 + 工程兵破坏炮台（优先击杀）+ 城防主炮蓄力
+      fleet: { protectTowers: 2, towersTotal: 4, cannonCharge: { damage: 55, cd: 4 }, engineerPriority: true },
+      enemies: [
+        { id: 'gling_engineer', count: 3, rank: 1 },
+        { id: 'gling_warship', count: 2, rank: 1 },
+        { id: 'gling_bombard', count: 2, rank: 1 },
+        { id: 'gling_heavy', count: 2, rank: 1 }
+      ]
+    },
+    {
+      id: '12-8', chapter: 12, no: 8, map: 'fleet_deep',
+      board: { w: 16, h: 16 },
+      name: '深海破舰 · 穿插突袭', icon: '⚓',
+      goal: '摧毁全部重装战舰，瓦解海上封锁，夺取制海权',
+      reward: { emerald: 2100, diamond: 260 },
+      pre: 's12_8_pre', post: 's12_8_post',
+      cg: { name: '格灵重装舰队', icon: '⚔️', image: 'images/boss_grinn_flagship.jpg', title: 'ASSAULT · 深海破舰', line: '“交叉火力已经织好——他们插翅难逃。”' },
+      // 机制：逐个击破 + 靠近爆破秒杀重舰 + 残血敌舰精英突袭
+      fleet: { breach: true, eliteSurge: true, flankFirst: true },
+      enemies: [
+        { id: 'gling_ironclad', count: 3, rank: 1 },
+        { id: 'gling_escort', count: 3, rank: 1 },
+        { id: 'gling_sniper', count: 2, rank: 1 },
+        { id: 'gling_marine', count: 1, rank: 1 }
+      ]
+    },
+    {
+      id: '12-9', chapter: 12, no: 9, map: 'fleet_gate',
+      board: { w: 16, h: 16 },
+      name: '城门鏖战 · 绝境守城', icon: '🏰',
+      goal: '守住城门不破，全歼攻城联军，肃清城墙内外',
+      reward: { emerald: 2400, diamond: 300 },
+      pre: 's12_9_pre', post: 's12_9_post',
+      cg: { name: '格灵水陆联军', icon: '🔨', image: 'images/boss_grinn_commander.jpg', title: 'SIEGE · 城门鏖战', line: '“海战结束了。现在，是攻城的时间。”' },
+      // 机制：多线进攻 + 城门血量守护单位 + 中途白银守卫援军
+      fleet: { gateHp: 400, gateGuarded: true, allyReinforce: { turn: 3, mob: 'silver_shield', count: 2 } },
+      enemies: [
+        { id: 'gling_siege', count: 3, rank: 1 },
+        { id: 'gling_catapult', count: 2, rank: 1 },
+        { id: 'gling_heavy', count: 2, rank: 1 },
+        { id: 'gling_marine', count: 2, rank: 1 }
+      ]
+    },
+    {
+      id: '12-10', chapter: 12, no: 10, map: 'fleet_flagship',
+      board: { w: 16, h: 16 },
+      name: '终焉决战 · 击沉主舰', icon: '⚓',
+      goal: '摧毁四座核心炮台破盾，击沉旗舰，击败舰队统领',
+      boss: true,
+      reward: { emerald: 3000, diamond: 400, weapon: 'w13_grinn_edge' },
+      pre: 's12_10_pre', post: 's12_10_post',
+      cg: { name: '格灵总指挥旗舰', icon: '⚓', image: 'images/boss_grinn_flagship.jpg', title: 'FINAL BOSS · 终焉决战', line: '“这座城，和它的反叛，一起沉进海里吧。”' },
+      // 机制：双阶段（破四炮台→统领登岸）+ 绝境buff（血越低攻暴越高）
+      fleet: { flagship: true, turrets: 4, twoPhase: true, desperationBuff: true, commanderAppearTurn: 0 },
+      enemies: [
+        { id: 'gling_turret', count: 4, rank: 1 },
+        { id: 'boss_gling_flagship', count: 1, rank: 1 }
+      ]
+    },
+
+    /* ============ v33.70 第十三章 · 格灵岛反攻突袭（13-1~13-8）============
+       承接舰队篇：登陆格灵岛，八关八种专属地形机制，BOSS 技能直接改写地图格。
+       每关通过 island:{kind,...} 配置下发服务端 tickIslandBattle 处理。 */
+    {
+      id: '13-1', chapter: 13, no: 1, map: 'island_tide',
+      board: { w: 12, h: 12 },
+      name: '潮滩登陆 · 抢滩回合战', icon: '🏖️',
+      goal: '10回合内击溃滩头百夫长，占领滩头旗帜格',
+      reward: { emerald: 2200, diamond: 280 },
+      pre: 's13_1_pre', post: 's13_1_post',
+      cg: { name: '滩头百夫长', icon: '🌊', image: 'images/boss_tide_centurion.jpg', title: 'ACT III · 格灵岛反攻 · 第一关', line: '“潮水会替我告诉你们，哪里该站，哪里该死。”' },
+      island: { kind: 'tide', turnLimit: 10, tideEvery: 3, flag: true },
+      enemies: [
+        { id: 'island_coast_infantry', count: 3, rank: 1 },
+        { id: 'island_crossbow', count: 2, rank: 1 },
+        { id: 'island_patrol', count: 2, rank: 1 },
+        { id: 'boss_tide_centurion', count: 1, rank: 1 }
+      ]
+    },
+    {
+      id: '13-2', chapter: 13, no: 2, map: 'island_jungle',
+      board: { w: 12, h: 12 },
+      name: '雾林哨站 · 伏击破袭关', icon: '🌫️',
+      goal: '侦察逼出伏兵，击杀雾影猎手，打通林间通路',
+      reward: { emerald: 2400, diamond: 300 },
+      pre: 's13_2_pre', post: 's13_2_post',
+      cg: { name: '雾影猎手', icon: '🌿', image: 'images/boss_mist_hunter.jpg', title: 'AMBUSH · 雾林哨站', line: '“你看不见的地方，我一直在。”' },
+      island: { kind: 'jungle', vision: 3, cmd: 'scout' },
+      enemies: [
+        { id: 'island_scout', count: 3, rank: 1 },
+        { id: 'island_dart', count: 2, rank: 1 },
+        { id: 'island_ambusher', count: 2, rank: 1 },
+        { id: 'boss_mist_hunter', count: 1, rank: 1 }
+      ]
+    },
+    {
+      id: '13-3', chapter: 13, no: 3, map: 'island_fort',
+      board: { w: 12, h: 12 },
+      name: '岸防炮垒 · 阵地夺还关', icon: '💣',
+      goal: '占领至少2座炮台，击溃铁壁提督，瘫痪炮垒',
+      reward: { emerald: 2600, diamond: 330 },
+      pre: 's13_3_pre', post: 's13_3_post',
+      cg: { name: '铁壁提督', icon: '🎖️', image: 'images/boss_iron_admiral.jpg', title: 'FORTRESS · 岸防炮垒', line: '“炮台在我手里，这片高地就是你们的坟。”' },
+      // v33.77 炮台靠近玩家出生行、周围2格即可占领；占领后每回合炮击；炮台有血量可被击毁（随难度增血）
+      island: { kind: 'fort', turrets: 3, captureTurns: 1, captureRadius: 2,
+                turretHp: 300, turretDamage: 90, sabotageDamage: 130, volleyEvery: 2, needTurrets: 2 },
+      enemies: [
+        { id: 'island_fort_guard', count: 3, rank: 1 },
+        { id: 'island_shield', count: 2, rank: 1 },
+        { id: 'island_powder_engineer', count: 2, rank: 1 },
+        { id: 'boss_iron_admiral', count: 1, rank: 1 }
+      ]
+    },
+    {
+      id: '13-4', chapter: 13, no: 4, map: 'island_swamp',
+      board: { w: 12, h: 12 },
+      name: '腐沼迷境 · 状态生存关', icon: '☠️',
+      goal: '在瘴气蔓延中击杀腐沼母巫，守住至少一处高地',
+      reward: { emerald: 2800, diamond: 360 },
+      pre: 's13_4_pre', post: 's13_4_post',
+      cg: { name: '腐沼母巫', icon: '🧙', image: 'images/boss_mire_matron.jpg', title: 'MIRE · 腐沼迷境', line: '（沼泽里传来湿冷的呼吸，整片黑水都在缓慢上涨。）' },
+      island: { kind: 'swamp', cmd: 'purify', taintEvery: 4, needHighland: 1 },
+      enemies: [
+        { id: 'island_bog_beast', count: 3, rank: 1 },
+        { id: 'island_plague_medic', count: 2, rank: 1 },
+        { id: 'island_corpse', count: 3, rank: 1 },
+        { id: 'boss_mire_matron', count: 1, rank: 1 }
+      ]
+    },
+    {
+      id: '13-5', chapter: 13, no: 5, map: 'island_mountain',
+      board: { w: 12, h: 12 },
+      name: '山地要塞 · 高低差攻防关', icon: '⛰️',
+      goal: '突破两层城墙，登上顶层平台击杀山崩巨汉',
+      reward: { emerald: 3000, diamond: 390 },
+      pre: 's13_5_pre', post: 's13_5_post',
+      cg: { name: '山崩巨汉', icon: '🗿', image: 'images/boss_landslide_giant.jpg', title: 'CITADEL · 山地要塞', line: '“山顶的每一块石头，都是我为你们准备的墓碑。”' },
+      island: { kind: 'mountain', cmd: 'rush', rockEvery: 2, walls: 2 },
+      enemies: [
+        { id: 'island_greatsword', count: 2, rank: 1 },
+        { id: 'island_spearman', count: 2, rank: 1 },
+        { id: 'island_shieldwall', count: 2, rank: 1 },
+        { id: 'island_high_mage', count: 1, rank: 1 },
+        { id: 'boss_landslide_giant', count: 1, rank: 1 }
+      ]
+    },
+    {
+      id: '13-6', chapter: 13, no: 6, map: 'island_city',
+      board: { w: 13, h: 13 },
+      name: '主城市巷 · 多线争夺关', icon: '🏙️',
+      goal: '占领广场与官邸两处要点，击杀烈焰侯爵，肃清主城',
+      reward: { emerald: 3200, diamond: 420 },
+      pre: 's13_6_pre', post: 's13_6_post',
+      cg: { name: '烈焰侯爵', icon: '🔥', image: 'images/boss_flame_marquis.jpg', title: 'CITY · 主城市巷', line: '“一条街，一道火墙。你们会被切割成一段一段的。”' },
+      island: { kind: 'city', points: 3, needPoints: 2, fireLaneEvery: 3 },
+      enemies: [
+        { id: 'island_city_elite', count: 2, rank: 1 },
+        { id: 'island_ranger', count: 2, rank: 1 },
+        { id: 'island_arsonist', count: 2, rank: 1 },
+        { id: 'island_militia', count: 2, rank: 1 },
+        { id: 'boss_flame_marquis', count: 1, rank: 1 }
+      ]
+    },
+    {
+      id: '13-7', chapter: 13, no: 7, map: 'island_temple',
+      board: { w: 12, h: 12 },
+      name: '神殿回廊 · 机关解谜战', icon: '🏛️',
+      goal: '解开符文通路，击败双相神官，抵达王座大门',
+      reward: { emerald: 3500, diamond: 450 },
+      pre: 's13_7_pre', post: 's13_7_post',
+      cg: { name: '双相神官', icon: '🌗', image: 'images/boss_dual_priest.jpg', title: 'TEMPLE · 神殿回廊', line: '“光与影轮转不息。你只能看见其中一半的我。”' },
+      island: { kind: 'temple', cmd: 'puzzle', runes: 4, flipEvery: 2 },
+      enemies: [
+        { id: 'island_temple_guard', count: 2, rank: 1 },
+        { id: 'island_rune_priest', count: 2, rank: 1 },
+        { id: 'island_phantom', count: 2, rank: 1 },
+        { id: 'boss_dual_priest', count: 1, rank: 1 }
+      ]
+    },
+    {
+      id: '13-8', chapter: 13, no: 8, map: 'island_throne',
+      board: { w: 13, h: 13 },
+      name: '王座核心 · 双阶段BOSS决战', icon: '👑',
+      goal: '击破岛主觉醒形态，摧毁岛核',
+      boss: true,
+      reward: { emerald: 5000, diamond: 700, weapon: 'w14_grinn_core' },
+      pre: 's13_8_pre', post: 's13_8_post',
+      cg: { name: '格灵之主', icon: '👑', image: 'images/boss_grinn_lord_p1.jpg', title: 'FINAL BOSS · 岛主王座', line: '“你们以为这里是终点？这里是格灵岛科技的起点。”', jumpScare: true },
+      island: { kind: 'throne', cmd: 'combo', veins: 6, twoPhase: true, phase2At: 0.5 },
+      enemies: [
+        { id: 'island_vein', count: 6, rank: 1 },
+        { id: 'boss_grinn_lord', count: 1, rank: 1 }
+      ]
+    },
+    /* ============ 第十四章 · BOSS挑战（v33.76：PVP 挑战移植 PVE 强化版） ============ */
+    {
+      id: '14-1', chapter: 14, no: 1, map: 'random',
+      name: '风暴猎人 · 凋灵风暴', icon: '🌪️',
+      goal: '击败强化凋灵风暴（三阶段合计约12000血）',
+      boss: true,
+      bossChallenge: 'storm',
+      reward: { emerald: 6000, diamond: 800, weapon: 'w15_blood_rage' },
+      cg: { name: '凋灵风暴', icon: '🌪️', image: 'images/boss_storm_p1.jpg', title: 'BOSS CHALLENGE · 风暴猎人', line: '“这个世界，终将被风暴吞尽。”' },
+      enemies: [{ id: 'boss_storm_pve', count: 1, rank: 1 }]
+    },
+    {
+      id: '14-2', chapter: 14, no: 2, map: 'random',
+      name: '终末之诗 · 执行之龙', icon: '🐉',
+      goal: '击败强化执行之龙（两阶段合计约12000血）',
+      boss: true,
+      bossChallenge: 'dragon',
+      reward: { emerald: 8000, diamond: 1000, gear: 'g_wrist_guard' },
+      cg: { name: '执行之龙', icon: '🐉', image: 'images/execution_dragon.jpg', title: 'BOSS CHALLENGE · 终末之诗', line: '“法则之下，无名者终将被执行。”' },
+      enemies: [{ id: 'boss_dragon_pve', count: 1, rank: 1 }]
     }
   ];
+
+  /* ============================================================
+     v33.79 每关任务说明：把 goal 拆成「怎么赢 / 特殊机制 / 失败条件」三段清晰提示。
+     优先读关卡自带的 taskBrief（若有），否则按 island/fleet/bossChallenge/goal 自动推导，
+     保证每一关（含主城市巷 13-6）都能在选关卡片与战斗内看到明确说明。
+     ============================================================ */
+  var ISLAND_TASK_BRIEF = {
+    tide:     { how: '10回合内击败滩头百夫长并占领旗帜格', mech: '每3回合涨潮，浸水格上的单位会掉血；抢先站上旗帜格并守住', fail: '队伍全灭，或超过10回合仍未占领旗帜' },
+    jungle:   { how: '用【侦察】逼出伏兵，击杀雾影猎手', mech: '林中视野受限，伏兵隐匿；先用侦察指令找出并逼出它们', fail: '队伍全灭' },
+    fort:     { how: '占领至少2座炮台，再击败铁壁提督', mech: '站在炮台2格内即可占领；占领后炮台每回合自动炮击最近敌人，工程兵会拆炮台', fail: '队伍全灭，或炮台被拆光后无法达成占领数' },
+    swamp:    { how: '击败腐沼母巫，同时守住至少1处高地', mech: '瘴气每4回合向四周蔓延，站瘴气格会持续掉血；用【净化】清瘴气并抢占高地', fail: '队伍全灭，或高地全部失守' },
+    mountain: { how: '突破两层城墙，登顶击杀山崩巨汉', mech: '每2回合落石砸格；用【冲锋】撞开石墙开路，巨汉在最高层', fail: '队伍全灭' },
+    city:     { how: '占领广场/官邸等至少2处要点，并击杀烈焰侯爵', mech: '走到要点周围1格内即持续占领（不必每回合都站在点上）；火巷每3回合蔓延但不会覆盖要点/符文/祭坛；用【合击】快速清场', fail: '队伍全灭，或要点长期被敌人夺回' },
+    temple:   { how: '解开符文通路，击败双相神官', mech: '符文每2回合翻转明暗；用【解谜】按当前亮面点亮通路，神官有两阶段', fail: '队伍全灭' },
+    throne:   { how: '先破盾打掉BOSS第一阶段，再击杀王座上的最终首领', mech: 'BOSS二阶段有护盾，需用【合击】集火破盾；破盾前本体高减伤', fail: '队伍全灭' }
+  };
+  var FLEET_TASK_BRIEF = {
+    '12-6': { how: '坚守6回合并全歼侦察舰队，保住海岸瞭望塔', mech: '上半是水域敌舰、下半是沙滩我方；瞭望塔箭雨每3回合可自动射击，剧情解锁避水咒后可在水中普攻', fail: '瞭望塔被毁，或队伍全灭' },
+    '12-7': { how: '击溃先锋舰队，至少保全2座岸防炮台', mech: '工程兵会拆炮台，优先击杀；城防主炮每4回合蓄力一发高伤', fail: '炮台保全数不足2座，或队伍全灭' },
+    '12-8': { how: '摧毁全部重装战舰，夺取制海权', mech: '战舰防御高，注意交叉火力覆盖区；用远程和技能优先点杀', fail: '队伍全灭' },
+    '12-9': { how: '守住城门不破，全歼攻城联军', mech: '水陆两路同时来袭，注意分兵防守城门与海岸', fail: '城门被攻破，或队伍全灭' },
+    '12-10': { how: '摧毁4座核心炮台破盾，再击沉旗舰、击败舰队统领', mech: '旗舰有护盾，必须先摧毁4座核心炮台才能破盾；破盾后集中输出', fail: '队伍全灭' }
+  };
+  function buildStageTaskBrief(st) {
+    if (!st) return null;
+    if (st.taskBrief) return st.taskBrief;
+    if (st.bossChallenge === 'storm') return { how: st.goal, mech: '凋灵风暴三阶段合计约12000血，阶段切换时吞噬增益（回血+攻防）并召唤共生体；杀共生体可削弱它', fail: '队伍全灭' };
+    if (st.bossChallenge === 'dragon') return { how: st.goal, mech: '执行之龙两阶段合计约12000血，龙息大范围伤害、二阶段强化；注意走位躲龙息', fail: '队伍全灭' };
+    if (st.island && ISLAND_TASK_BRIEF[st.island.kind]) return ISLAND_TASK_BRIEF[st.island.kind];
+    if (FLEET_TASK_BRIEF[st.id]) return FLEET_TASK_BRIEF[st.id];
+    if (st.fleet) return { how: st.goal, mech: '海陆双线作战：水域敌舰需远程/技能处理，剧情解锁避水咒后可在水中普攻', fail: '守护目标被毁，或队伍全灭' };
+    // 通用关卡：从 goal 与敌人构成推导
+    var bossFoe = (st.enemies || []).find(function (g) { return /boss|首领|王|巨兽|泰坦|凋灵|龙/i.test(g.id); });
+    if (bossFoe) return { how: st.goal, mech: '关底首领血厚、技能强，先清小怪再集火首领；留意首领的专属机制', fail: '队伍全灭' };
+    return { how: st.goal, mech: '清除场上所有敌人即可通关；善用职业技能与地形，注意卡牌和增益补给', fail: '队伍全灭' };
+  }
+  function renderStageTaskBrief(st) {
+    var b = buildStageTaskBrief(st);
+    if (!b) return '';
+    return '<div class="pve-task-brief">' +
+      '<div class="pve-task-line win"><span class="pve-task-tag">✅ 怎么赢</span>' + esc(b.how) + '</div>' +
+      '<div class="pve-task-line mech"><span class="pve-task-tag">🔧 特殊机制</span>' + esc(b.mech) + '</div>' +
+      '<div class="pve-task-line fail"><span class="pve-task-tag">⚠️ 失败条件</span>' + esc(b.fail) + '</div>' +
+      '</div>';
+  }
 
   /* ============================================================
      剧情脚本（Untertale 风格：立绘 + 打字机 + 黑边）
@@ -2058,6 +2819,140 @@
       { who: '芩', icon: '🌑', color: '#c7a8ff', text: '……结束了？不。格灵的船，明天就到。', mood: 'sorrow', scene: 'throne' },
       { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '那就让他们知道，这座城不再是一盘散沙。', mood: 'resolve', scene: 'throne' },
       { ...NARR, epic: true, beat: true, title: '第三幕 · 第一章 · 完', sub: '闭关的墙倒了，城外来的不一定是敌人' }
+    ],
+
+    /* ---------- v33.67 第三幕续 · 格灵岛舰队入侵 ---------- */
+    s12_6_pre: [
+      { ...NARR, epic: true, title: '第三幕 · 续章 · 格灵岛入侵', sub: '推翻暴君之后，海那边的霸主来了', scene: 'coast' },
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '旧国王倒了，可他闭关锁国躲了很多年的债——今天被格灵岛上门来收了。', mood: 'dread', scene: 'coast' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '海面上全是他们的侦察船。先别急着打——我们没有水战的本钱。', mood: 'dread', scene: 'coast' },
+      { ...NARR, text: '（哨兵从瞭望塔上抛下一卷湿透的竹简，上面是从沉船里找到的古符——避水咒。）', scene: 'coast' },
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '这是前朝镇海的符术。写下它的人说：念动时，水便不再是阻隔。收好——接下来的五关，你能在水里出手了。', mood: 'resolve', scene: 'coast' },
+      { ...NARR, epic: true, beat: true, flash: true, text: '【剧情道具·避水咒 已获得】　此后格灵岛战场，我方在水中亦可普攻。', title: '📜 避水咒', sub: '仅限格灵岛五关生效' }
+    ],
+    s12_6_post: [
+      { ...NARR, text: '（最后一艘侦察快船在浅滩搁浅。瞭望塔上的警钟却越敲越急。）', scene: 'coast' },
+      { who: '哨兵', icon: '🗼', color: '#ffd08a', text: '不是侦察！远处桅杆连成一片——是主力舰队！', mood: 'dread', scene: 'coast', shake: true },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '关城门，起岸防炮。让他们知道白银之城换了主人，也换了打法。', mood: 'resolve', scene: 'coast' },
+      { ...NARR, epic: true, beat: true, title: '战备 · 全线拉响', sub: '海岸阻击战，正式开始' }
+    ],
+    s12_7_pre: [
+      { ...NARR, text: '（岸防炮台一门门点亮引信。海平线上，格灵先锋的炮击舰开始架炮。）', scene: 'coast' },
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '那些扛着炸药包往炮台跑的是工程兵——先杀他们，炮台不能塌。', mood: 'dread', scene: 'coast' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '主炮我来做蓄力。你盯住海面，别让他们的炮舰靠太近。', mood: 'resolve', scene: 'coast' }
+    ],
+    s12_7_post: [
+      { ...NARR, text: '（先锋舰队旗舰冒出黑烟，掉头退出射程。岸边只剩被炮火犁过的沙滩。）', scene: 'coast' },
+      { who: '哨兵', icon: '🗼', color: '#ffd08a', text: '他们撤了？', mood: 'sorrow', scene: 'coast' },
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '不是撤。是换更重的船来。海面要封死了。', mood: 'dread', scene: 'coast' },
+      { ...NARR, epic: true, beat: true, title: '警报 · 深海封锁', sub: '制海权，只能靠自己去夺' }
+    ],
+    s12_8_pre: [
+      { ...NARR, epic: true, title: '主动进攻 · 深海战区', sub: '没有陆地掩护，只有舰队列阵', scene: 'deep' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '他们的重甲舰抱成团，交叉火力盖住整片海。硬冲是送死。', mood: 'dread', scene: 'deep' },
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '先啃侧翼，把阵型撕开。重甲舰贴近了就引爆——那是它们唯一的弱点。', mood: 'resolve', scene: 'deep' },
+      { ...NARR, text: '（避水咒在掌心发烫。脚下的海水，第一次不再像一道墙。）', scene: 'deep' }
+    ],
+    s12_8_post: [
+      { ...NARR, text: '（最后一艘装甲舰沉入海中。海面上浮起一片油污，倒映着难得的晴空。）', scene: 'deep' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '制海权拿回来了。但他们放弃了海战——所有人都在往岸上冲。', mood: 'dread', scene: 'deep' },
+      { ...NARR, epic: true, beat: true, shake: true, title: '围城 · 兵临城下', sub: '海战结束，巷战开始' }
+    ],
+    s12_9_pre: [
+      { ...NARR, text: '（格灵的登陆部队从四面涌向城门。投石机的巨石越过城墙，砸进街巷。）', scene: 'gate' },
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '正门、侧墙、箭塔——三处同时被打。城门一旦破，城里就全完了。', mood: 'dread', scene: 'gate' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '守住第三回合，白银城的卫队就会来援。在那之前，城门交给我。', mood: 'resolve', scene: 'gate' }
+    ],
+    s12_9_post: [
+      { ...NARR, text: '（城外的攻城器械一座接一座倒下。最后一名攻城兵扔下锤子，跪在了城门前。）', scene: 'gate' },
+      { who: '哨兵', icon: '🗼', color: '#ffd08a', text: '地面部队……全灭了！', mood: 'resolve', scene: 'gate' },
+      { ...NARR, epic: true, beat: true, flash: true, text: '（海平面上，一面巨大的黑色旗舰缓缓升起，遮住了半边天。）', scene: 'gate' },
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '他们的底牌，来了。', mood: 'dread', scene: 'gate' }
+    ],
+    s12_10_pre: [
+      { ...NARR, epic: true, beat: true, title: 'FINAL · 终焉决战', sub: '击沉主舰，斩断入侵的根源', scene: 'flagship' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '那艘旗舰有四座核心炮台。护盾不破，打舰体都是白费。', mood: 'resolve', scene: 'flagship' },
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '先把炮台一座座拆掉。护盾碎了，统领一定会出现——到时候，我挡在前面。', mood: 'resolve', scene: 'flagship' },
+      { ...NARR, text: '（你握紧避水咒。海水翻涌，旗舰的阴影压下来。这是最后一战。）', scene: 'flagship' }
+    ],
+    s12_10_post: [
+      { ...NARR, epic: true, beat: true, flash: true, text: '（旗舰在烈焰中倾覆，缓缓沉入海中。统领倒在被浪打湿的沙滩上，再没能站起来。）', scene: 'flagship' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '结束了……格灵岛，再没有能力打过来了。', mood: 'resolve', scene: 'flagship' },
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '城修好，海也重新划界。这一次，是我们自己守下来的。', mood: 'resolve', scene: 'flagship' },
+      { ...NARR, epic: true, beat: true, title: '第三幕 · 续章 · 完', sub: '格灵岛远征舰队全军覆没 · 白银之城开启全新城邦时代' }
+    ],
+
+    /* ---------- 第十三章 · 格灵岛反攻突袭（v33.70） ---------- */
+    s13_1_pre: [
+      { ...NARR, epic: true, beat: true, title: '第十三章 · 格灵岛反攻', sub: '抢滩登陆 · 从南岸潮间带开始', scene: 'tide' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '舰队沉了，但岛还在。我们得上去——从这片会涨落的潮滩开始。', mood: 'resolve', scene: 'tide' },
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '浸水格会拖慢移动，礁石能挡箭。盯住退潮线——它会随着回合数推移。', mood: 'info', scene: 'tide' },
+      { ...NARR, text: '（浪花退去，露出湿亮的沙面。百夫长站在水线尽头，等着你们。）', scene: 'tide' }
+    ],
+    s13_1_post: [
+      { ...NARR, text: '（百夫长冲进礁石死角，冲锋彻底落空。滩头旗帜被拔起，插上了GOS的标记。）', scene: 'tide' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '站稳了。往岛内走——雾林里应该还有哨站。', mood: 'resolve', scene: 'tide' }
+    ],
+    s13_2_pre: [
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '林子里有伏兵，藏在灌木格里看不见。先侦察，照亮周围一圈再动手。', mood: 'info', scene: 'jungle' },
+      { ...NARR, text: '（浓雾贴着地面爬行。每走一步，视野只够看清身边三格。）', scene: 'jungle' }
+    ],
+    s13_2_post: [
+      { ...NARR, text: '（雾影猎手被逼出灌木，倒在Small径尽头。一张布防图从他身上滑落。）', scene: 'jungle' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '布防图……海岸炮垒正对着我们的援军船队。得先拆了它。', mood: 'dread', scene: 'jungle' }
+    ],
+    s13_3_pre: [
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '三座炮台就在阵地前沿，靠近到两格内就能夺过来。占下后它会替我们轰击提督——但炮台有耐久，别让工兵拆了。', mood: 'info', scene: 'fort' },
+      { ...NARR, text: '（弹药库的火药房工兵在四处游走。他们点到库房，整片阵地都会炸。）', scene: 'fort' }
+    ],
+    s13_3_post: [
+      { ...NARR, epic: true, text: '（最后一轮齐射没能落下——炮台已经被调转炮口。提督的阵地陷在一片火光里。）', scene: 'fort' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '门户开了。但前面那片黑水……是被人污染过的毒沼泽。', mood: 'dread', scene: 'fort' }
+    ],
+    s13_4_pre: [
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '毒沼每回合叠一层瘴气，站得越久掉血越狠。高地能净化——用净化指令保住小队。', mood: 'info', scene: 'swamp' },
+      { ...NARR, text: '（黑水里浮着腐尸，远处母巫的声音混在雾里，听不出方向。）', scene: 'swamp' }
+    ],
+    s13_4_post: [
+      { ...NARR, text: '（母巫沉入沼底，瘴气开始消散。小队在高地上清点人数，还都站着。）', scene: 'swamp' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '穿过这片，山地要塞就在眼前了。', mood: 'resolve', scene: 'swamp' }
+    ],
+    s13_5_pre: [
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '三层高差：站得高打得准。坡道是唯一的上下通路——用冲锋沿坡突进。', mood: 'info', scene: 'mountain' },
+      { ...NARR, text: '（顶层平台上，巨汉抱起一块比人还大的岩石。）', scene: 'mountain' }
+    ],
+    s13_5_post: [
+      { ...NARR, epic: true, text: '（巨汉被落石砸出的碎石卡断了增援路线，孤立在顶层，最终倒下。）', scene: 'mountain' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '要塞陷落。主城暴露了——岛主把最后的主力都集结在那里。', mood: 'dread', scene: 'mountain' }
+    ],
+    s13_6_pre: [
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '广场、官邸、仓库三个要点分兵去占。侯爵每三回合点一条火巷把地图切开——别被分割包围。', mood: 'info', scene: 'city' },
+      { ...NARR, text: '（十字街口，纵火队已经提着火把待命。）', scene: 'city' }
+    ],
+    s13_6_post: [
+      { ...NARR, text: '（广场与官邸的火被从水道取来的水浇灭。侯爵倒在自家官邸门前。）', scene: 'city' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '残敌退去高地神殿。岛主的直属卫队，在那里列阵等着我们。', mood: 'resolve', scene: 'city' }
+    ],
+    s13_7_pre: [
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '符文石板要按顺序踩。踩错就触发机关。用解谜指令读出提示；明暗会每两回合翻转。', mood: 'info', scene: 'temple' },
+      { ...NARR, text: '（回廊的光在移动。影子里的守卫，数量似乎比刚才多了一倍。）', scene: 'temple' }
+    ],
+    s13_7_post: [
+      { ...NARR, epic: true, text: '（最后一块符文亮起，通路开启。双相神官在光中碎裂，王座大门缓缓升起。）', scene: 'temple' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '门后就是岛核……和岛主本人。', mood: 'dread', scene: 'temple' }
+    ],
+    s13_8_pre: [
+      { ...NARR, epic: true, beat: true, title: 'FINAL · 岛主王座', sub: '瘫痪脉格，击破双形态', scene: 'throne' },
+      { who: '格灵之主', icon: '👑', color: '#ffd08a', text: '“你们打到这里，该明白了——格灵岛的科技，从来不是用来打仗的。”', mood: 'dread', scene: 'throne' },
+      { who: '芩', icon: '🌑', color: '#c7a8ff', text: '先瘫痪脉格逼他虚弱，那是唯一的输出窗口。血量过半他会觉醒——地形会一直重组。', mood: 'resolve', scene: 'throne' },
+      { ...NARR, text: '（相邻队友可以合击。背水一战——血越低，打得越狠。）', scene: 'throne' }
+    ],
+    s13_8_post: [
+      { ...NARR, epic: true, beat: true, flash: true, text: '（岛核崩鸣，王座在光芒里垮塌。格灵之主伸出的手，最终没能触到那道光。）', scene: 'throne' },
+      { who: '格灵之主', icon: '👑', color: '#ffd08a', text: '“……星门。你们要找的答案，一直在星门背后。”', mood: 'dread', scene: 'throne' },
+      { who: '蝶四（李蝶四号分身）', icon: '🦋', color: '#ff9bb3', text: '格灵岛的统治瓦解了。被征服的诸岛自由了。', mood: 'resolve', scene: 'throne' },
+      { ...NARR, epic: true, beat: true, title: '格灵岛科技发达的秘密', sub: '他们从不造武器——他们造的是能把人送回起点的门。' },
+      { ...NARR, text: '（小队踏上归途。GOS工会的灯，还亮着。）' }
     ]
   };
 
@@ -2189,17 +3084,24 @@
       hellUnlocked: false,  // v33.07 旧全局解锁标记（保留兼容，v33.08 起按关判定）
       hellUnlockedStages: {}, // v33.08 按关卡地狱解锁：stageId -> true（通关该关困难后置位）
       mats: { iron1: 0, iron2: 0, gold: 0, diamond: 0, tpl1: 0, tpl2: 0 }, // v32.73 突破材料
-      roster: {},           // charId -> { star, level, awaken, weapon(instId), gear(defId) }
+      roster: {},           // charId -> { star, level, awaken, weapon(instId), gear(defId), accs:[defId|null,defId|null] }
       weapons: {},          // instId -> { defId }
       gearBag: [],
       gearLv: {},           // v32.87 护甲等级：defId -> { lv, awaken }
+      // v34.04 饰品系统：accBag=饰品背包(defId数组)，每角色2个饰品栏由 roster[cid].accs 承载
+      accBag: [],
       team: [null, null, null, null],
+      // v33.83 位置天赋：4 个上场位各自独立天赋 { atk, hp, armor, crit }（各 0-5 级）
+      talents: [emptySlotTalent(), emptySlotTalent(), emptySlotTalent(), emptySlotTalent()],
       cleared: {},          // stageId -> true（该关奖励已领取）
       failedStages: {},     // v33.44 stageId -> true（第三幕分支：12-1 失败后才开放地牢 12-2）
       hellCleared: {},      // v33.14 stageId -> true（该关地狱难度通关的超丰盛奖励已领取，防重复）
       bestiary: {},         // monsterId -> { met: 次数, first: 时间戳 }
       pity: { p10: 0, p67: 0, p91: 0 },
       weaponPity: { p10: 0, p67: 0, p91: 0 }, // v32.93 神兵池独立保底（与普通/本源共鸣分开计数）
+      // v34.04 装备共鸣：独立护甲池 + 独立保底，与武器/神兵池分开
+      gearPity: { p10: 0, p67: 0, p91: 0 },
+      gearPulls: 0,
       totalPulls: 0,
       sourcePulls: 0,
       weaponPulls: 0,       // v32.93 神兵共鸣累计次数
@@ -2207,12 +3109,14 @@
       redeemed: [],         // v32.58 已兑换的兑换码（每个码只能兑一次）
       seenDialog: {},       // v32.59 已看过的剧情脚本（同一段剧情只播一次，可重看）
       seenCinematic: {},    // v33.10 已看过的第二幕过场 CG（按关卡记录，可随时重看）
+      // v33.67 第三幕续·格灵岛入侵：避水咒（剧情永久解锁，仅这五关在水中可普攻）
+      waterCharm: false,    // 通关 12-5 后由剧情授予；解锁后 12-6~12-10 自动生效
       // v33.53 危机合约：clears=通关次数，best=最高选中条目数，badgeSpecial/badgePlated=成就章
       contract: { clears: 0, best: 0, badgeSpecial: false, badgePlated: false, runs: 0 },
       _weaponSeq: 1
     };
     ['steve', 'alex'].forEach(function (id) {
-      if (charDef(id)) s.roster[id] = { star: 4, level: 1, awaken: 0, weapon: null, gear: null };
+      if (charDef(id)) s.roster[id] = { star: 4, level: 1, awaken: 0, weapon: null, gear: null, accs: [null, null] };
     });
     s.team[0] = s.roster['steve'] ? 'steve' : null;
     s.team[1] = s.roster['alex'] ? 'alex' : null;
@@ -2252,8 +3156,23 @@
         if (typeof d.weaponPity[k] !== 'number' || isNaN(d.weaponPity[k]) || d.weaponPity[k] < 0) d.weaponPity[k] = 0;
       });
       if (typeof d.weaponPulls !== 'number' || isNaN(d.weaponPulls) || d.weaponPulls < 0) d.weaponPulls = 0;
+      // v34.04 饰品系统老存档迁移：accBag / 每角色 accs[2] / 装备共鸣保底
+      if (!Array.isArray(d.accBag)) d.accBag = [];
+      if (!d.gearPity || typeof d.gearPity !== 'object') d.gearPity = { p10: 0, p67: 0, p91: 0 };
+      ['p10', 'p67', 'p91'].forEach(function (k) {
+        if (typeof d.gearPity[k] !== 'number' || isNaN(d.gearPity[k]) || d.gearPity[k] < 0) d.gearPity[k] = 0;
+      });
+      if (typeof d.gearPulls !== 'number' || isNaN(d.gearPulls) || d.gearPulls < 0) d.gearPulls = 0;
+      if (d.roster && typeof d.roster === 'object') {
+        Object.keys(d.roster).forEach(function (cid) {
+          var rr = d.roster[cid];
+          if (rr && typeof rr === 'object' && !Array.isArray(rr.accs)) rr.accs = [null, null];
+        });
+      }
       // v32.88 队友托管偏好（缺省开启）
       if (typeof d.allyAuto !== 'boolean') d.allyAuto = true;
+      // v33.67 避水咒：老存档迁移缺省 false（通关 12-5 剧情后授予）
+      if (typeof d.waterCharm !== 'boolean') d.waterCharm = false;
       // v33.07 老存档迁移：补难度字段（缺省普通）+ 地狱解锁标记
       if (d.difficulty !== 'hard' && d.difficulty !== 'hell' && d.difficulty !== 'normal') d.difficulty = 'normal';
       if (typeof d.hellUnlocked !== 'boolean') d.hellUnlocked = false;
@@ -2294,6 +3213,8 @@
       }
       if (!d.pity || typeof d.pity !== 'object') d.pity = { p10: 0, p67: 0, p91: 0 };
       if (!Array.isArray(d.team) || d.team.length !== 4) d.team = [null, null, null, null];
+      // v33.83 位置天赋老存档迁移：补齐 4 个槽位与各分支等级（缺省全 0）
+      d.talents = ensureTalents(d);
       if (!Array.isArray(d.gearBag)) d.gearBag = [];
       // v32.87 老存档迁移：补护甲等级表
       if (!d.gearLv || typeof d.gearLv !== 'object') d.gearLv = {};
@@ -2391,6 +3312,14 @@
     return { instId: instId, def: def, forge: inst.forge || 0 };
   }
 
+  // v33.84 武器贴图：有 image 的武器显示圆形贴图，无贴图回退 emoji
+  function weaponIconHtml(def, extraCls) {
+    if (def && def.image) {
+      return '<img class="pve-wpn-img' + (extraCls ? ' ' + extraCls : '') + '" src="' + def.image + '" alt="">';
+    }
+    return def ? (def.icon || '🗡️') : '🗡️';
+  }
+
   // v32.64 武器锻造：每级 攻+2 / 血+4，最高 5 级（重复抽到同款武器自动锻造）
   var FORGE_MAX = 5;
   var FORGE_ATK = 2;
@@ -2403,6 +3332,38 @@
   }
 
   function gearDef(defId) { return defId ? (GEAR_DEFS[defId] || null) : null; }
+  // v33.80 原版6★装备的护甲/固定生命在 PVE 内 +60%（仅护甲与固定血量，hpPct 不变；无极限用独立商店数值不受影响）
+  function gearPveStatMul(defId) {
+    var d = GEAR_DEFS[defId];
+    return (d && d.star === 6) ? 1.6 : 1;
+  }
+
+  // v34.04 饰品：定义查询 / 已装备饰品定义列表 / 面板数值汇总
+  function accDef(defId) { return defId ? (ACC_DEFS[defId] || null) : null; }
+  function equippedAccDefs(charId) {
+    var r = state().roster[charId];
+    if (!r) return [];
+    var slots = Array.isArray(r.accs) ? r.accs : [null, null];
+    var out = [];
+    slots.forEach(function (aid) { var d = accDef(aid); if (d) out.push(d); });
+    return out;
+  }
+  // 汇总某角色两件饰品的基础属性（atk 固定值 / hp 固定值 / armor 固定值 / crit 概率）
+  function accStats(charId) {
+    var t = { atk: 0, hp: 0, armor: 0, crit: 0 };
+    equippedAccDefs(charId).forEach(function (d) {
+      var st = d.stats || {};
+      if (st.atk) t.atk += st.atk;
+      if (st.hp) t.hp += st.hp;
+      if (st.armor) t.armor += st.armor;
+      if (st.crit) t.crit += st.crit;
+    });
+    return t;
+  }
+  // 汇总饰品被动词条 id（供服务端消费）
+  function accPassiveIds(charId) {
+    return equippedAccDefs(charId).map(function (d) { return d.passive ? d.passive.id : null; }).filter(Boolean);
+  }
 
   function newWeaponInst(defId) {
     var s = state();
@@ -2442,7 +3403,9 @@
     var forgeAtk = w ? (w.forge || 0) * FORGE_ATK : 0;
     // v32.73 等级加成：角色等级 + 武器等级 都是攻击百分比
     var lvMul = 1 + levelBonus(r.level).atkPct + (w ? weaponLevelBonus(w.wlv).atkPct : 0);
-    var raw = (def.attack * mul + (w ? w.def.atk : 0) + forgeAtk) * suit * lvMul;
+    // v34.04 饰品：固定攻击加成计入基础攻击（与武器本体攻击同层）
+    var accAtk = accStats(charId).atk;
+    var raw = (def.attack * mul + (w ? w.def.atk : 0) + forgeAtk + accAtk) * suit * lvMul;
     return Math.max(1, Math.round(raw * ATK_MUL));
   }
 
@@ -2519,9 +3482,13 @@
       var gb = gearLevelBonus(gearLvRecord(r.gear).lv);
       var gp = gearPotentialBonus(r.gear);
       var gr = gearRefineBonus(r.gear); // v33.54 精锻生命加成并入同一基数
-      gearLvHp = Math.round((Math.round(def.hp * lvBonus * HP_MUL) + (g.hp || 0)) * (gb.hpPct + gp.hpPct + gr.hpPct));
+      // v33.80 原版6★护甲固定血量 +60%（仅固定血量，hpPct 不变）
+      var gearFlatHp = Math.round((g.hp || 0) * gearPveStatMul(r.gear));
+      gearLvHp = Math.round((Math.round(def.hp * lvBonus * HP_MUL) + gearFlatHp) * (gb.hpPct + gp.hpPct + gr.hpPct));
     }
-    return Math.round(def.hp * lvBonus * HP_MUL) + (w ? (w.def.hp || 0) + forgeHp : 0) + (g ? (g.hp || 0) : 0) + gearLvHp;
+    // v34.04 饰品：固定生命加成
+    var accHp = accStats(charId).hp;
+    return Math.round(def.hp * lvBonus * HP_MUL) + (w ? (w.def.hp || 0) + forgeHp : 0) + (g ? Math.round((g.hp || 0) * gearPveStatMul(r.gear)) : 0) + gearLvHp + accHp;
   }
 
   function effArmor(charId) {
@@ -2535,7 +3502,11 @@
     var gearLvArmor = (g && r.gear) ? gearLevelBonus(gearLvRecord(r.gear).lv).armor : 0;
     var gearPotArmor = (g && r.gear) ? gearPotentialBonus(r.gear).armor : 0;
     var gearRefineArmor = (g && r.gear) ? gearRefineBonus(r.gear).armor : 0; // v33.54 精锻护甲
-    return (def ? (def.armor || 0) : 0) + (g ? (g.armor || 0) : 0) + levelBonus(r.level).armor + gearLvArmor + gearPotArmor + gearRefineArmor;
+    // v33.80 原版6★护甲护甲值 +60%
+    var gearBaseArmor = g ? Math.round((g.armor || 0) * gearPveStatMul(r.gear)) : 0;
+    // v34.04 饰品：固定护甲加成
+    var accArmor = accStats(charId).armor;
+    return (def ? (def.armor || 0) : 0) + gearBaseArmor + levelBonus(r.level).armor + gearLvArmor + gearPotArmor + gearRefineArmor + accArmor;
   }
 
   function power(charId) {
@@ -2675,6 +3646,17 @@
      本源共鸣：钻石 10 / 次（十连 100）→ 必出 4★及以上角色
      ============================================================ */
   function pickRand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  // v33.60 抽卡优先未拥有：先在候选池内筛掉已拥有的条目，全部拥有后再回退全池随机。
+  // 星级与保底概率不变，只在同星级池内部改变“抽到哪一个”的偏好。
+  function pickPreferUnowned(arr, isOwned) {
+    var fresh = (arr || []).filter(function (d) { return !isOwned(d); });
+    return pickRand(fresh.length ? fresh : arr);
+  }
+  // 角色池：优先未解锁角色（roster 中尚无记录）
+  function pickCharDef(star) {
+    var s = state();
+    return pickPreferUnowned(charPoolByStar(star), function (d) { return !!s.roster[d.id]; });
+  }
 
   // 按目标星级挑角色：固有星级等于 star 的池；没有则向下/向上取最近
   function charPoolByStar(star) {
@@ -2719,7 +3701,8 @@
 
   function grantWeapon(star) {
     var wpool = WEAPON_POOL[star] || WEAPON_POOL[3];
-    var defId = pickRand(wpool);
+    // v33.60 优先未拥有的武器（同款全拥有后回退随机，仍走锻造/满级折算）
+    var defId = pickPreferUnowned(wpool, function (id) { return !!findWeaponInstByDef(id); });
     var wd = WEAPON_DEFS[defId];
     // v32.64 武器锻造：重复抽到同款武器 → 锻造+1（最高5级）；满级折算 1 绿宝石
     var owned = findWeaponInstByDef(defId);
@@ -2742,12 +3725,17 @@
      v33.52 潜能：重复抽到同款护甲时先觉醒潜能（最高5层），满层后副本仍入包并可卖出。 */
   function grantGear(star) {
     var gpool = GEAR_POOL[star] || GEAR_POOL[3];
-    var defId = pickRand(gpool);
-    var gd = GEAR_DEFS[defId];
     var s = state();
+    // v33.60 优先未拥有的护甲（背包或已装备过都算已拥有）
+    function gearOwned(id) {
+      if (s.gearBag.indexOf(id) >= 0) return true;
+      for (var cid in s.roster) if (s.roster[cid].gear === id) return true;
+      return false;
+    }
+    var defId = pickPreferUnowned(gpool, gearOwned);
+    var gd = GEAR_DEFS[defId];
     // 是否已有该款护甲（背包或已装备）
-    var had = s.gearBag.indexOf(defId) >= 0;
-    if (!had) { for (var cid in s.roster) if (s.roster[cid].gear === defId) { had = true; break; } }
+    var had = gearOwned(defId);
     s.gearBag.push(defId);
     var g = gearLvRecord(defId);
     var pot = g.potential || 0;
@@ -2790,12 +3778,12 @@
       if (Math.random() < 0.25) res = grantGear(star);
       else res = grantWeapon(star);
     }
-    else res = grantChar(pickRand(charPoolByStar(star)), star);
+    else res = grantChar(pickCharDef(star), star);
     s.totalPulls++;
     return res;
   }
 
-  /* v32.93 神兵共鸣：独立武器池；v33.08 起护甲也加入神兵池（同星级 25% 变体）
+  /* v32.93 神兵共鸣：独立武器池（v34.04 起护甲从神兵池分离，神兵池只出武器）
      3★80% / 4★15% / 5★4% / 6★1%；10 抽必 4★+、67 抽必 5★+、91 抽必 6★ */
   function resetWeaponPity(star) {
     var s = state();
@@ -2820,9 +3808,34 @@
     }
     resetWeaponPity(star);
     s.weaponPulls++;
-    // v33.08：护甲加入神兵池——25% 概率把武器位变为同星级护甲（与普通共鸣一致）
-    if (!pityWeapon && Math.random() < 0.25 && (GEAR_POOL[star] || GEAR_POOL[3])) return grantGear(star);
+    // v34.04：护甲已从神兵池分离到独立「装备共鸣」池，神兵共鸣只出武器
     return grantWeapon(star);
+  }
+
+  /* v34.04 装备共鸣：独立护甲池 + 独立保底（与神兵/普通/本源共鸣分开）
+     3★80% / 4★15% / 5★4% / 6★1%；10 抽必 4★+、67 抽必 5★+、91 抽必 6★ */
+  function resetGearPity(star) {
+    var s = state();
+    var g = s.gearPity || (s.gearPity = { p10: 0, p67: 0, p91: 0 });
+    if (star >= 4) g.p10 = 0;
+    if (star >= 5) { g.p67 = 0; g.p10 = 0; }
+    if (star >= 6) { g.p91 = 0; g.p67 = 0; g.p10 = 0; }
+  }
+  function rollGear() {
+    var s = state();
+    var g = s.gearPity || (s.gearPity = { p10: 0, p67: 0, p91: 0 });
+    g.p10++; g.p67++; g.p91++;
+    var star;
+    if (g.p91 >= 91) star = 6;
+    else if (g.p67 >= 67) star = Math.random() < 0.3 ? 6 : 5;
+    else if (g.p10 >= 10) star = Math.random() < 0.75 ? 4 : 5;
+    else {
+      var r = Math.random();
+      star = r < 0.80 ? 3 : (r < 0.95 ? 4 : (r < 0.99 ? 5 : 6));
+    }
+    resetGearPity(star);
+    s.gearPulls++;
+    return grantGear(star);
   }
 
   // 本源共鸣：必出 4★及以上角色
@@ -2830,7 +3843,7 @@
     var s = state();
     var r = Math.random();
     var star = r < 0.75 ? 4 : (r < 0.95 ? 5 : 6);
-    var res = grantChar(pickRand(charPoolByStar(star)), star);
+    var res = grantChar(pickCharDef(star), star);
     s.sourcePulls++;
     return res;
   }
@@ -2841,11 +3854,12 @@
     n = n === 10 ? 10 : 1;
     var isSource = kind === 'source';
     var isWeapon = kind === 'weapon'; // v32.93 神兵池：独立武器池 + 独立保底
+    var isGear = kind === 'gear';     // v34.04 装备共鸣：独立护甲池 + 独立保底
     var out = [];
 
     if (!opts.free) {
-      // v32.88 免费共鸣次数（兑换码赠送）：仅普通共鸣可用，神兵池/本源池仍按正常货币扣费
-      var useFree = !isSource && !isWeapon && (typeof s.freePulls === 'number' ? s.freePulls : 0) >= n;
+      // v32.88 免费共鸣次数（兑换码赠送）：仅普通共鸣可用，神兵/装备/本源池仍按正常货币扣费
+      var useFree = !isSource && !isWeapon && !isGear && (typeof s.freePulls === 'number' ? s.freePulls : 0) >= n;
       if (useFree) {
         s.freePulls -= n;
       } else {
@@ -2863,11 +3877,11 @@
       }
     }
 
-    for (var i = 0; i < n; i++) out.push(isSource ? rollSource() : (isWeapon ? rollWeapon() : rollNormal()));
+    for (var i = 0; i < n; i++) out.push(isSource ? rollSource() : (isWeapon ? rollWeapon() : (isGear ? rollGear() : rollNormal())));
     save();
     return {
       ok: true, results: out,
-      kind: isSource ? 'source' : (isWeapon ? 'weapon' : 'normal'),
+      kind: isSource ? 'source' : (isWeapon ? 'weapon' : (isGear ? 'gear' : 'normal')),
       freeUsed: useFree ? n : 0, freeLeft: s.freePulls || 0
     };
   }
@@ -2908,6 +3922,23 @@
     s.roster[charId].gear = defId || null;
     if (old) s.gearBag.push(old);
     if (defId) s.gearBag.splice(s.gearBag.indexOf(defId), 1);
+    save();
+    return true;
+  }
+
+  // v34.04 饰品装备：饰品为共享背包（同款可给多角色同时装备），只改角色 accs 槽位
+  // slot=0/1；defId=null 表示卸下该槽位
+  function equipAcc(charId, slot, defId) {
+    var s = state();
+    var r = s.roster[charId];
+    if (!r) return false;
+    slot = (slot === 1) ? 1 : 0;
+    if (!Array.isArray(r.accs)) r.accs = [null, null];
+    if (defId && !ACC_DEFS[defId]) return false;
+    if (defId && s.accBag.indexOf(defId) === -1) return false;
+    // 同一角色两个槽位不能放同一件饰品
+    if (defId && r.accs[1 - slot] === defId) return false;
+    r.accs[slot] = defId || null;
     save();
     return true;
   }
@@ -3049,79 +4080,144 @@
   }
 
   /* ============================================================
+     v34.19 PVE 武器/护甲卡片：固定外框只显示贴图与名字，点击全屏查看效果与升级选项
+     ============================================================ */
+  function gearCardHtml(kind, id, cid, name, iconHtml, on, back) {
+    var fn = "PVE.openGearDetail('" + kind + "','" + id + "','" + (cid || '') + "','" + (back || '') + "')";
+    return '<div class="pve-gear-card' + (on ? ' on' : '') + '" onclick="' + fn + '">' +
+      '<span class="pve-gear-card-img">' + iconHtml + '</span>' +
+      '<span class="pve-gear-card-name">' + esc(name) + '</span>' +
+      '</div>';
+  }
+  function gearCardGridHtml(items, title, count) {
+    var h = '<div class="pve-detail-sec">' + title + '（' + count + '）</div><div class="pve-gear-grid">';
+    if (!items.length) h += '<div class="pve-empty-mini">暂无物品</div>';
+    items.forEach(function (it) { h += it; });
+    return h + '</div>';
+  }
+  function gearDetailModal(kind, id, cid, back) {
+    var s = state();
+    var r = cid ? s.roster[cid] : null;
+    var isWeapon = kind === 'weapon';
+    var on = false, name = '', iconHtml = '', effects = '', actions = '';
+    var wi, gi, gp, gr, gRefineCost, f, sellVal, pas;
+
+    if (isWeapon) {
+      var w = weaponById(id);
+      if (!w) { closeModal(); return; }
+      wi = weaponLevelInfo(id) || { level: 1, cost: 1, maxed: false, blocked: false, cur: { atkPct: 0 } };
+      f = w.forge || 0;
+      pas = w.def.passive;
+      sellVal = weaponSellValue(id);
+      on = !!(r && r.weapon === id);
+      name = w.def.name;
+      iconHtml = weaponIconHtml(w.def, 'pve-gd-img');
+      var suits = weaponSuitClasses(w.def);
+      var match = !!(r && charDef(cid) && suits.indexOf(charDef(cid).cls) >= 0);
+      effects += '<div class="pve-gd-row"><span>品质</span><b>' + starBadge(w.def.star) + '</b></div>';
+      effects += '<div class="pve-gd-row"><span>基础属性</span><b>+' + (w.def.atk + f * FORGE_ATK) + ' 攻' +
+        (w.def.hp ? ' · +' + (w.def.hp + f * FORGE_HP) + ' 血' : '') + '</b></div>';
+      effects += '<div class="pve-gd-row"><span>等级</span><b>Lv.' + wi.level +
+        (wi.cur.atkPct ? ' · 攻+' + Math.round(wi.cur.atkPct * 100) + '%' : '') + '</b></div>';
+      if (f > 0) effects += '<div class="pve-gd-row"><span>锻造</span><b>' + f + '/' + FORGE_MAX + '（攻+' + f * FORGE_ATK + ' 血+' + f * FORGE_HP + '）</b></div>';
+      if (suits.length) effects += '<div class="pve-gd-row"><span>适配职业</span><b>' + suits.join(' / ') + (match ? ' · 联动 +12% 攻' : '') + '</b></div>';
+      if (pas) effects += '<div class="pve-gd-passive">' + pas.icon + ' <b>' + esc(pas.name) + '</b>：' + esc(pas.desc) + '</div>';
+      if (on) effects += '<div class="pve-gd-on">✅ 当前已装备</div>';
+      actions += wi.maxed ? '<button class="pve-btn" disabled>已满级</button>' :
+        wi.blocked ? '<button class="pve-btn pve-btn-primary" onclick="PVE.gdWpnBreak(\'' + id + '\',\'' + (cid || '') + '\',\'' + back + '\')">🔓 突破</button>' :
+          '<button class="pve-btn pve-btn-primary" onclick="PVE.gdWpnLvUp(\'' + id + '\',\'' + (cid || '') + '\',\'' + back + '\')">⬆ 升级（' + wi.cost + ' 经验）</button>';
+      if (r) {
+        actions += '<button class="pve-btn" onclick="PVE.gdEquipW(\'' + id + '\',\'' + cid + '\',\'' + back + '\')">' + (on ? '卸下武器' : '装备此武器') + '</button>';
+        if (!on && s.weapons[id]) actions += '<button class="pve-btn pve-btn-danger" onclick="PVE.gdSellW(\'' + id + '\',\'' + cid + '\',\'' + back + '\')">💰 出售（' + sellVal + '💚）</button>';
+      }
+    } else {
+      var g = GEAR_DEFS[id];
+      if (!g) { closeModal(); return; }
+      gi = gearLevelInfo(id) || { level: 1, cost: 1, maxed: false, blocked: false, cur: { armor: 0, hpPct: 0 } };
+      gp = gearPotentialBonus(id);
+      gr = gearRefineBonus(id);
+      gRefineCost = gearRefineCost(id);
+      sellVal = gearSellValue(id);
+      pas = g.passive;
+      on = !!(r && r.gear === id);
+      name = g.name;
+      iconHtml = '<span class="pve-gd-emoji">' + g.icon + '</span>';
+      effects += '<div class="pve-gd-row"><span>品质</span><b>' + starBadge(g.star) + '</b></div>';
+      effects += '<div class="pve-gd-row"><span>基础属性</span><b>+' + (g.armor + gi.cur.armor + gp.armor + gr.armor) + ' 甲 · +' + (g.hp || 0) + ' 血' +
+        ((gi.cur.hpPct || gp.hpPct || gr.hpPct) ? ' · 血+' + Math.round((gi.cur.hpPct + gp.hpPct + gr.hpPct) * 100) + '%' : '') + '</b></div>';
+      effects += '<div class="pve-gd-row"><span>等级</span><b>Lv.' + gi.level + '</b></div>';
+      if (gp.potential > 0) effects += '<div class="pve-gd-row"><span>潜能</span><b>' + gp.potential + '/5 · 甲+' + gp.armor + ' 血+' + Math.round(gp.hpPct * 100) + '%' + (gp.reduce ? ' · 满潜减伤10%' : '') + '</b></div>';
+      if (gr.refine > 0) effects += '<div class="pve-gd-row"><span>精锻</span><b>' + gr.refine + '/5 · 甲+' + gr.armor + ' 血+' + Math.round(gr.hpPct * 100) + '%' + (gr.reduce ? ' · 满锻减伤8%' : '') + '</b></div>';
+      if (pas) effects += '<div class="pve-gd-passive">' + pas.icon + ' <b>' + esc(pas.name) + '</b>：' + esc(pas.desc) + '</div>';
+      if (on) effects += '<div class="pve-gd-on">✅ 当前已装备</div>';
+      actions += gi.maxed ? '<button class="pve-btn" disabled>已满级</button>' :
+        gi.blocked ? '<button class="pve-btn pve-btn-primary" onclick="PVE.gdGearBreak(\'' + id + '\',\'' + (cid || '') + '\',\'' + back + '\')">🔓 突破</button>' :
+          '<button class="pve-btn pve-btn-primary" onclick="PVE.gdGearLvUp(\'' + id + '\',\'' + (cid || '') + '\',\'' + back + '\')">⬆ 升级（' + gi.cost + ' 经验）</button>';
+      actions += gRefineCost ? '<button class="pve-btn" title="' + matListText(gRefineCost) + '" onclick="PVE.gdGearRefine(\'' + id + '\',\'' + (cid || '') + '\',\'' + back + '\')">⚒ 精锻（' + matListText(gRefineCost) + '）</button>' :
+        '<button class="pve-btn" disabled>⚒ 精锻已满</button>';
+      if (r) {
+        actions += '<button class="pve-btn" onclick="PVE.gdEquipG(\'' + id + '\',\'' + cid + '\',\'' + back + '\')">' + (on ? '卸下护甲' : '装备此护甲') + '</button>';
+        if (!on && s.gearBag.indexOf(id) >= 0) actions += '<button class="pve-btn pve-btn-danger" onclick="PVE.gdSellG(\'' + id + '\',\'' + cid + '\',\'' + back + '\')">💰 出售（' + sellVal + '💚）</button>';
+      }
+    }
+    var title = (isWeapon ? '🗡️ 武器详情' : '🥾 护甲详情') + (cid && charDef(cid) ? ' · ' + esc(charDef(cid).name) : '');
+    var html = '<div class="pve-gd-wrap">' +
+      '<div class="pve-gd-head"><button class="pve-mini-btn" onclick="PVE.gdBack(\'' + (cid || '') + '\',\'' + back + '\',\'' + (isWeapon ? 'weapon' : 'gear') + '\')">◀ 返回</button>' +
+      '<span>' + title + '</span><button class="pve-mini-btn" onclick="PVE.closeModal()">✕ 关闭</button></div>' +
+      '<div class="pve-gd-hero">' + iconHtml + '<div class="pve-gd-name">' + esc(name) + ' ' + starBadge(isWeapon ? weaponById(id).def.star : GEAR_DEFS[id].star) + '</div></div>' +
+      '<div class="pve-detail-sec">✨ 具体效果</div><div class="pve-gd-effects">' + effects + '</div>' +
+      '<div class="pve-detail-sec">⬆ 升级选项</div><div class="pve-gd-actions">' + actions + '</div>' +
+      '</div>';
+    openModal(html, true);
+  }
+  function gdRefresh(kind, id, cid, back, refreshChar) {
+    if (refreshChar && cid) { renderChars(); openChar(cid); }
+    else renderChars();
+    updateWalletUI();
+    gearDetailModal(kind, id, cid, back);
+  }
+  function gdBack(cid, back, kind) {
+    if (back === 'warehouse') warehouseModal();
+    else if (back === 'picker') openEquipPicker(cid, kind || 'weapon', 0);
+    else if (cid) openChar(cid);
+    else closeModal();
+  }
+
+  /* ============================================================
      v33.55 PVE 仓库：统一查看背包内全部武器/护甲，可就地升级/突破/精锻
+     v34.19：改为固定尺寸卡片网格（贴图+名字），点击全屏查看详情与升级选项
      ============================================================ */
   function warehouseModal() {
     var s = state();
     var html = '<div class="pve-modal-title">📦 仓库</div>' +
       '<div class="pve-tip">背包内全部武器与护甲一览，可在此直接升级、突破与精锻。已装备的物品标注「装备中」。</div>';
 
-    /* ---- 武器区 ---- */
-    html += '<div class="pve-detail-sec">🗡️ 武器（' + Object.keys(s.weapons).length + '）</div><div class="pve-opt-list">';
+    /* ---- 武器区：固定外框，只显示贴图与名字 ---- */
     var wIds = Object.keys(s.weapons);
-    if (!wIds.length) html += '<div class="pve-empty-mini">仓库里还没有武器，去共鸣获取</div>';
+    var wCards = [];
     wIds.forEach(function (instId) {
       var w = weaponById(instId);
       if (!w) return;
-      var wi = weaponLevelInfo(instId) || { level: 1, cost: 1, maxed: false, blocked: false, cur: { atkPct: 0 } };
-      var f = w.forge || 0;
       var eqChar = null;
       for (var cid in s.roster) if (s.roster[cid].weapon === instId) { eqChar = cid; break; }
-      var eqName = eqChar ? (charDef(eqChar) ? charDef(eqChar).name : eqChar) : '';
-      html += '<div class="pve-opt">' +
-        '<span class="pve-opt-icon">' + w.def.icon + '</span>' +
-        '<span class="pve-opt-name">' + esc(w.def.name) + ' ' + starBadge(w.def.star) +
-        '<span class="pve-wlv-tag">Lv.' + wi.level + (wi.cur.atkPct ? ' · 攻+' + Math.round(wi.cur.atkPct * 100) + '%' : '') + '</span>' +
-        (f > 0 ? '<span class="pve-forge-tag">⚒ 锻造 ' + f + '/' + FORGE_MAX + '</span>' : '') +
-        (eqChar ? '<span class="pve-on-tag">装备中·' + esc(eqName) + '</span>' : '') +
-        '<span class="pve-wpn-btns">' +
-        (wi.maxed ? '<span class="pve-lv-done">满级</span>' :
-          wi.blocked ? '<button class="pve-mini-btn pve-wlv-up" onclick="event.stopPropagation();PVE.whWpnBreak(\'' + instId + '\')">🔓 突破</button>' :
-            '<button class="pve-mini-btn pve-wlv-up" onclick="event.stopPropagation();PVE.whWpnLvUp(\'' + instId + '\')">⬆ 升级 ' + wi.cost + '经验</button>') +
-        '</span></span>' +
-        '<span class="pve-opt-val">+' + (w.def.atk + f * FORGE_ATK) + '攻' + (w.def.hp ? ' +' + (w.def.hp + f * FORGE_HP) + '血' : '') + '</span>' +
-        '</div>';
+      wCards.push(gearCardHtml('weapon', instId, '', w.def.name,
+        weaponIconHtml(w.def, 'pve-wpn-img-lg'), !!eqChar, 'warehouse'));
     });
-    html += '</div>';
+    html += gearCardGridHtml(wCards, '🗡️ 武器', wIds.length);
 
-    /* ---- 护甲区 ---- */
+    /* ---- 护甲区：固定外框，只显示贴图与名字 ---- */
     var gearIds = s.gearBag.slice();
     for (var cid2 in s.roster) { var gEq = s.roster[cid2].gear; if (gEq && gearIds.indexOf(gEq) === -1) gearIds.unshift(gEq); }
-    html += '<div class="pve-detail-sec">🥾 护甲（' + gearIds.length + '）</div><div class="pve-opt-list">';
-    if (!gearIds.length) html += '<div class="pve-empty-mini">仓库里还没有护甲，去共鸣获取</div>';
-    var whSeen = {};
+    var gCards = [], whSeen = {};
     gearIds.forEach(function (gid) {
       var g = GEAR_DEFS[gid];
       if (!g || whSeen[gid]) return;
       whSeen[gid] = true;
-      var copies = gearIds.filter(function (x) { return x === gid; }).length;
-      var gi = gearLevelInfo(gid) || { level: 1, cost: 1, maxed: false, blocked: false, cur: { armor: 0, hpPct: 0 } };
-      var gp = gearPotentialBonus(gid);
-      var gr = gearRefineBonus(gid);
-      var gRefineCost = gearRefineCost(gid);
       var eqChar2 = null;
       for (var cid3 in s.roster) if (s.roster[cid3].gear === gid) { eqChar2 = cid3; break; }
-      html += '<div class="pve-opt">' +
-        '<span class="pve-opt-icon">' + g.icon + '</span>' +
-        '<span class="pve-opt-name">' + esc(g.name) + ' ' + starBadge(g.star) +
-        (gp.potential > 0 ? '<span class="pve-pot-badge">⚡潜' + gp.potential + '/5</span>' : '') +
-        (gr.refine > 0 ? '<span class="pve-forge-tag">⚒精锻' + gr.refine + '/5</span>' : '') +
-        (copies > 1 ? '<span class="pve-forge-tag">×' + copies + '</span>' : '') +
-        '<span class="pve-wlv-tag">Lv.' + gi.level + (gi.cur.armor ? ' · 甲+' + gi.cur.armor : '') + '</span>' +
-        (eqChar2 ? '<span class="pve-on-tag">装备中</span>' : '') +
-        '<span class="pve-wpn-btns">' +
-        (gi.maxed ? '<span class="pve-lv-done">满级</span>' :
-          gi.blocked ? '<button class="pve-mini-btn pve-wlv-up" onclick="event.stopPropagation();PVE.whGearBreak(\'' + gid + '\')">🔓 突破</button>' :
-            '<button class="pve-mini-btn pve-wlv-up" onclick="event.stopPropagation();PVE.whGearLvUp(\'' + gid + '\')">⬆ 升级 ' + gi.cost + '经验</button>') +
-        (gRefineCost ? '<button class="pve-mini-btn pve-wlv-up" title="' + matListText(gRefineCost) + '" onclick="event.stopPropagation();PVE.whGearRefine(\'' + gid + '\')">⚒ 精锻</button>' : '<span class="pve-lv-done">精锻满</span>') +
-        '</span>' +
-        (gp.potential > 0 ? '<span class="pve-pot-line">⚡ 潜能 ' + gp.potential + '/5：甲+' + gp.armor + ' 血+' + Math.round(gp.hpPct * 100) + '%' + (gp.reduce ? ' · 满潜减伤10%' : '') + '</span>' : '') +
-        (gr.refine > 0 ? '<span class="pve-pot-line">⚒ 精锻 ' + gr.refine + '/5：甲+' + gr.armor + ' 血+' + Math.round(gr.hpPct * 100) + '%' + (gr.reduce ? ' · 满锻减伤8%' : '') + '</span>' : '') +
-        '</span>' +
-        '<span class="pve-opt-val">+' + (g.armor + gi.cur.armor + gp.armor + gr.armor) + '甲 +' + (g.hp || 0) + '血</span>' +
-        '</div>';
+      gCards.push(gearCardHtml('gear', gid, '', g.name, '<span class="pve-gear-card-emoji">' + g.icon + '</span>', !!eqChar2, 'warehouse'));
     });
-    html += '</div>';
+    html += gearCardGridHtml(gCards, '🥾 护甲', gCards.length);
     html += '<div class="pve-win-actions"><button class="pve-btn pve-btn-primary" onclick="PVE.closeModal()">关闭</button></div>';
     openModal(html);
   }
@@ -3189,6 +4285,14 @@
     return null;
   }
 
+  // v33.67 格灵岛舰队入侵五关（第三幕续，挂在白银之城章 12-6~12-10）
+  var FLEET_STAGE_IDS = ['12-6', '12-7', '12-8', '12-9', '12-10'];
+  function isFleetStage(id) { return FLEET_STAGE_IDS.indexOf(id) >= 0; }
+
+  // v33.70 格灵岛反攻突袭八关（第十三章 13-1~13-8）
+  var ISLAND_STAGE_IDS = ['13-1', '13-2', '13-3', '13-4', '13-5', '13-6', '13-7', '13-8'];
+  function isIslandStage(id) { return ISLAND_STAGE_IDS.indexOf(id) >= 0; }
+
   // v33.07 主线前置：跳过副本关卡，取真正的前一个主线关卡作为解锁条件
   function prevMainStageId(idx) {
     for (var j = idx - 1; j >= 0; j--) {
@@ -3234,7 +4338,27 @@
     return out;
   }
 
-  function claimStageReward(stageId) {
+  // v34.08 饰品掉落统一入口：按难度掷骰，掉落入 accBag 并写入 drops 展示。
+  // 同款共享背包（同款不重复入包），但若掷出第2件同款则尝试换一个不同的。
+  function grantAccDrops(s, st, diff, drops, accStar) {
+    var ids = rollAccDrops(diff, accStar);
+    var granted = [];
+    ids.forEach(function (id) {
+      if (!id || !ACC_DEFS[id]) return;
+      // 第2件尽量不与第1件同款
+      if (granted.indexOf(id) >= 0) {
+        var alt = pickAccByStar(accStar);
+        for (var i = 0; i < 8 && granted.indexOf(alt) >= 0; i++) alt = pickAccByStar(accStar);
+        id = alt;
+      }
+      if (s.accBag.indexOf(id) === -1) s.accBag.push(id); // 同款共享，不重复入包
+      granted.push(id);
+      drops.push({ kind: 'acc', name: ACC_DEFS[id].name, icon: ACC_DEFS[id].icon });
+    });
+    return granted;
+  }
+
+  function claimStageReward(stageId, diff) {
     var s = state();
     var st = stageById(stageId);
     if (!st) return { ok: false, err: '关卡不存在' };
@@ -3250,6 +4374,9 @@
           mdrops.push({ kind: 'mat', id: mk, name: md.name, icon: md.icon, count: cnt });
         }
       }
+      // v34.08 饰品爆率：重复挑战也按难度概率掉落
+      var repeatAccStar = st.reward.accRoll || (st.chapter <= 2 ? 3 : (st.chapter <= 4 ? 4 : (st.chapter <= 6 ? 5 : 6)));
+      grantAccDrops(s, st, diff || difficulty(), mdrops, repeatAccStar);
       save();
       // 经验副本的经验在 onBattleEnd 按击杀数单独结算（每击杀 +10 / 通关 +20）
       return { ok: true, gain: { emerald: 0, diamond: 0, drops: mdrops }, repeat: true };
@@ -3272,6 +4399,14 @@
       var instId = newWeaponInst(st.reward.weapon);
       drops.push({ kind: 'weapon', name: WEAPON_DEFS[st.reward.weapon].name, icon: WEAPON_DEFS[st.reward.weapon].icon, instId: instId });
     }
+    // v34.08 饰品掉落：按难度概率掷骰（普通15% / 困难50% / 地狱必出1件且再概率出第2件），
+    // 替换原「首通必掉1件」。关卡显式 reward.acc 仍作为必出保底，accRoll 决定星级档位。
+    var accStar = st.reward.accRoll || (st.chapter <= 2 ? 3 : (st.chapter <= 4 ? 4 : (st.chapter <= 6 ? 5 : 6)));
+    if (st.reward.acc && ACC_DEFS[st.reward.acc]) {
+      if (s.accBag.indexOf(st.reward.acc) === -1) s.accBag.push(st.reward.acc);
+      drops.push({ kind: 'acc', name: ACC_DEFS[st.reward.acc].name, icon: ACC_DEFS[st.reward.acc].icon });
+    }
+    grantAccDrops(s, st, diff || difficulty(), drops, accStar);
     save();
     return { ok: true, gain: { emerald: ge, diamond: gd, drops: drops } };
   }
@@ -3387,6 +4522,10 @@
     try { if (typeof window.AudioSystem !== 'undefined') window.AudioSystem.play('click'); } catch (e) {}
   }
 
+  // v33.88 顶层模式导航 + 兼容旧入口：showPlayModeSelect 仍指向 PVP 中心
+  window.showRootModeSelect = function () { goScreen('main-menu'); };
+  window.showPvpMode = function () { goScreen('playmode-select'); };
+  window.showPveMode = function () { goScreen('pve-home'); };
   window.showPlayModeSelect = function () { goScreen('playmode-select'); };
 
   /* ---------- v33.53 危机合约界面 ---------- */
@@ -3405,7 +4544,8 @@
   }
   function contractExit() {
     closeModal();
-    goScreen('playmode-select');
+    // v33.88 危机合约属于 PVE，退出回 PVE 中心
+    goScreen('pve-home');
   }
   function contractToggle(group, id) {
     var list = group === 'tags' ? CONTRACT_TAGS : CONTRACT_LIMITS;
@@ -3534,7 +4674,8 @@
   }
 
   function exit() {
-    goScreen('main-menu');
+    // v33.88 PVE 退出回 PVE 中心，保持模式独立
+    goScreen('pve-home');
     try { if (typeof window.updateGemDisplay === 'function') window.updateGemDisplay(); } catch (e) {}
   }
 
@@ -3608,7 +4749,9 @@
   var REDEEM_CODES = {
     'GOS群星璀璨': { emeralds: 676767, label: 'GOS 群星璀璨 · 启航礼' },
     // v32.88 100 抽兑换码：赠送 100 次普通共鸣（不花绿宝石，抽卡页自动优先消耗）
-    '李蝶100米': { pulls: 100, label: '李蝶100米 · 100 连共鸣' }
+    '李蝶100米': { pulls: 100, label: '李蝶100米 · 100 连共鸣' },
+    // v33.62 蛇刃Him 专属兑换码（PVE 角色入库）
+    'qwert': { char: 'snake_him', label: '蛇刃Him · 角色解锁' }
   };
 
   // 归一化：去所有空白（含全角空格）+ 转小写，容忍「GOS 群星璀璨」「gos群星璀璨」等写法
@@ -3637,6 +4780,12 @@
       if (typeof s.freePulls !== 'number' || isNaN(s.freePulls)) s.freePulls = 0;
       s.freePulls += pulls;
     }
+    // v33.62 角色类兑换码：直接写入 PVE 角色名册（重复则走觉醒/经验折算）
+    var gotChar = null;
+    if (def.char) {
+      var cd = charDef(def.char);
+      if (cd) gotChar = grantChar(cd, charBaseStar(cd));
+    }
     save();
     updateWalletUI();
     if (currentTab === 'gacha') renderGacha();
@@ -3645,6 +4794,7 @@
     if (gem) rewardHtml += '<div class="pve-redeem-gain"><i class="ico-gem"></i><b>+' + gem.toLocaleString() + '</b><span>绿宝石</span></div>';
     if (dia) rewardHtml += '<div class="pve-redeem-gain"><i class="ico-dia"></i><b>+' + dia.toLocaleString() + '</b><span>钻石</span></div>';
     if (pulls) rewardHtml += '<div class="pve-redeem-gain"><i class="ico-pull"></i><b>+' + pulls + '</b><span>免费共鸣</span></div>';
+    if (gotChar) rewardHtml += '<div class="pve-redeem-gain"><b>' + esc(gotChar.icon || '🎁') + ' ' + esc(gotChar.name || def.char) + '</b><span>角色入库</span></div>';
     openModal(
       '<div class="pve-redeem-result">' +
       '<div class="pve-modal-title">🎉 兑换成功</div>' +
@@ -3654,14 +4804,14 @@
       '</div>'
     );
     try { if (typeof window.AudioSystem !== 'undefined') window.AudioSystem.play('purchase'); } catch (e) {}
-    return { ok: true, emeralds: gem, diamonds: dia, pulls: pulls, freePulls: s.freePulls || 0 };
+    return { ok: true, emeralds: gem, diamonds: dia, pulls: pulls, freePulls: s.freePulls || 0, char: gotChar };
   }
 
   function openRedeem() {
     openModal(
       '<div class="pve-redeem-box">' +
       '<div class="pve-modal-title">🎟️ 兑换码</div>' +
-      '<div class="pve-redeem-sub">输入兑换码领取奖励（绿宝石 / 钻石 / 免费共鸣次数 · 每个码只能兑换一次）</div>' +
+      '<div class="pve-redeem-sub">输入兑换码领取奖励（绿宝石 / 钻石 / 免费共鸣次数 / 角色 · 每个码只能兑换一次）</div>' +
       '<input id="pve-redeem-input" class="pve-redeem-input" type="text" placeholder="请输入兑换码" autocomplete="off" spellcheck="false">' +
       '<div class="pve-redeem-actions">' +
       '<button class="pve-btn" onclick="PVE.closeModal()">取消</button>' +
@@ -3874,6 +5024,12 @@
   /* ---------- BOSS 登场 CG ---------- */
   function showBossCg(cg, onDone) {
     cg = cg || {};
+    // v33.71 13-8 开战 Jump Scare：先播图8突脸 + 鬼叫，再进入 BOSS CG
+    if (cg.jumpScare && typeof window.showJumpScare === 'function') {
+      try {
+        window.showJumpScare(cg.image, { duration: 1500, scream: true, label: '警告 · 高能预警' });
+      } catch (e) {}
+    }
     var root = document.createElement('div');
     root.className = 'gos-cg' + (cg.image ? ' has-art' : '');
     root.innerHTML =
@@ -3919,34 +5075,60 @@
     var def = MONSTER_DEFS[key] || null;
     var pct = boss.maxHp ? Math.max(0, Math.min(100, boss.hp / boss.maxHp * 100)) : 0;
 
+    // v33.90 每个 BOSS 独立血条风格：按 characterId 映射主题 class（配色/纹样/徽记/描边均不同）
+    var themeCls = bossBarThemeClass(key);
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'gos-boss-bar';
       bar.className = 'gos-boss-bar';
-      bar.innerHTML = '<div class="gos-boss-head"><span class="gos-boss-icon"></span>' +
-        '<span class="gos-boss-name"></span><span class="gos-boss-tag">首领</span></div>' +
-        '<div class="gos-boss-track"><i></i></div>' +
+      // v33.90 紧凑单行结构：徽记 + 名称/阶段 + 血条 + 数值，技能提示折叠到 title，不再占用地图空间
+      bar.innerHTML = '<div class="gos-boss-emblem"></div>' +
+        '<div class="gos-boss-body">' +
+          '<div class="gos-boss-line"><span class="gos-boss-icon"></span>' +
+            '<span class="gos-boss-name"></span><span class="gos-boss-tag">首领</span>' +
+            '<span class="gos-boss-num"></span></div>' +
+          '<div class="gos-boss-track"><i></i><span class="gos-boss-track-glint"></span></div>' +
+        '</div>' +
         '<div class="gos-boss-skill"></div>';
       document.body.appendChild(bar);
     }
+    // 清掉旧主题 class 后套用新主题，保持幂等
+    Array.prototype.slice.call(bar.classList).forEach(function (c) {
+      if (c.indexOf('bb-') === 0) bar.classList.remove(c);
+    });
+    if (themeCls) bar.classList.add(themeCls);
+    bar.setAttribute('data-boss', key);
     var iconEl = bar.querySelector('.gos-boss-icon');
     var nameEl = bar.querySelector('.gos-boss-name');
     var fillEl = bar.querySelector('.gos-boss-track i');
+    var numEl = bar.querySelector('.gos-boss-num');
     var skillEl = bar.querySelector('.gos-boss-skill');
     if (iconEl) iconEl.textContent = boss.characterIcon || (def ? def.icon : '👁️');
     if (nameEl) nameEl.textContent = boss.name || (def ? def.name : '首领');
+    if (numEl) numEl.textContent = boss.hp + ' / ' + boss.maxHp;
     if (fillEl) {
       fillEl.style.width = pct + '%';
-      fillEl.style.background = pct < 30
-        ? 'linear-gradient(90deg,#ff4d4d,#ff8a3d)'
-        : (pct < 60 ? 'linear-gradient(90deg,#ffb03a,#ff7a3d)' : 'linear-gradient(90deg,#7fe3d4,#4aa3ff)');
+      // v33.90 血量渐变交给主题 CSS（--bb-*），此处只保留危急时的覆盖色
+      if (pct < 30) fillEl.style.background = 'linear-gradient(90deg,#ff3b30,#ff9d3d,#fff0b0)';
+      else fillEl.style.background = '';
     }
     if (skillEl) {
       var skills = (def && (def.skillHint || def.trait)) || '';
-      skillEl.textContent = skills ? skills : '';
+      skillEl.textContent = skills || '';
+      if (skills) bar.title = (def ? def.name : '首领') + ' · ' + skills;
     }
     bar.classList.toggle('enraged', pct < 50);
   }
+
+  // v33.90 BOSS 血条主题表：每个 BOSS 一种风格（配色 / 纹样 / 徽记）
+  var BOSS_BAR_THEMES = {
+    boss_golem: 'bb-iron', boss_magma: 'bb-magma', boss_screecher: 'bb-sonic',
+    boss_warden: 'bb-warden', boss_ghast: 'bb-ghast', boss_wither: 'bb-wither',
+    boss_shulker_titan: 'bb-shulker', boss_enderdragon: 'bb-dragon', boss_nameless: 'bb-quill',
+    boss_pillager_chief: 'bb-pillager', boss_steward: 'bb-steward', boss_gold_crown: 'bb-crown',
+    boss_lab_warden: 'bb-lab', boss_lab_specimen: 'bb-specimen', boss_silver_ii: 'bb-silver'
+  };
+  function bossBarThemeClass(key) { return BOSS_BAR_THEMES[key] || 'bb-default'; }
 
   /* ============================================================
      关卡列表
@@ -4058,6 +5240,10 @@
           if (st.reward.diamond) rewardChips += '<span class="pve-reward-tag diamond">钻石 ' + st.reward.diamond + '</span>';
           if (st.reward.gear && GEAR_DEFS[st.reward.gear]) rewardChips += '<span class="pve-reward-tag gear">' + GEAR_DEFS[st.reward.gear].icon + ' ' + esc(GEAR_DEFS[st.reward.gear].name) + '</span>';
           if (st.reward.weapon && WEAPON_DEFS[st.reward.weapon]) rewardChips += '<span class="pve-reward-tag weapon">' + WEAPON_DEFS[st.reward.weapon].icon + ' ' + esc(WEAPON_DEFS[st.reward.weapon].name) + '</span>';
+          // v34.08 饰品掉率随难度：普通15% / 困难50% / 地狱必出+概率2件
+          var _accRate = ACC_DROP_RATE[difficulty()] || ACC_DROP_RATE.normal;
+          var _accTip = difficulty() === 'hell' ? '必出·概率2件' : Math.round(_accRate * 100) + '%';
+          rewardChips += '<span class="pve-reward-tag acc">💎 饰品 ' + _accTip + '</span>';
         }
 
         html += '<div class="' + cls + '">' +
@@ -4072,6 +5258,7 @@
           '<div class="pve-stage-sub">' + esc(foes) + '</div>' +
           (st.map && STAGE_MAP_LABEL[st.map] ? '<div class="pve-stage-map">🗺️ ' + esc(STAGE_MAP_LABEL[st.map]) + '</div>' : '') +
           '<div class="pve-stage-goal">🎯 ' + esc(st.goal) + '</div>' +
+          renderStageTaskBrief(st) +
           '<div class="pve-stage-reward">' + rewardChips + '</div>' +
           '</div>' +
           '<div class="pve-stage-actions">' +
@@ -4133,16 +5320,92 @@
      ============================================================ */
   var RANK_NAME = ['前排', '次位', '后位', '末位'];
 
+  /* ============================================================
+     v33.83 PVE 位置天赋系统
+     · 4 个上场位（前排/次位/后位/末位）各自独立天赋，互不影响
+     · 站在某位置上的角色，获得"该位置"的天赋加成（天赋绑定位置，不绑定角色）
+     · 每条天赋 0-5 级，消耗经验池 exp，消耗递增 20/35/50/65/80
+     · 分支：锋锐(攻击) / 坚壁(生命) / 重甲(护甲) / 洞察(暴击)
+     ============================================================ */
+  var TALENT_DEFS = [
+    { id: 'atk', name: '锋锐', icon: '⚔️', desc: '每级 该位置角色造成的伤害 +4%（作用于普攻/技能/持续伤害）', per: 0.04, max: 5 },
+    { id: 'hp', name: '坚壁', icon: '❤️', desc: '每级 该位置角色最大生命 +6%', per: 0.06, max: 5 },
+    { id: 'armor', name: '重甲', icon: '🛡️', desc: '每级 该位置角色护甲 +2', per: 2, max: 5 },
+    { id: 'crit', name: '洞察', icon: '🎯', desc: '每级 该位置角色暴击率 +3%', per: 0.03, max: 5 }
+  ];
+  function talentCost(lv) { return 20 + lv * 15; } // 当前等级升下一级的消耗：20/35/50/65/80
+  function emptySlotTalent() { return { atk: 0, hp: 0, armor: 0, crit: 0 }; }
+  function ensureTalents(s) {
+    if (!Array.isArray(s.talents) || s.talents.length !== 4) s.talents = [emptySlotTalent(), emptySlotTalent(), emptySlotTalent(), emptySlotTalent()];
+    for (var i = 0; i < 4; i++) {
+      if (!s.talents[i] || typeof s.talents[i] !== 'object') s.talents[i] = emptySlotTalent();
+      TALENT_DEFS.forEach(function (d) {
+        if (typeof s.talents[i][d.id] !== 'number' || s.talents[i][d.id] < 0) s.talents[i][d.id] = 0;
+        if (s.talents[i][d.id] > d.max) s.talents[i][d.id] = d.max;
+      });
+    }
+    return s.talents;
+  }
+  // 计算某位置的天赋加成（服务端据此注入战斗面板）
+  function talentBonusOfSlot(slot) {
+    var s = state();
+    var t = (s.talents && s.talents[slot]) || emptySlotTalent();
+    return {
+      atkMul: 1 + (t.atk || 0) * 0.04,
+      hpMul: 1 + (t.hp || 0) * 0.06,
+      armorAdd: (t.armor || 0) * 2,
+      critAdd: (t.crit || 0) * 0.03
+    };
+  }
+  function addTalentPoint(slot, branchId) {
+    var s = state();
+    if (slot < 0 || slot > 3) return { ok: false, err: '无效位置' };
+    var def = null;
+    TALENT_DEFS.forEach(function (d) { if (d.id === branchId) def = d; });
+    if (!def) return { ok: false, err: '无效天赋分支' };
+    ensureTalents(s);
+    var lv = s.talents[slot][branchId] || 0;
+    if (lv >= def.max) return { ok: false, err: '该天赋已满级' };
+    var cost = talentCost(lv);
+    if ((s.exp || 0) < cost) return { ok: false, err: '经验不足（需 ' + cost + '）' };
+    s.exp -= cost;
+    s.talents[slot][branchId] = lv + 1;
+    save();
+    return { ok: true, lv: lv + 1, cost: cost };
+  }
+  function resetSlotTalent(slot) {
+    var s = state();
+    if (slot < 0 || slot > 3) return { ok: false, err: '无效位置' };
+    ensureTalents(s);
+    var refund = 0;
+    TALENT_DEFS.forEach(function (d) {
+      var lv = s.talents[slot][d.id] || 0;
+      for (var i = 0; i < lv; i++) refund += talentCost(i);
+    });
+    s.talents[slot] = emptySlotTalent();
+    s.exp = (s.exp || 0) + refund; // 洗点全额返还经验
+    save();
+    return { ok: true, refund: refund };
+  }
+
   function renderTeam() {
     var box = $('pve-tab-team');
     if (!box) return;
     var s = state();
     var team = teamChars();
+    ensureTalents(s);
     var html = '<div class="pve-section-title">👥 出战队伍 <span class="pve-sub">最多 4 人，点击槽位选人</span></div>';
+    html += '<div class="pve-talent-intro">✨ <b>位置天赋</b>：4 个上场位各有独立天赋，站上去的角色即可获得该位加成（消耗经验加点，洗点全额返还）。</div>';
     html += '<div class="pve-team-grid">';
     for (var i = 0; i < 4; i++) {
       var cid = team[i];
       var rankTag = '<span class="pve-rank-tag">' + (i + 1) + ' · ' + RANK_NAME[i] + '</span>';
+      var t = s.talents[i];
+      var tLvSum = (t.atk || 0) + (t.hp || 0) + (t.armor || 0) + (t.crit || 0);
+      var tSummary = '⚔️' + t.atk + ' ❤️' + t.hp + ' 🛡️' + t.armor + ' 🎯' + t.crit;
+      var talentBtn = '<button class="pve-slot-talent-btn' + (tLvSum ? ' active' : '') + '" onclick="event.stopPropagation();PVE.openSlotTalent(' + i + ')">' +
+        '✨ 天赋 ' + (tLvSum ? 'Lv.' + tLvSum : '加点') + '</button>' +
+        '<div class="pve-slot-talent-sum">' + tSummary + '</div>';
       if (cid) {
         var d = charDef(cid);
         var r = s.roster[cid];
@@ -4152,13 +5415,16 @@
           '<div class="pve-team-avatar">' + (timg ? '<img class="pve-char-img" src="' + timg + '" alt="">' : (d ? d.icon : '❓')) + '</div>' +
           '<div class="pve-team-name">' + esc(d ? d.name : cid) + '</div>' +
           '<div class="pve-team-meta">' + starBadge(r.star) + ' 战力 ' + power(cid) + '</div>' +
+          talentBtn +
           '<button class="pve-mini-btn" onclick="event.stopPropagation();PVE.setSlot(' + i + ',null)">移出</button>' +
           '</div>';
       } else {
         html += '<div class="pve-team-slot" onclick="PVE.openTeamPicker(' + i + ')">' +
           rankTag +
           '<div class="pve-team-avatar empty">＋</div><div class="pve-team-name">空位</div>' +
-          '<div class="pve-team-meta">点击选择角色</div></div>';
+          '<div class="pve-team-meta">点击选择角色</div>' +
+          talentBtn +
+          '</div>';
       }
     }
     html += '</div>';
@@ -4203,6 +5469,60 @@
     toast(charId ? '已加入队伍' : '已移出队伍');
   }
 
+  // v33.83 位置天赋面板：4 个上场位独立加点
+  function openSlotTalent(slot) {
+    var s = state();
+    ensureTalents(s);
+    var cid = teamChars()[slot];
+    var who = cid ? esc((charDef(cid) || {}).name || cid) : '空位（下一个站上来的角色生效）';
+    var t = s.talents[slot];
+    var html = '<div class="pve-modal-title">✨ ' + (slot + 1) + ' 号位 · ' + RANK_NAME[slot] + ' 天赋</div>';
+    html += '<div class="pve-talent-who">当前位置：<b>' + who + '</b>　经验 <b>🧪' + (s.exp || 0) + '</b></div>';
+    html += '<div class="pve-talent-desc">该位置的加成只作用于站在这里的角色；换人不动天赋，天赋绑定位置。</div>';
+    html += '<div class="pve-talent-list">';
+    TALENT_DEFS.forEach(function (d) {
+      var lv = t[d.id] || 0;
+      var full = lv >= d.max;
+      var cost = full ? 0 : talentCost(lv);
+      var pips = '';
+      for (var k = 0; k < d.max; k++) pips += '<i class="' + (k < lv ? 'on' : '') + '"></i>';
+      html += '<div class="pve-talent-row">' +
+        '<div class="pve-talent-head"><span class="pve-talent-icon">' + d.icon + '</span>' +
+        '<span class="pve-talent-name">' + d.name + '</span>' +
+        '<span class="pve-talent-pips">' + pips + '</span>' +
+        '<span class="pve-talent-lv">' + lv + '/' + d.max + '</span></div>' +
+        '<div class="pve-talent-desc2">' + d.desc + '</div>' +
+        '<button class="pve-talent-add" ' + (full ? 'disabled' : '') +
+        ' onclick="PVE.talentAdd(' + slot + ',\'' + d.id + '\')">' +
+        (full ? '已满级' : '加点 🧪' + cost) + '</button>' +
+        '</div>';
+    });
+    html += '</div>';
+    var refund = 0;
+    TALENT_DEFS.forEach(function (d) { for (var i = 0; i < (t[d.id] || 0); i++) refund += talentCost(i); });
+    html += '<button class="pve-talent-reset" onclick="PVE.talentReset(' + slot + ')"' + (refund ? '' : ' disabled') + '>↺ 洗点（返还 🧪' + refund + '）</button>';
+    openModal(html);
+  }
+
+  function talentAdd(slot, branchId) {
+    var res = addTalentPoint(slot, branchId);
+    if (!res.ok) { toast(res.err); return; }
+    try { if (typeof window.AudioSystem !== 'undefined') window.AudioSystem.play('purchase'); } catch (e) {}
+    openSlotTalent(slot); // 刷新面板
+    renderTeam();
+    updateWalletUI();
+    toast('✨ ' + RANK_NAME[slot] + ' 天赋 +1（消耗 🧪' + res.cost + '）');
+  }
+
+  function talentReset(slot) {
+    var res = resetSlotTalent(slot);
+    if (!res.ok) { toast(res.err); return; }
+    openSlotTalent(slot);
+    renderTeam();
+    updateWalletUI();
+    toast('↺ 已洗点，返还 🧪' + res.refund);
+  }
+
   /* ============================================================
      角色养成
      ============================================================ */
@@ -4244,13 +5564,131 @@
         '<div class="pve-char-stats">' +
         '<span>⚔️ ' + effAttack(cid) + '</span><span>❤️ ' + effMaxHp(cid) + '</span><span>🛡️ ' + effArmor(cid) + '</span>' +
         '</div>' +
-        '<div class="pve-char-gear">' + (w ? w.def.icon + ' ' + esc(w.def.name) + (w.forge ? ' ⚒' + w.forge : '') : '🗡️ 未装备武器') +
+        '<div class="pve-char-gear">' + (w ? weaponIconHtml(w.def, 'pve-wpn-img-sm') + ' ' + esc(w.def.name) + (w.forge ? ' ⚒' + w.forge : '') : '🗡️ 未装备武器') +
         ' <span class="pve-sep">|</span> ' + (g ? g.icon + ' ' + esc(g.name) : '🥾 未装备护甲') + '</div>' +
         '<div class="pve-char-power">战力 <b>' + power(cid) + '</b></div>' +
         '</div>';
     });
     html += '</div>';
     box.innerHTML = html;
+  }
+
+  // ===== v34.07 角色四格装备栏：武器 / 装备 / 饰品1 / 饰品2，点击格子打开替换面板（一页20件）=====
+  var EQUIP_PICKER_PAGE_SIZE = 20;
+  function slotEquippedInfo(cid, slotType) {
+    var s = state();
+    var r = s.roster[cid];
+    if (!r) return { icon: '➕', name: '未装备', sub: '点击装备', empty: true };
+    if (slotType === 'weapon') {
+      var w = weaponById(r.weapon);
+      if (!w) return { icon: '🗡️', name: '未装备武器', sub: '点击装备', empty: true };
+      return { icon: weaponIconHtml(w.def, 'pve-wpn-img-lg'), name: w.def.name, sub: weaponIconHtml(w.def, '') ? ('Lv.' + ((weaponLevelInfo(r.weapon) || {}).level || 1)) : '', empty: false };
+    }
+    if (slotType === 'gear') {
+      var g = GEAR_DEFS[r.gear];
+      if (!g) return { icon: '🥾', name: '未装备护甲', sub: '点击装备', empty: true };
+      return { icon: g.icon, name: g.name, sub: 'Lv.' + ((gearLevelInfo(r.gear) || {}).level || 1), empty: false };
+    }
+    var accSlots = Array.isArray(r.accs) ? r.accs : [null, null];
+    // v34.26 修复：饰品1/饰品2 显示槽位与 openEquipPicker/equipAcc 保持一致（acc0→0，acc1→1）
+    var idx = slotType === 'acc0' ? 0 : 1;
+    var ad = accDef(accSlots[idx]);
+    if (!ad) return { icon: '💎', name: '饰品' + (idx + 1) + ' 空', sub: '点击装备', empty: true };
+    return { icon: ad.icon, name: ad.name, sub: starBadge(ad.star), empty: false };
+  }
+  function renderEquipSlots(cid) {
+    var slots = [
+      { key: 'weapon', label: '武器' },
+      { key: 'gear', label: '装备' },
+      { key: 'acc0', label: '饰品1' },
+      { key: 'acc1', label: '饰品2' }
+    ];
+    var html = '<div class="pve-detail-sec">🎒 装备栏（点击格子替换）</div><div class="pve-equip-slots">';
+    slots.forEach(function (sl) {
+      var info = slotEquippedInfo(cid, sl.key);
+      html += '<div class="pve-equip-slot' + (info.empty ? ' empty' : '') + '" onclick="PVE.openEquipPicker(\'' + cid + '\',\'' + sl.key + '\',0)">' +
+        '<div class="pve-equip-slot-label">' + sl.label + '</div>' +
+        '<div class="pve-equip-slot-icon">' + info.icon + '</div>' +
+        '<div class="pve-equip-slot-name">' + esc(info.name) + '</div>' +
+        '<div class="pve-equip-slot-sub">' + info.sub + '</div>' +
+        '</div>';
+    });
+    html += '</div>';
+    return html;
+  }
+  // 替换面板：按格子类型列出候选物品，一页20件，支持翻页
+  function openEquipPicker(cid, slotType, page) {
+    var s = state();
+    var r = s.roster[cid];
+    if (!r) return;
+    page = page || 0;
+    var items = []; // { key, icon, name, sub, passive, on, onclick }
+    if (slotType === 'weapon') {
+      for (var instId in s.weapons) {
+        var owner = null;
+        for (var c2 in s.roster) if (s.roster[c2].weapon === instId) owner = c2;
+        if (owner && owner !== cid) continue;
+        var w = weaponById(instId);
+        if (!w) continue;
+        items.push({ key: instId, icon: weaponIconHtml(w.def, 'pve-wpn-img-lg'), name: w.def.name + ' ' + starBadge(w.def.star), rawName: w.def.name,
+          sub: 'Lv.' + ((weaponLevelInfo(instId) || {}).level || 1), passive: w.def.passive ? (w.def.passive.name + '：' + w.def.passive.desc) : '',
+          on: r.weapon === instId, onclick: "PVE.equipWFromPicker('" + cid + "','" + instId + "','" + slotType + "'," + page + ")" });
+      }
+    } else if (slotType === 'gear') {
+      var seen = {};
+      s.gearBag.slice().forEach(function (gid) {
+        var g = GEAR_DEFS[gid];
+        if (!g || seen[gid]) return;
+        seen[gid] = 1;
+        items.push({ key: gid, icon: '<span class="pve-gear-card-emoji">' + g.icon + '</span>', name: g.name + ' ' + starBadge(g.star), rawName: g.name,
+          sub: 'Lv.' + ((gearLevelInfo(gid) || {}).level || 1),
+          passive: g.passive ? (g.passive.name + '：' + g.passive.desc) : '', on: r.gear === gid,
+          onclick: "PVE.equipGFromPicker('" + cid + "','" + gid + "','" + slotType + "'," + page + ")" });
+      });
+      if (r.gear && GEAR_DEFS[r.gear] && !seen[r.gear]) {
+        var g2 = GEAR_DEFS[r.gear];
+        items.push({ key: r.gear, icon: '<span class="pve-gear-card-emoji">' + g2.icon + '</span>', name: g2.name + ' ' + starBadge(g2.star), rawName: g2.name,
+          sub: 'Lv.' + ((gearLevelInfo(r.gear) || {}).level || 1),
+          passive: g2.passive ? (g2.passive.name + '：' + g2.passive.desc) : '', on: true, onclick: "PVE.equipG('" + cid + "','" + r.gear + "')" });
+      }
+    } else {
+      var accIdx = slotType === 'acc0' ? 0 : 1;
+      s.accBag.slice().forEach(function (aid) {
+        var ad = accDef(aid);
+        if (!ad) return;
+        var st = ad.stats || {};
+        var statTxt = (st.atk ? '攻+' + st.atk + ' ' : '') + (st.hp ? '血+' + st.hp + ' ' : '') + (st.armor ? '甲+' + st.armor + ' ' : '') + (st.crit ? '暴+' + Math.round(st.crit * 100) + '%' : '');
+        items.push({ key: aid, icon: ad.icon, name: ad.name + ' ' + starBadge(ad.star), sub: statTxt,
+          passive: ad.passive ? (ad.passive.name + '：' + ad.passive.desc) : '', on: (r.accs || [])[accIdx] === aid,
+          onclick: "PVE.equipAFromPicker('" + cid + "'," + accIdx + ",'" + aid + "','" + slotType + "'," + page + ")" });
+      });
+    }
+    var totalPages = Math.max(1, Math.ceil(items.length / EQUIP_PICKER_PAGE_SIZE));
+    if (page >= totalPages) page = totalPages - 1;
+    var pageItems = items.slice(page * EQUIP_PICKER_PAGE_SIZE, (page + 1) * EQUIP_PICKER_PAGE_SIZE);
+    var slotName = { weapon: '武器', gear: '装备', acc0: '饰品1', acc1: '饰品2' }[slotType];
+    var html = '<div class="pve-modal-title">替换' + slotName + ' · ' + esc(charDef(cid) ? charDef(cid).name : cid) + '</div>' +
+      '<div class="pve-picker-meta">共 ' + items.length + ' 件 · 第 ' + (page + 1) + '/' + totalPages + ' 页</div>';
+    var isGearSlot = slotType === 'weapon' || slotType === 'gear';
+    html += '<div class="' + (isGearSlot ? 'pve-gear-grid' : 'pve-opt-list') + '">';
+    if (!pageItems.length) html += '<div class="pve-empty-mini">暂无可用物品，去共鸣/副本获取</div>';
+    pageItems.forEach(function (it) {
+      if (isGearSlot) {
+        html += gearCardHtml(slotType, it.key, cid, it.rawName || it.name, it.icon, it.on, 'picker');
+      } else {
+        html += '<div class="pve-opt' + (it.on ? ' on' : '') + '" onclick="' + it.onclick + '">' +
+          '<span class="pve-opt-icon">' + it.icon + '</span>' +
+          '<span class="pve-opt-name">' + it.name + '<span class="pve-wlv-tag">' + it.sub + '</span>' +
+          (it.passive ? '<span class="pve-wpn-passive">' + esc(it.passive) + '</span>' : '') + '</span>' +
+          (it.on ? '<span class="pve-on-tag">装备中</span>' : '') + '</div>';
+      }
+    });
+    html += '</div><div class="pve-picker-nav">';
+    html += '<button class="pve-mini-btn" ' + (page <= 0 ? 'disabled' : '') + ' onclick="PVE.openEquipPicker(\'' + cid + '\',\'' + slotType + '\',' + (page - 1) + ')">◀ 上一页</button>';
+    html += '<button class="pve-mini-btn" ' + (page >= totalPages - 1 ? 'disabled' : '') + ' onclick="PVE.openEquipPicker(\'' + cid + '\',\'' + slotType + '\',' + (page + 1) + ')">下一页 ▶</button>';
+    html += '<button class="pve-mini-btn" onclick="PVE.openChar(\'' + cid + '\')">返回角色</button>';
+    html += '</div>';
+    openModal(html);
   }
 
   function openChar(cid) {
@@ -4274,6 +5712,9 @@
       '<div><span>生命</span><b>' + effMaxHp(cid) + '</b></div>' +
       '<div><span>护甲</span><b>' + effArmor(cid) + '</b></div>' +
       '<div><span>战力</span><b>' + power(cid) + '</b></div></div>';
+
+    // v34.07 四格装备栏（武器/装备/饰品1/饰品2），点击格子替换
+    html += renderEquipSlots(cid);
 
     // v32.73 等级 / 经验 / 突破
     var li = roleLevelInfo(cid);
@@ -4305,79 +5746,64 @@
       }
     }
 
-    html += '<div class="pve-detail-sec">🗡️ 武器栏（1/1）</div><div class="pve-opt-list">';
-    if (!weaponOpts.length) html += '<div class="pve-empty-mini">没有可用武器，去共鸣获取</div>';
+    var wCards = [];
     weaponOpts.forEach(function (instId) {
       var w = weaponById(instId);
       if (!w) return;
-      var on = r.weapon === instId;
-      var wSuits = weaponSuitClasses(w.def);
-      var match = d ? wSuits.indexOf(d.cls) >= 0 : false;
-      var pas = w.def.passive;
-      var f = w.forge || 0;
-      var wi = weaponLevelInfo(instId) || { level: 1, cost: 1, maxed: false, blocked: false, cur: { atkPct: 0 } };
-      var sellVal = weaponSellValue(instId);
-      html += '<div class="pve-opt' + (on ? ' on' : '') + '" onclick="PVE.equipW(\'' + cid + '\',\'' + instId + '\')">' +
-        '<span class="pve-opt-icon">' + w.def.icon + '</span>' +
-        '<span class="pve-opt-name">' + esc(w.def.name) + ' ' + starBadge(w.def.star) +
-        '<span class="pve-wlv-tag">Lv.' + wi.level + (wi.cur.atkPct ? ' · 攻+' + Math.round(wi.cur.atkPct * 100) + '%' : '') + '</span>' +
-        (f > 0 ? '<span class="pve-forge-tag">⚒ 锻造 ' + f + '/' + FORGE_MAX + '</span>' : '') +
-        '<span class="pve-suit-tag' + (match ? ' hit' : '') + '">' + (wSuits.join('/') || '—') + (match ? ' ✓联动+12%攻' : '') + '</span>' +
-        (pas ? '<span class="pve-wpn-passive">' + pas.icon + ' ' + esc(pas.name) + '：' + esc(pas.desc) + '</span>' : '') +
-        '<span class="pve-wpn-btns">' +
-        (wi.maxed ? '<span class="pve-lv-done">满级</span>' :
-          wi.blocked ? '<button class="pve-mini-btn pve-wlv-up" onclick="event.stopPropagation();PVE.wpnBreak(\'' + instId + '\',\'' + cid + '\')">🔓 突破</button>' :
-            '<button class="pve-mini-btn pve-wlv-up" onclick="event.stopPropagation();PVE.wpnLvUp(\'' + instId + '\',\'' + cid + '\')">⬆ 升级 ' + wi.cost + '经验</button>') +
-        // v32.87 单件卖出武器（已装备的不显示按钮）
-        (on ? '' : '<button class="pve-mini-btn pve-sell-one" onclick="event.stopPropagation();PVE.sellW(\'' + instId + '\',\'' + cid + '\')">💰 卖 ' + sellVal + '💚</button>') +
-        '</span>' +
-        '</span>' +
-        '<span class="pve-opt-val">+' + (w.def.atk + f * FORGE_ATK) + '攻' + (w.def.hp ? ' +' + (w.def.hp + f * FORGE_HP) + '血' : '') + (f > 0 ? '（含⚒+' + f * FORGE_ATK + '攻）' : '') + '</span>' +
-        (on ? '<span class="pve-on-tag">点击卸下</span>' : '') + '</div>';
+      wCards.push(gearCardHtml('weapon', instId, cid, w.def.name,
+        weaponIconHtml(w.def, 'pve-wpn-img-lg'), r.weapon === instId, 'char'));
     });
-    html += '</div>';
+    html += gearCardGridHtml(wCards, '🗡️ 武器栏（1/1）', wCards.length);
 
-    html += '<div class="pve-detail-sec">🥾 装备栏（1/1）</div><div class="pve-opt-list">';
     var gearOpts = s.gearBag.slice();
     if (r.gear && gearOpts.indexOf(r.gear) === -1) gearOpts.unshift(r.gear);
-    if (!gearOpts.length) html += '<div class="pve-empty-mini">没有可用护甲</div>';
-    // 同款护甲只显示一行（等级共享），多余的副本用 ×N 标注
-    var seenGear = {};
+    var gCards = [], seenGear = {};
     gearOpts.forEach(function (gid) {
       var g = GEAR_DEFS[gid];
-      if (!g) return;
-      if (seenGear[gid]) return;
-      var copies = gearOpts.filter(function (x) { return x === gid; }).length;
+      if (!g || seenGear[gid]) return;
       seenGear[gid] = true;
-      var on = r.gear === gid;
-      var gi = gearLevelInfo(gid) || { level: 1, cost: 1, maxed: false, blocked: false, cur: { armor: 0, hpPct: 0 } };
-      var sellVal = gearSellValue(gid);
-      var gp = gearPotentialBonus(gid);
-      var gr = gearRefineBonus(gid);
-      var gRefineCost = gearRefineCost(gid);
-      // 背包里可卖的副本数（已装备的那件不在背包里）
-      var bagCopies = s.gearBag.filter(function (x) { return x === gid; }).length;
-      html += '<div class="pve-opt' + (on ? ' on' : '') + '" onclick="PVE.equipG(\'' + cid + '\',\'' + gid + '\')">' +
-        '<span class="pve-opt-icon">' + g.icon + '</span>' +
-        '<span class="pve-opt-name">' + esc(g.name) + ' ' + starBadge(g.star) +
-        (gp.potential > 0 ? '<span class="pve-pot-badge">⚡潜' + gp.potential + '/5</span>' : '') +
-        (gr.refine > 0 ? '<span class="pve-forge-tag">⚒精锻' + gr.refine + '/5</span>' : '') +
-        (copies > 1 ? '<span class="pve-forge-tag">×' + copies + '</span>' : '') +
-        '<span class="pve-wlv-tag">Lv.' + gi.level + (gi.cur.armor ? ' · 甲+' + gi.cur.armor : '') + '</span>' +
-        '<span class="pve-wpn-btns">' +
-        (gi.maxed ? '<span class="pve-lv-done">满级</span>' :
-          gi.blocked ? '<button class="pve-mini-btn pve-wlv-up" onclick="event.stopPropagation();PVE.gearBreak(\'' + gid + '\',\'' + cid + '\')">🔓 突破</button>' :
-            '<button class="pve-mini-btn pve-wlv-up" onclick="event.stopPropagation();PVE.gearLvUp(\'' + gid + '\',\'' + cid + '\')">⬆ 升级 ' + gi.cost + '经验</button>') +
-        (gRefineCost ? '<button class="pve-mini-btn pve-wlv-up" title="' + matListText(gRefineCost) + '" onclick="event.stopPropagation();PVE.gearRefine(\'' + gid + '\')">⚒ 精锻</button>' : '<span class="pve-lv-done">精锻满</span>') +
-        (bagCopies > 0 ? '<button class="pve-mini-btn pve-sell-one" onclick="event.stopPropagation();PVE.sellG(\'' + gid + '\',\'' + cid + '\')">💰 卖 ' + sellVal + '💚</button>' : '') +
+      gCards.push(gearCardHtml('gear', gid, cid, g.name,
+        '<span class="pve-gear-card-emoji">' + g.icon + '</span>', r.gear === gid, 'char'));
+    });
+    html += gearCardGridHtml(gCards, '🥾 装备栏（1/1）', gCards.length);
+
+    // v34.04 饰品栏：每角色 2 槽位，饰品由副本掉落（共享背包），点击在槽位间装备/卸下
+    var accSlots = Array.isArray(r.accs) ? r.accs : [null, null];
+    html += '<div class="pve-detail-sec">💎 饰品栏（' + (accSlots.filter(Boolean).length) + '/2）</div><div class="pve-opt-list">';
+    if (!s.accBag.length) html += '<div class="pve-empty-mini">背包里还没有饰品，通关副本可获得</div>';
+    // 已装备的两件（若有）先显示
+    var shownAcc = {};
+    accSlots.forEach(function (aid, sl) {
+      var ad = accDef(aid);
+      if (!ad) return;
+      shownAcc[aid] = true;
+      var st = ad.stats || {};
+      var statTxt = (st.atk ? '攻+' + st.atk + ' ' : '') + (st.hp ? '血+' + st.hp + ' ' : '') +
+        (st.armor ? '甲+' + st.armor + ' ' : '') + (st.crit ? '暴击+' + Math.round(st.crit * 100) + '%' : '');
+      html += '<div class="pve-opt on" onclick="PVE.equipA(\'' + cid + '\',' + sl + ',null)">' +
+        '<span class="pve-opt-icon">' + ad.icon + '</span>' +
+        '<span class="pve-opt-name">' + esc(ad.name) + ' ' + starBadge(ad.star) +
+        '<span class="pve-wlv-tag">槽位 ' + (sl + 1) + '</span>' +
+        (ad.passive ? '<span class="pve-wpn-passive">' + ad.passive.icon + ' ' + esc(ad.passive.name) + '：' + esc(ad.passive.desc) + '</span>' : '') +
         '</span>' +
-        // v33.55：潜能/精锻/被动说明移入 pve-opt-name 内，与武器卡片结构一致，避免 flex 行错位
-        (gp.potential > 0 ? '<span class="pve-pot-line">⚡ 潜能 ' + gp.potential + '/5：甲+' + gp.armor + ' 血+' + Math.round(gp.hpPct * 100) + '%' + (gp.reduce ? ' · 满潜减伤10%' : '') + '</span>' : '') +
-        (gr.refine > 0 ? '<span class="pve-pot-line">⚒ 精锻 ' + gr.refine + '/5：甲+' + gr.armor + ' 血+' + Math.round(gr.hpPct * 100) + '%' + (gr.reduce ? ' · 满锻减伤8%' : '') + '</span>' : '') +
-        (g.passive ? '<span class="pve-wpn-passive">' + g.passive.icon + ' ' + esc(g.passive.name) + '：' + esc(g.passive.desc) + '</span>' : '') +
+        '<span class="pve-opt-val">' + statTxt + '</span>' +
+        '<span class="pve-on-tag">点击卸下</span></div>';
+    });
+    // 背包里未装备的饰品
+    s.accBag.slice().forEach(function (aid) {
+      var ad = accDef(aid);
+      if (!ad || shownAcc[aid]) return;
+      var freeSlot = accSlots.indexOf(null);
+      if (freeSlot === -1) return; // 两栏已满不显示可装备项
+      var st = ad.stats || {};
+      var statTxt = (st.atk ? '攻+' + st.atk + ' ' : '') + (st.hp ? '血+' + st.hp + ' ' : '') +
+        (st.armor ? '甲+' + st.armor + ' ' : '') + (st.crit ? '暴击+' + Math.round(st.crit * 100) + '%' : '');
+      html += '<div class="pve-opt" onclick="PVE.equipA(\'' + cid + '\',' + freeSlot + ',\'' + aid + '\')">' +
+        '<span class="pve-opt-icon">' + ad.icon + '</span>' +
+        '<span class="pve-opt-name">' + esc(ad.name) + ' ' + starBadge(ad.star) +
+        (ad.passive ? '<span class="pve-wpn-passive">' + ad.passive.icon + ' ' + esc(ad.passive.name) + '：' + esc(ad.passive.desc) + '</span>' : '') +
         '</span>' +
-        '<span class="pve-opt-val">+' + (g.armor + gi.cur.armor + gp.armor + gr.armor) + '甲 +' + (g.hp || 0) + '血' + (gi.cur.hpPct || gp.hpPct || gr.hpPct ? '（Lv/潜能/精锻加成）' : '') + '</span>' +
-        (on ? '<span class="pve-on-tag">点击卸下</span>' : '') + '</div>';
+        '<span class="pve-opt-val">' + statTxt + '</span></div>';
     });
     html += '</div>';
 
@@ -4557,16 +5983,16 @@
       '<button class="pve-btn pve-btn-gacha pve-btn-source pve-btn-gacha10" onclick="PVE.pullDia(10)"><span>十连本源</span><small>钻石 ' + DIA_COST_10 + '</small></button>' +
       '</div></div>';
 
-    // v32.93 神兵共鸣：独立武器池；v33.08 起护甲加入（同星级 25% 变体）
+    // v32.93 神兵共鸣：独立武器池；v34.04 起护甲从神兵池分离，神兵池只出武器
     var wp = s.weaponPity || { p10: 0, p67: 0, p91: 0 };
     html += '<div class="pve-source-box pve-weapon-box">' +
       '<div class="pve-source-head"><span class="pve-source-title">⚔️ 神兵共鸣</span>' +
-      '<span class="pve-source-tag">独立神兵池 · 武器+护甲</span></div>' +
+      '<span class="pve-source-tag">独立武器池 · 只出武器</span></div>' +
       '<div class="pve-rate-row"><span style="color:#5aa9e6">80%</span> 三星武器</div>' +
       '<div class="pve-rate-row"><span style="color:#b46bff">15%</span> 四星武器</div>' +
       '<div class="pve-rate-row"><span style="color:#ffc857">4%</span> 五星武器</div>' +
       '<div class="pve-rate-row"><span style="color:#ff5a5a">1%</span> 六星武器</div>' +
-      '<div class="pve-rate-row" style="opacity:.8">每次出货 25% 概率改为同星级护甲（v33.08 新增）</div>' +
+      '<div class="pve-rate-row" style="opacity:.8">v34.04 起护甲已分离到独立「装备共鸣」池</div>' +
       '<div class="pve-pity-box">' +
       '<div class="pve-pity-item"><div class="pve-pity-label">四星保底</div><div class="pve-pity-bar"><i style="width:' + Math.min(100, (wp.p10 || 0) / 10 * 100) + '%"></i></div><div class="pve-pity-num">' + (wp.p10 || 0) + '/10</div></div>' +
       '<div class="pve-pity-item"><div class="pve-pity-label">五星保底</div><div class="pve-pity-bar gold"><i style="width:' + Math.min(100, (wp.p67 || 0) / 67 * 100) + '%"></i></div><div class="pve-pity-num">' + (wp.p67 || 0) + '/67</div></div>' +
@@ -4577,7 +6003,26 @@
       '<button class="pve-btn pve-btn-gacha pve-btn-weapon pve-btn-gacha10" onclick="PVE.pullWeapon(10)"><span>十连神兵</span><small>绿宝石 ' + GEM_COST_10 + '</small></button>' +
       '</div></div>';
 
-    html += '<div class="pve-tip">十连共鸣必出四星以上；累计 67 次必出五星；91 次必出六星角色。武器位有 25% 概率改掉同星级护甲（3★皮革/铁甲、4★钻石甲、5★合金甲、6★夜铠/昭阳），护甲可给每名角色各穿一件。⚔️ 神兵共鸣是独立神兵池：出武器与护甲（各占 75%/25%），独立保底（10/67/91），不消耗免费共鸣次数。重复角色获得潜能（每层技能伤害+8%，最高5层）：每次重复额外获得经验（4★2 / 5★6 / 6★10）。重复武器自动锻造（最高5级），满级折算1绿宝石；多余武器与护甲可在角色页单件卖出或一键出售（3/4★）。护甲每级 +2% 生命、每 5 级 +3 护甲，可升级与突破；重复护甲觉醒潜能（每层甲+3血+5%，满5层减伤10%）。' +
+    // v34.04 装备共鸣：独立护甲池 + 独立保底（与神兵/武器分离）
+    var gp = s.gearPity || { p10: 0, p67: 0, p91: 0 };
+    html += '<div class="pve-source-box pve-gear-box">' +
+      '<div class="pve-source-head"><span class="pve-source-title">🛡️ 装备共鸣</span>' +
+      '<span class="pve-source-tag">独立护甲池 · 只出护甲</span></div>' +
+      '<div class="pve-rate-row"><span style="color:#5aa9e6">80%</span> 三星护甲</div>' +
+      '<div class="pve-rate-row"><span style="color:#b46bff">15%</span> 四星护甲</div>' +
+      '<div class="pve-rate-row"><span style="color:#ffc857">4%</span> 五星护甲</div>' +
+      '<div class="pve-rate-row"><span style="color:#ff5a5a">1%</span> 六星护甲</div>' +
+      '<div class="pve-pity-box">' +
+      '<div class="pve-pity-item"><div class="pve-pity-label">四星保底</div><div class="pve-pity-bar"><i style="width:' + Math.min(100, (gp.p10 || 0) / 10 * 100) + '%"></i></div><div class="pve-pity-num">' + (gp.p10 || 0) + '/10</div></div>' +
+      '<div class="pve-pity-item"><div class="pve-pity-label">五星保底</div><div class="pve-pity-bar gold"><i style="width:' + Math.min(100, (gp.p67 || 0) / 67 * 100) + '%"></i></div><div class="pve-pity-num">' + (gp.p67 || 0) + '/67</div></div>' +
+      '<div class="pve-pity-item"><div class="pve-pity-label">六星保底</div><div class="pve-pity-bar red"><i style="width:' + Math.min(100, (gp.p91 || 0) / 91 * 100) + '%"></i></div><div class="pve-pity-num">' + (gp.p91 || 0) + '/91</div></div>' +
+      '</div>' +
+      '<div class="pve-gacha-actions">' +
+      '<button class="pve-btn pve-btn-gacha pve-btn-weapon" onclick="PVE.pullGear(1)"><span>装备共鸣</span><small>绿宝石 ' + GEM_COST + '</small></button>' +
+      '<button class="pve-btn pve-btn-gacha pve-btn-weapon pve-btn-gacha10" onclick="PVE.pullGear(10)"><span>十连装备</span><small>绿宝石 ' + GEM_COST_10 + '</small></button>' +
+      '</div></div>';
+
+    html += '<div class="pve-tip">十连共鸣必出四星以上；累计 67 次必出五星；91 次必出六星角色。⚔️ 神兵共鸣是独立武器池：只出武器，独立保底（10/67/91），不消耗免费共鸣次数。🛡️ v34.04 装备共鸣是独立护甲池：只出护甲，独立保底（10/67/91），与神兵池分开。重复角色获得潜能（每层技能伤害+8%，最高5层）：每次重复额外获得经验（4★2 / 5★6 / 6★10）。重复武器自动锻造（最高5级），满级折算1绿宝石；多余武器与护甲可在角色页单件卖出或一键出售（3/4★）。护甲每级 +2% 生命、每 5 级 +3 护甲，可升级与突破；重复护甲觉醒潜能（每层甲+3血+5%，满5层减伤10%）。饰品由副本掉落，每角色可装备2件，提供攻击/生命/护甲/暴击等基础属性与专属词条。' +
       '<br>🆕 v32.94 新增 6★神兵：寰宇支配之剑（大招后3次必暴击）、炼狱弑神刀（技能火伤+已损血量，燃烧目标×2）、血影刀（双形态：镰刀范围流血／大招切太刀技能+20%）、阎魔刀（额外技能槽 斩/刺/挑 + 虚无刀界等连招特殊技，需攒技力）；6★护甲：疾影鞋／极光铠／雷炎／守夜人斗篷／崅炎重铠，均带专属战斗词条。' +
       '<br>🆕 v32.97 新增 6★神兵：裁决（技能吸血30%+技能伤害20%，命中使目标回血-30%）、远古法典（技能伤害50%+每10点技能伤害叠4%，最高10层）、守城重弓（+15攻击/射程+2/无视75%护甲）、绿宝石法球（+50%生命/治疗护盾效率+40%）、复苏之杖（+3攻击/治疗额外回复目标10%生命）。' +
       '<br>🎟️ 活动兑换码「<b>李蝶100米</b>」可直接领取 <b>100 次免费共鸣</b>（右上角 🎟️ 兑换；仅限普通共鸣）；首次进入 GOS 即赠 <b>100 经验</b>。</div>';
@@ -4588,6 +6033,7 @@
   function pullGem(n) { doPull('normal', n); }
   function pullDia(n) { doPull('source', n); }
   function pullWeapon(n) { doPull('weapon', n); } // v32.93 独立武器池
+  function pullGear(n) { doPull('gear', n); }     // v34.04 独立装备（护甲）池
 
   function doPull(kind, n) {
     var r = pull(kind, n);
@@ -4795,16 +6241,17 @@
   /* ============================================================
      弹层
      ============================================================ */
-  function openModal(html) {
+  function openModal(html, fullscreen) {
     var m = $('pve-modal');
     if (!m) return;
     var body = $('pve-modal-body');
     if (body) body.innerHTML = html;
+    m.classList.toggle('fullscreen', !!fullscreen);
     m.style.display = 'flex';
   }
   function closeModal() {
     var m = $('pve-modal');
-    if (m) m.style.display = 'none';
+    if (m) { m.style.display = 'none'; m.classList.remove('fullscreen'); }
   }
 
   /* ============================================================
@@ -4831,13 +6278,18 @@
 
   function buildStagePayload(st) {
     var s = state();
-    var ids = teamChars().filter(Boolean);
-    // v32.61：潜能 + 武器被动 + 职业联动一起传给服务端（buildPveAllyCharacter 消费）
-    var team = ids.map(function (id) {
+    // v33.83：保留原始上场位索引（teamChars 含空位，filter 后索引会错位），天赋绑定"位置"
+    var slots = teamChars();
+    var team = [];
+    slots.forEach(function (id, slotIndex) {
+      if (!id) return; // 空位跳过，但 slotIndex 保持原始位置
       var r = s.roster[id] || {};
       var w = weaponById(r.weapon);
-      return {
+      // v33.83 位置天赋：取该角色所在槽位的天赋加成，服务端 buildPveAllyCharacter 注入面板
+      var tb = talentBonusOfSlot(slotIndex);
+      team.push({
         id: id, star: r.star || 3,
+        slotIndex: slotIndex, talentBonus: tb,
         potential: r.potential || 0,
         level: r.level || 1,
         // v32.73 等级加成：攻击（角色+武器） / 生命 / 护甲，服务端 buildPveAllyCharacter 消费
@@ -4865,14 +6317,22 @@
               passive: GEAR_DEFS[r.gear].passive ? GEAR_DEFS[r.gear].passive.id : null,
               defId: r.gear,
               stats: GEAR_DEFS[r.gear].stats || null,
+              // v33.80 标记原版6★装备：服务端据此对护甲/固定血量 +60%（仅PVE）
+              boost60: GEAR_DEFS[r.gear].star === 6,
               // v33.52 护甲潜能：层数 + 满潜减伤（服务端 buildPveAllyCharacter 消费）
               potential: gearPotentialBonus(r.gear).potential,
               reduce: gearPotentialBonus(r.gear).reduce,
               // v33.54 护甲精锻：层数 + 满锻减伤（与潜能减伤相加）
               refine: gearRefineBonus(r.gear).refine,
               refineReduce: gearRefineBonus(r.gear).reduce
-            } : null
-      };
+            } : null,
+        // v34.04 饰品：两件饰品的基础属性与专属被动词条交给服务端战斗层消费
+        accs: equippedAccDefs(id).map(function (ad) {
+          return { defId: ad.id, stats: ad.stats || null, passive: ad.passive ? ad.passive.id : null };
+        }),
+        accStats: accStats(id),       // { atk, hp, armor, crit } 固定/概率基础属性
+        accPassives: accPassiveIds(id) // 被动词条 id 数组
+      });
     });
     var enemies = expandEnemies(st).map(function (e) { return { kind: e.def.id }; });
     // v32.78 难度：服务端按 difficulty + playerLevel 计算怪物强化倍率
@@ -4880,7 +6340,18 @@
     var lv = teamLevel();
     return {
       stageId: st.id, stageName: st.name, team: team, enemies: enemies,
+      // v33.79 每关任务说明：怎么赢/特殊机制/失败条件（进战斗时可查看）
+      taskBrief: buildStageTaskBrief(st),
+      // v33.76 BOSS挑战：服务端据此复用凋灵风暴/执行之龙原机制并套用12000血强化
+      bossChallenge: st.bossChallenge || null,
       difficulty: diff, playerLevel: lv,
+      // v33.67 避水咒：剧情永久解锁后，进入格灵岛五关自动生效（服务端据此豁免水中禁攻）
+      waterCharm: !!s.waterCharm && isFleetStage(st.id),
+      // v33.67 格灵岛五关专属机制（坚守回合/守护炮台/爆破/城门/双阶段旗舰）
+      fleet: st.fleet || null,
+      // v33.70 第十三章 · 格灵岛反攻八关专属地形机制（潮汐/视野/炮台/瘴气/高低差/多线/符文/脉格）
+      island: st.island || null,
+      isIsland: isIslandStage(st.id),
       // v32.96 关卡主题地图（照应关卡场景，服务端据此生成对应地形）
       mapId: st.map || 'random',
       // v33.11 PVE 地图尺寸/形状：可配置非方形宽高与不规则掩码（'1'=陆地 '0'=虚空）
@@ -4924,6 +6395,11 @@
     };
 
     var afterDialog = function () {
+      // v33.67 避水咒：TD-1 剧情（格灵密信）播完后永久授予，仅限格灵岛五关在水中可普攻
+      if (st.id === '12-6' && !state().waterCharm) {
+        state().waterCharm = true; save();
+        toast('📜 获得剧情道具【避水咒】：格灵岛五关可在水中普攻');
+      }
       if (st.cg && !window.__gosSkipStory) showBossCg(st.cg, beginBattle);
       else beginBattle();
     };
@@ -4970,7 +6446,17 @@
         save();
       }
     }
-    if (win && st) res = claimStageReward(st.id);
+    // v34.08：传入本局实际难度，按普通15%/困难50%/地狱必出+概率2件掉饰品
+    if (win && st) res = claimStageReward(st.id, runDiff);
+    // v34.08：重复挑战已通关关卡——首通奖励不再发，但饰品按难度概率继续掉落（静默入包，不弹重复奖励面板）。
+    if (win && st && res && !res.ok && res.err === '该关卡奖励已领取') {
+      var replayDrops = [];
+      var replayStar = st.reward.accRoll || (st.chapter <= 2 ? 3 : (st.chapter <= 4 ? 4 : (st.chapter <= 6 ? 5 : 6)));
+      grantAccDrops(state(), st, runDiff, replayDrops, replayStar);
+      if (replayDrops.length) {
+        try { toast('💎 重复挑战获得饰品：' + replayDrops.map(function (d) { return d.name; }).join('、')); } catch (e) {}
+      }
+    }
     // v33.14 地狱难度通关 → 自动领取超丰盛奖励（每关仅一次，存档防重复）
     var hellRes = null;
     if (win && runDiff === 'hell' && st) hellRes = claimHellReward(st.id);
@@ -5105,6 +6591,10 @@
     GEM_COST: GEM_COST, GEM_COST_10: GEM_COST_10, DIA_COST: DIA_COST, DIA_COST_10: DIA_COST_10,
 
     load: load, save: save, state: state,
+    // v33.67 格灵岛五关 / 避水咒
+    isFleetStage: isFleetStage, FLEET_STAGE_IDS: FLEET_STAGE_IDS,
+    // v33.70 格灵岛反攻八关 / 第十三章
+    isIslandStage: isIslandStage, ISLAND_STAGE_IDS: ISLAND_STAGE_IDS,
     resetSave: function () { localStorage.removeItem(SAVE_KEY); S = null; load(); },
 
     allCharDefs: allCharDefs, charDef: charDef, weaponById: weaponById, gearDef: gearDef,
@@ -5115,12 +6605,34 @@
     // v32.93 独立武器池
     rollWeapon: rollWeapon, pullWeapon: pullWeapon, GEAR_POOL: GEAR_POOL,
     pullGem: pullGem, pullDia: pullDia, claimGiftTen: claimGiftTen,
+    // v34.04 饰品系统 + 独立装备共鸣池
+    ACC_DEFS: ACC_DEFS, ACC_POOL: ACC_POOL, accDef: accDef, accStats: accStats,
+    accPassiveIds: accPassiveIds, equippedAccDefs: equippedAccDefs, pickAccByStar: pickAccByStar,
+    // v34.08 饰品爆率钩子
+    ACC_DROP_RATE: ACC_DROP_RATE, ACC_HELL_EXTRA_RATE: ACC_HELL_EXTRA_RATE,
+    rollAccDrops: rollAccDrops, grantAccDrops: grantAccDrops,
+    equipAcc: equipAcc,
+    rollGear: rollGear, pullGear: pullGear, gearPity: function () { return state().gearPity; },
 
     setTeamSlot: setTeamSlot, teamChars: teamChars, equipWeapon: equipWeapon, equipGear: equipGear,
+    // v34.04 饰品装备（cid, slot 0/1, defId|null）
+    equipA: function (cid, slot, defId) { if (equipAcc(cid, slot, defId)) { renderChars(); openChar(cid); updateWalletUI(); } },
+    // v34.07 四格装备栏 / 替换面板（一页20件）
+    openEquipPicker: openEquipPicker, renderEquipSlots: renderEquipSlots, slotEquippedInfo: slotEquippedInfo,
+    EQUIP_PICKER_PAGE_SIZE: EQUIP_PICKER_PAGE_SIZE,
+    equipWFromPicker: function (cid, instId, slotType, page) { if (equipWeapon(cid, instId)) { renderChars(); updateWalletUI(); } openEquipPicker(cid, slotType, page); },
+    equipGFromPicker: function (cid, gid, slotType, page) { if (equipGear(cid, gid)) { renderChars(); updateWalletUI(); } openEquipPicker(cid, slotType, page); },
+    equipAFromPicker: function (cid, slot, defId, slotType, page) { if (equipAcc(cid, slot, defId)) { renderChars(); updateWalletUI(); } openEquipPicker(cid, slotType, page); },
+    // v33.83 PVE 位置天赋
+    TALENT_DEFS: TALENT_DEFS, talentCost: talentCost, talentBonusOfSlot: talentBonusOfSlot,
+    addTalentPoint: addTalentPoint, resetSlotTalent: resetSlotTalent,
+    openSlotTalent: openSlotTalent, talentAdd: talentAdd, talentReset: talentReset,
 
     stageById: stageById, stageUnlocked: stageUnlocked, claimStageReward: claimStageReward,
     claimHellReward: claimHellReward, hellRewardOf: hellRewardOf, // v33.14 地狱超丰盛奖励
     expandEnemies: expandEnemies,
+    // v33.79 每关任务说明（怎么赢/特殊机制/失败条件）
+    buildStageTaskBrief: buildStageTaskBrief, ISLAND_TASK_BRIEF: ISLAND_TASK_BRIEF, FLEET_TASK_BRIEF: FLEET_TASK_BRIEF,
     // v33.13 幕系统：第一幕·星门重启 / 第二幕·村民王国
     ACTS: ACTS, CHAPTERS: CHAPTERS, actOfChapter: actOfChapter, actById: actById,
     setAct: setAct, currentAct: currentAct, isActFirstStage: isActFirstStage,
@@ -5162,6 +6674,25 @@
     openWarehouse: warehouseModal,
     whWpnLvUp: whWpnLvUp, whWpnBreak: whWpnBreak,
     whGearLvUp: whGearLvUp, whGearBreak: whGearBreak, whGearRefine: whGearRefine,
+    // v34.19 武器/护甲固定卡片 + 全屏详情与升级选项
+    openGearDetail: gearDetailModal, gdBack: gdBack,
+    gdWpnLvUp: function (instId, cid, back) { if (levelUpWeapon(instId)) gdRefresh('weapon', instId, cid, back, true); },
+    gdWpnBreak: function (instId, cid, back) { if (breakthroughWeapon(instId)) gdRefresh('weapon', instId, cid, back, true); },
+    gdGearLvUp: function (gid, cid, back) { if (levelUpGear(gid)) gdRefresh('gear', gid, cid, back, true); },
+    gdGearBreak: function (gid, cid, back) { if (breakthroughGear(gid)) gdRefresh('gear', gid, cid, back, true); },
+    gdGearRefine: function (gid, cid, back) { if (refineGear(gid)) gdRefresh('gear', gid, cid, back, true); },
+    gdEquipW: function (instId, cid, back) {
+      var r = cid ? state().roster[cid] : null;
+      if (r) { equipWeapon(cid, r.weapon === instId ? null : instId); openChar(cid); }
+      gearDetailModal('weapon', instId, cid, back);
+    },
+    gdEquipG: function (gid, cid, back) {
+      var r = cid ? state().roster[cid] : null;
+      if (r) { equipGear(cid, r.gear === gid ? null : gid); openChar(cid); }
+      gearDetailModal('gear', gid, cid, back);
+    },
+    gdSellW: function (instId, cid) { confirmSellWeapon(instId, cid); },
+    gdSellG: function (gid, cid) { confirmSellGear(gid, cid); },
     sellWeaponInst: sellWeaponInst, sellGearCopy: sellGearCopy,
     WEAPON_DEFS: WEAPON_DEFS, WEAPON_POOL: WEAPON_POOL, GEAR_DEFS: GEAR_DEFS,
     weaponSuitClasses: weaponSuitClasses, suitMatch: suitMatch, SELL_PRICE: SELL_PRICE,
@@ -5181,12 +6712,17 @@
     grantWeapon: grantWeapon, grantChar: grantChar, // v32.64 锻造/兑换规则测试
     grantGear: grantGear, sellPreview: sellPreview, doSellWeapons: doSellWeapons, sellWeaponsModal: sellWeaponsModal, // v32.65 护甲掉落/一键出售
     syncBossBar: syncBossBar,
+    // v33.90 BOSS 血条差异化主题钩子
+    bossBarThemeClass: bossBarThemeClass, BOSS_BAR_THEMES: BOSS_BAR_THEMES,
 
     dexUnlocked: dexUnlocked, dexCount: dexCount, unlockBestiary: unlockBestiary,
 
     enter: enter, exit: exit, tab: tab, goScreen: goScreen,
     openRedeem: openRedeem, doRedeem: doRedeem, redeem: redeem,
     REDEEM_CODES: REDEEM_CODES, normalizeCode: normalizeCode,
+    showRootModeSelect: function () { window.showRootModeSelect(); },
+    showPvpMode: function () { window.showPvpMode(); },
+    showPveMode: function () { window.showPveMode(); },
     showPlayModeSelect: function () { window.showPlayModeSelect(); },
     renderStages: renderStages, renderTeam: renderTeam, renderChars: renderChars,
     renderDex: renderDex, renderGacha: renderGacha,
@@ -5205,6 +6741,7 @@
       getSave: function () { return state(); },
       checkWelcomeGift: checkWelcomeGift,
       buildStagePayload: buildStagePayload,
+      talentBonusOfSlot: talentBonusOfSlot, ensureTalents: ensureTalents,
       dlgStep: function () { dlgAdvance(); },
       dlgFinish: function () { dlgFinish(); },
       dlgIndex: function () { return DLG.i; },

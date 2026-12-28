@@ -714,12 +714,21 @@
     position: absolute;
     top: 4px;
     left: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
     font-size: 10px;
     padding: 1px 6px;
     border-radius: var(--v2-radius-sm);
     background: rgba(90, 138, 58, 0.8);
     color: #fff;
     border: 1px solid #000;
+  }
+  .character-grid-v2 .char-class-tag .class-emblem {
+    width: 14px;
+    height: 14px;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.9));
   }
 
   .character-grid-v2 .lock-overlay {
@@ -1635,4 +1644,36 @@
 @media (min-width: 1100px) and (pointer: coarse),
        (min-width: 1100px) and (any-pointer: coarse) {
   .character-grid-v2 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ============ v34.12 选人分页：每页 16 个角色 ============ */
+.character-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 10px auto 4px;
+  padding: 4px 8px;
+  max-width: 720px;
+}
+.character-pager .char-page-btn {
+  font-family: var(--v2-font, inherit);
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(180deg, #5a5a68 0%, #3c3c48 100%);
+  border: 2px solid #000;
+  border-top-color: #8b8b9c;
+  border-left-color: #8b8b9c;
+  border-radius: 6px;
+  padding: 5px 14px;
+  cursor: pointer;
+  text-shadow: 1px 1px 0 #000;
+}
+.character-pager .char-page-btn:disabled { cursor: default; }
+.character-pager .char-page-info {
+  font-size: 12px;
+  color: var(--v2-text-dim, #c8c8d8);
+  text-shadow: 1px 1px 0 #000;
+  white-space: nowrap;
 }

@@ -23,11 +23,11 @@ const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER local-server.js?v=144', idx.includes('js/local-server.js?v=144'));
-report('VER game.js?v=158', idx.includes('js/game.js?v=158'));
-report('VER board.css?v=98', idx.includes('css/board.css?v=98'));
-report('VER sw 1.3.167', sw.includes('mc-card-battle-v1.3.167'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER local-server.js?v=194', idx.includes('js/local-server.js?v=194'));
+report('VER js/game.js?v=221', idx.includes('js/game.js?v=221'));
+report('VER board.css?v=117', idx.includes('css/board.css?v=117'));
+report('VER sw 1.3.246', sw.includes('mc-card-battle-v1.3.246'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ============ A. 角色定义与注册 ============ */
 report('A1 角色定义：TV-壹 战士/坦克 攻4血50甲2距2',
@@ -39,8 +39,8 @@ report('A2 四技能定义与 CD（强化2/吸掌2/轰拳3/抱摔4）',
   srv.includes("{ id: 'tv_grab', name: '吸掌', cd: 2") &&
   srv.includes("{ id: 'tv_charged_fist', name: '蓄意轰拳', cd: 3") &&
   srv.includes("ultimate: { id: 'tv_suplex', name: '抱摔', cd: 4"));
-report('A3 血量特例：定义 50 即实战 50（不吃 1.5 倍率）',
-  /def\.id === 'chara' \|\| def\.id === 'tv_yi'( \|\| def\.id === 'banana_cat')?( \|\| def\.id === 'puffer_joe')?( \|\| def\.id === 'mustard')? \? 1 : HP_BALANCE_MULT/.test(srv));
+report('A3 血量特例：定义 50 即实战 50（不吃 1.5 倍率，v33.96 含 lidie1）',
+  /def\.id === 'chara' \|\| def\.id === 'tv_yi'( \|\| def\.id === 'banana_cat')?( \|\| def\.id === 'puffer_joe')?( \|\| def\.id === 'mustard')?( \|\| def\.id === 'snake_him')?( \|\| def\.id === 'ssr')?( \|\| def\.id === 'lidie3')?( \|\| def\.id === 'lidie1')?( \|\| def\.id === 'null_lord')?( \|\| def\.id === 'dread_lord')?( \|\| def\.id === 'time_traveler')? \? 1 : HP_BALANCE_MULT/.test(srv));
 report('A4 商店与 AI 池注册',
   srv.includes("id: 'tv_yi', name: 'TV-壹', rarity: 'epic', icon: '🥊', price: 250") &&
   /AI_CHAR_POOL = \[[^\]]*'tv_yi'/.test(srv));
@@ -56,8 +56,8 @@ report('B3 吸掌：正反两方向扫描 + 超2人击晕',
   /if \(pulled\.length > 2\) \{[\s\S]{0,400}type: 'stun'/.test(srv));
 report('B4 蓄意轰拳：15×/5×上回合受击次数 + 50%伤害转护盾',
   srv.includes('const hitTimes = Math.max(1, player.tvHitsTakenLastTurn || 0);') &&
-  srv.includes('const frontDmg = 15 * hitTimes;') &&
-  srv.includes('const sideDmg = 5 * hitTimes;') &&
+  /const frontDmg = Math\.round\(15 \* hitTimes( \* \(1 \+ wgTvBonus\))?\)/.test(srv) &&
+  /const sideDmg = Math\.round\(5 \* hitTimes( \* \(1 \+ wgTvBonus\))?\)/.test(srv) &&
   /shieldByLevel\(player, Math\.round\(totalDealt \* 0\.5\)\)/.test(srv));
 report('B5 抱摔：位移3格 + 30%易伤 + 击晕 + 必暴 + 40盾 + 10%免伤',
   srv.includes('if (sDist < 1 || sDist > tvSlamReach)') &&
@@ -146,8 +146,8 @@ function mkFight(nFoes) {
 /* R1：角色数值不被 1.5 倍率放大 */
 {
   const { me } = mkFight(1);
-  report('R1 TV-壹 PVE坦克血量翻倍 100血/4攻/2甲/距2',
-    me.maxHp === 100 && me.hp === 100 && me.attack === 4 && me.armor === 2 && me.attackRange === 2,
+  report('R1 TV-壹 PVE坦克血量翻倍 120血(v34.32坦克+20%)/4攻/2甲/距2',
+    me.maxHp === 120 && me.hp === 120 && me.attack === 4 && me.armor === 2 && me.attackRange === 2,
     { hp: me.maxHp, atk: me.attack, armor: me.armor, range: me.attackRange });
 }
 
@@ -216,6 +216,7 @@ function mkFight(nFoes) {
   const { room, state, me, foes } = mkFight(1);
   me.position = { x: 2, y: 2 }; foes[0].position = { x: 3, y: 2 };
   me.armor = 0; // 排除护甲干扰，单独验证 10% 免伤
+  me.pveAllyDodgeRate = 0; // v34.25：关闭 PVE 我方 10% 闪避，避免精确伤害偶发
   me.effects.push({ type: 'tvGuard', duration: 5, source: 'test', label: 'test' });
   const hp0 = me.hp;
   T.applyDamage(me, 10, state, foes[0]);

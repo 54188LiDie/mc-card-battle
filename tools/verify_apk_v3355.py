@@ -32,7 +32,7 @@ check('VER local-server?v=143', 'js/local-server.js?v=144' in idx)
 check('VER pve?v=42 / pve.css?v=33', 'js/pve.js?v=43' in idx and 'css/pve.css?v=33' in idx)
 check('VER board?v=97 style?v=11 audio?v=24 daily?v=3',
       'css/board.css?v=98' in idx and 'css/style.css?v=11' in idx and
-      'js/audio.js?v=24' in idx and 'js/daily.js?v=3' in idx)
+      'js/audio.js?v=24' in idx and 'js/daily.js?v=4' in idx)
 check('VER 页脚 v33.55', 'v33.55 · 点击检查更新' in idx)
 
 # --- 游戏名 S7执行者 ---

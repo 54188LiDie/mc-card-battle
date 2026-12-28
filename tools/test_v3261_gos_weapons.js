@@ -24,10 +24,10 @@ const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'u
 const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 
 // ============ S 系列：静态 ============
-report('S1 版本号 bump（local-server?v=70 / game?v=84 / pve.js?v=10 / pve.css?v=10 / sw 1.3.167）',
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('js/pve.js?v=43') && htmlSrc.includes('css/pve.css?v=33') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.167'"));
+report('S1 版本号 bump（local-server?v=70 / game?v=84 / pve.js?v=10 / pve.css?v=10 / sw 1.3.246）',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('css/pve.css?v=43') &&
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"));
 
 report('S2 高阶武器被动定义（5★灼烧/附着 + 6★腐蚀/增幅）+ 职业映射',
   pveSrc.includes("passive: { id: 'burn', name: '余烬灼烧'") &&
@@ -64,7 +64,7 @@ report('S6 抽卡 CG：分品质时长（6★=10秒）+ 七彩丁达尔 + 跳过
   pveSrc.includes('window.__gosSkipStory) { done(); return; }'));
 
 report('S7 UI：潜能徽章/职业联动标签/被动描述 + 前端被动事件演出',
-  pveSrc.includes('pve-pot-badge') && pveSrc.includes('pve-suit-tag') && pveSrc.includes('pve-wpn-passive') &&
+  pveSrc.includes('pve-wpn-passive') && pveSrc.includes('适配职业') && pveSrc.includes('pve-gd-passive') &&
   gameSrc.includes("case 'wpn_burn':") && gameSrc.includes("case 'wpn_corrode':"));
 
 // ============ U 系列：运行时（服务端） ============

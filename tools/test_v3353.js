@@ -20,13 +20,13 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8');
 
 /* ================= 版本 ================= */
-report('VER v33.55 bump',
-  swSrc.includes('mc-card-battle-v1.3.167') &&
-  htmlSrc.includes('css/pve.css?v=33') &&
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('js/pve.js?v=43') && pkg.version === '33.55.0' &&
-  gradle.includes('versionCode 3355') && gradle.includes('versionName "33.55"') &&
-  htmlSrc.includes('v33.55 · 点击检查更新'));
+report('VER v33.66 bump',
+  swSrc.includes('mc-card-battle-v1.3.246') &&
+  htmlSrc.includes('css/pve.css?v=43') &&
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('js/pve.js?v=60') && pkg.version === '34.32.0' &&
+  gradle.includes('versionCode 3432') && gradle.includes('versionName "34.32"') &&
+  htmlSrc.includes('v34.32 · 点击检查更新'));
 
 /* ================= 加载服务端 ================= */
 global.localStorage = { getItem: () => null, setItem: () => {}, remove: () => {} };
@@ -135,8 +135,9 @@ function mkState() {
   return { mode: 'pve', pveContract: { wave: 1, cfg: cfg, selectedCount: 12 }, board: [], players: [], summons: [], log: [] };
 }
 function mkUnit(o) {
+  // v34.04 技能可暴击：契约机制测试关闭技能暴击，保持精确伤害断言确定性
   return Object.assign({ hp: 200, maxHp: 200, alive: true, shield: 0, armor: 0,
-    team: 0, effects: [], damageReduction: 0, damageDealt: 0 }, o || {});
+    team: 0, effects: [], damageReduction: 0, damageDealt: 0, __noSkillCrit: true }, o || {});
 }
 report('D1【免疫】每3次受击后第4次完全免疫', (function () {
   const s = mkState(), t = mkUnit({ team: 1, contractImmune: true, _ctHitCount: 3 });

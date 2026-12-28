@@ -27,9 +27,9 @@ const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'u
 const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 
 /* ==================== S 系列：静态链路 ==================== */
-report('S1 版本 bump（local-server v81 / game v92 / battle-v3 v17 / sw 1.3.167）',
-  htmlSrc.includes('local-server.js?v=144') && htmlSrc.includes('game.js?v=158') &&
-  htmlSrc.includes('battle-v3.css?v=33') && swSrc.includes('1.3.167'));
+report('S1 版本 bump（local-server v81 / game v92 / battle-v3 v17 / sw 1.3.246）',
+  htmlSrc.includes('local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('battle-v3.css?v=50') && swSrc.includes('1.3.246'));
 
 report('S2 useSkill 增加友方目标分支且位于「直接释放」之前',
   gameSrc.includes('function isFriendlyTargetSkill(skillId)') &&

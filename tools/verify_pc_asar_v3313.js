@@ -32,8 +32,8 @@ check('VER SW v1.3.125', sw.includes('mc-card-battle-v1.3.125'));
 check('VER 全部资源 query',
   idx.includes('game.js?v=123') && idx.includes('local-server.js?v=107') &&
   idx.includes('pve.js?v=32') && idx.includes('pve.css?v=28') &&
-  idx.includes('board.css?v=71') && idx.includes('battle-v3.css?v=24') && idx.includes('style.css?v=11') &&
-  idx.includes('audio.js?v=23') && idx.includes('daily.js?v=3'));
+  idx.includes('board.css?v=71') && idx.includes('battle-v3.css?v=24') && idx.includes('style.css?v=13') &&
+  idx.includes('audio.js?v=23') && idx.includes('daily.js?v=5'));
 
 // v33.10 过场 CG + 进局预加载
 const cg = read('www/js/story-cg.js');

@@ -26,9 +26,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 /* ================= 静态 ================= */
 report('V1 版本 bump',
-  htmlSrc.includes('game.js?v=158') && htmlSrc.includes('local-server.js?v=144') &&
-  htmlSrc.includes('pve.js?v=43') && htmlSrc.includes('pve.css?v=33') &&
-  swSrc.includes('1.3.167'));
+  htmlSrc.includes('js/game.js?v=221') && htmlSrc.includes('local-server.js?v=194') &&
+  htmlSrc.includes('pve.js?v=60') && htmlSrc.includes('pve.css?v=43') &&
+  swSrc.includes('1.3.246'));
 
 report('B1 BOSS 机制引擎函数落地',
   lsSrc.includes('function pveForceDisplace(') && lsSrc.includes('function pveBossMechanic(') &&
@@ -101,9 +101,10 @@ function mkCtx() {
 
 // 16 个 BOSS 覆盖率（v33.13 第九章新增 2 个 BOSS，从真实数据表读取）
 let defs = T.PVE_MONSTER_DEFS || {};
-let bossIds = Object.keys(defs).filter(k => defs[k].boss);
+// v33.76 PVE BOSS挑战复刻条目走服务端 PVE_BOSS_CHALLENGE 独立机制，不计入常规 bossSkills 覆盖
+let bossIds = Object.keys(defs).filter(k => defs[k].boss && k !== 'boss_storm_pve' && k !== 'boss_dragon_pve');
 let withMech = bossIds.filter(k => (defs[k].bossSkills || []).some(s => s.mechanic && s.vfx));
-report('B8 全部 BOSS 均有专属机制', bossIds.length === 19 && withMech.length === 19,
+report('B8 全部 BOSS 均有专属机制', bossIds.length === 29 && withMech.length === 29,
   { boss: bossIds.length, withMech: withMech.length, missing: bossIds.filter(k => withMech.indexOf(k) < 0) });
 
 const allSkills = bossIds.reduce((a, k) => a.concat(defs[k].bossSkills || []), []);

@@ -32,7 +32,7 @@ check('VER local-server?v=120', 'js/local-server.js?v=134' in idx)
 check('VER pve?v=32', 'js/pve.js?v=35' in idx and 'css/pve.css?v=31' in idx)
 check('VER board?v=71 style?v=9 audio?v=23 daily?v=2',
       'css/board.css?v=92' in idx and 'css/style.css?v=11' in idx and
-      'js/audio.js?v=23' in idx and 'js/daily.js?v=3' in idx)
+      'js/audio.js?v=23' in idx and 'js/daily.js?v=4' in idx)
 
 # --- 游戏名 S7执行者 ---
 check('NAME1 页面标题/应用名新品牌',

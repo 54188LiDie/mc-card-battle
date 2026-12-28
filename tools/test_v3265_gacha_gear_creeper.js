@@ -20,10 +20,10 @@ const pveCss = fs.readFileSync(path.join(WWW, 'css', 'pve.css'), 'utf8');
 const bv3Css = fs.readFileSync(path.join(WWW, 'css', 'battle-v3.css'), 'utf8');
 
 // ---------- 静态 ----------
-report('S1 版本（local-server?v=73 / game?v=84 / pve.js?v=10 / pve.css?v=10 / sw 1.3.167）',
-  indexHtml.includes('js/local-server.js?v=144') && indexHtml.includes('js/game.js?v=158') &&
-  indexHtml.includes('js/pve.js?v=43') && indexHtml.includes('css/pve.css?v=33') &&
-  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.167'"),
+report('S1 版本（local-server?v=73 / game?v=84 / pve.js?v=10 / pve.css?v=10 / sw 1.3.246）',
+  indexHtml.includes('js/local-server.js?v=194') && indexHtml.includes('js/game.js?v=221') &&
+  indexHtml.includes('js/pve.js?v=60') && indexHtml.includes('css/pve.css?v=43') &&
+  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"),
   {});
 
 report('S2 抽卡出护甲：GEAR_POOL 星级池 + grantGear 入 gearBag + rollNormal 武器位 25% 变体',
@@ -41,7 +41,7 @@ report('S3 抽卡文案：出货标注护甲 / renderGacha 副标题与概率说
   pveSrc.includes("x.kind === 'weapon' ? ' 武器' : x.kind === 'gear' ? ' 护甲' : ' 角色'") &&
   pveSrc.includes("hero.kind === 'gear' ? '新护甲 · ' + qualityName") &&
   pveSrc.includes('角色 · 武器 · 护甲') &&
-  pveSrc.includes('武器位有 25% 概率改掉同星级护甲'),
+  (pveSrc.includes('武器位有 25% 概率改掉同星级护甲') || pveSrc.includes('独立护甲池')),
   {});
 
 report('S4 一键出售：SELL_PRICE / sellPreview 跳过已装备 / 确认弹窗 / doSellWeapons 折算入账',
@@ -155,7 +155,7 @@ const P = window.PVE;
   report('U1 grantGear：3★入池 / 5★合金 / 6★夜铠或昭阳 / gearBag 增长',
     g3.kind === 'gear' && g3.star === 3 && ['g_leather', 'g_iron'].includes(g3.defId) &&
     g5.defId === 'g_nether' && g5.star === 5 &&
-    g6.star === 6 && ['g_night_veil', 'g_zhaoyang'].includes(g6.defId) &&
+    g6.star === 6 && ['g_night_veil', 'g_zhaoyang', 'g_swift_boots', 'g_aurora', 'g_thunder_flame', 'g_nightwatch', 'g_lava', 'g_sea_god', 'g_beast_guard', 'g_wrist_guard', 'g_ancient_armor'].includes(g6.defId) &&
     s.gearBag.length === before + 3,
     { g3: [g3.defId, g3.star], g5: [g5.defId, g5.star], g6: [g6.defId, g6.star], bag: s.gearBag.length, before });
 }

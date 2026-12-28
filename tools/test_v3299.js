@@ -63,7 +63,7 @@ report('A6 大招音效仅本人(900ms延迟)',
 
 /* ===== 版本 ===== */
 report('VER audio v21 / game v112 / board.css v67',
-  htmlSrc.includes('js/audio.js?v=24') && htmlSrc.includes('js/game.js?v=158') && htmlSrc.includes('css/board.css?v=98'));
+  htmlSrc.includes('js/audio.js?v=31') && htmlSrc.includes('js/game.js?v=221') && htmlSrc.includes('css/board.css?v=117'));
 
 console.log('\n==== v32.99 专项: PASS ' + pass + ' | FAIL ' + fail + ' ====');
 process.exit(fail ? 1 : 0);

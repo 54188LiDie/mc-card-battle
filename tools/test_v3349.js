@@ -55,8 +55,8 @@ report('B2 三处注册（定义/商店/AI池）',
   srv.includes("'banana_cat': { id: 'banana_cat'") &&
   srv.includes("{ id: 'banana_cat', name: 'GOS会长香蕉猫'") &&
   /AI_CHAR_POOL = \[[^\]]*'banana_cat'/.test(srv));
-report('B3 血量特例（45不被×1.5）',
-  srv.includes("def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' ? 1 : HP_BALANCE_MULT"));
+report('B3 血量特例（45不被×1.5，v33.96 含 lidie1）',
+  /def\.id === 'chara' \|\| def\.id === 'tv_yi' \|\| def\.id === 'banana_cat' \|\| def\.id === 'puffer_joe' \|\| def\.id === 'mustard' \|\| def\.id === 'snake_him' \|\| def\.id === 'ssr' \|\| def\.id === 'lidie3' \|\| def\.id === 'lidie1' \|\| def\.id === 'null_lord' \|\| def\.id === 'dread_lord'( \|\| def\.id === 'time_traveler')? \? 1 : HP_BALANCE_MULT/.test(srv));
 report('B4 被动·昼夜普攻 + 寂夜叠层',
   srv.includes('function bcBasicAttackDamage(state)') &&
   srv.includes('function bcAddSilentNight(state, target, amount)') &&
@@ -109,7 +109,8 @@ report('C2 落斩给目标加真正生效的定身 pve_root',
 
 // D PVE 百分比伤害
 report('D1 applyDamage noPveAmp 开关（仅 PVE 生效）',
-  srv.includes("var pctNoAmp = !!opts.noPveAmp && !!(state && state.mode === 'pve');") &&
+  srv.includes("var pctNoAmp = !!opts.noPveAmp && !!(state && state.mode === 'pve') &&") &&
+  srv.includes('!(state && state.__ultAmpActive) && !opts.ultAmp;') &&
   (srv.includes('!opts.noLevelAmp && !pctNoAmp') || srv.includes('!opts.noLevelAmp && !ampSkip') ||
    srv.includes('!opts.noLevelAmp && !opts.summonAttack && !ampSkip')) &&
   (srv.includes('attacker.__skillDamageActive && !pctNoAmp') || srv.includes('attacker.__skillDamageActive && !ampSkip')) &&

@@ -21,11 +21,11 @@ const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER local-server.js?v=144', idx.includes('js/local-server.js?v=144'));
-report('VER game.js?v=158', idx.includes('js/game.js?v=158'));
-report('VER board.css?v=98（本版无样式改动）', idx.includes('css/board.css?v=98'));
-report('VER sw 1.3.167', sw.includes('mc-card-battle-v1.3.167'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER local-server.js?v=194', idx.includes('js/local-server.js?v=194'));
+report('VER js/game.js?v=221', idx.includes('js/game.js?v=221'));
+report('VER board.css?v=117（本版无样式改动）', idx.includes('css/board.css?v=117'));
+report('VER sw 1.3.246', sw.includes('mc-card-battle-v1.3.246'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ============ A. 静态接线 ============ */
 report('A1 角色描述更新：强化免控 + 抱摔15伤害/霸体',
@@ -59,7 +59,7 @@ report('A9 前端提示/跳字同步新机制',
   gm.includes('落点周围2格敌人各受15伤害+30%易伤+击晕，自身获得3回合霸体') &&
   gm.includes("'💪强化·必暴·免控'") && gm.includes("'🤼抱摔·霸体3回合'"));
 report('A10 测试钩子暴露 isControlImmune',
-  /_test: \{[\s\S]{0,4500}isControlImmune: isControlImmune,/.test(srv));
+  /_test: \{[\s\S]{0,12000}isControlImmune: isControlImmune,/.test(srv));
 report('A11 满潜描述表新增 sans/chara/tv_yi',
   srv.includes("sans: ['PVE 模式使用【龙骨炮】时，60% 概率") &&
   srv.includes("chara: ['获得 20% 吸血") &&
@@ -80,14 +80,14 @@ report('A16 Sans满潜PVE额外龙骨炮（60%判定+钩子）',
   srv.includes('function sansPotentialExtraBlaster(room, state, player)') &&
   srv.includes('if (Math.random() >= 0.6) return null;') &&
   srv.includes('var extraBlaster = sansPotentialExtraBlaster(room, state, player);') &&
-  /_test: \{[\s\S]{0,6000}sansPotentialExtraBlaster: sansPotentialExtraBlaster,/.test(srv));
+  /_test: \{[\s\S]{0,20000}sansPotentialExtraBlaster: sansPotentialExtraBlaster,/.test(srv));
 report('A17 斩击分批错峰220ms + 红幕等斩击放完(4500ms)',
-  srv.includes('var CHARA_GENOCIDE_OVERLAY_MS = 4500;') &&
-  srv.includes('var CHARA_GENOCIDE_INBATCH_MS = 220;') &&
+  srv.includes('var CHARA_GENOCIDE_OVERLAY_MS = 3000;') &&
+  srv.includes('var CHARA_GENOCIDE_INBATCH_MS = 150;') &&
   srv.includes('var slashDelay = batchDelay + (sInBatch > 0 ? CHARA_GENOCIDE_INBATCH_MS : 0);') &&
   /Math\.max\(maxDelay \+ CHARA_GENOCIDE_VISUAL_MS \+ CHARA_GENOCIDE_TAIL_MS, CHARA_GENOCIDE_OVERLAY_MS\)/.test(srv) &&
-  gm.includes('}, 4500);') &&
-  css.includes('animation: charaUltRed 4.5s ease-out forwards;'));
+  gm.includes('}, 3000);') &&
+  css.includes('animation: charaUltRed 3s ease-out forwards;'));
 report('A18 坦克职业PVE血量翻倍',
   srv.includes("if (tpl.class && tpl.class.indexOf('坦克') >= 0)") &&
   /tpl\.hp = Math\.round\(tpl\.hp \* 2\)/.test(srv));
@@ -295,6 +295,7 @@ function mkFight(nFoes, roleId, potential) {
   const { room, state, me, foes } = mkFight(1, 'tv_yi', 5);
   me.position = { x: 1, y: 1 }; foes[0].position = { x: 5, y: 1 }; foes[0].armor = 0;
   me.tvHitsTakenLastTurn = 1;
+  me.__noSkillCrit = true; // v34.04 技能暴击：隔离精确伤害断言
   const hp0 = foes[0].hp;
   T.handleUseSkill(room, me, { skillId: 'tv_charged_fist', targetX: 6, targetY: 1 });
   report('R14 TV满潜轰拳4格命中正面敌人（满潜技能伤害+40% → 21）',
@@ -330,8 +331,9 @@ function mkFight(nFoes, roleId, potential) {
 {
   const { me } = mkFight(1, 'tv_yi', 0);
   const golem = T.buildPveAllyCharacter({ id: 'golem_golden', star: 3, potential: 0, level: 1 });
-  report('R17 坦克PVE血量翻倍（TV 50→100 / 傀儡 120→240）',
-    me.maxHp === 100 && golem.hp === 240,
+  // v33.95：金契傀儡基础血 80→84，PVE 坦克×3 → 240→252
+  report('R17 坦克PVE血量翻倍（TV 50→120 / 傀儡基础84→PVE302，v34.32 坦克生命+20%）',
+    me.maxHp === 120 && golem.hp === 302,
     { tv: me.maxHp, golem: golem.hp, tvClass: me.character.class, golemClass: golem.class });
 }
 

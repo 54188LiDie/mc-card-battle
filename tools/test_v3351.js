@@ -47,11 +47,12 @@ report('C1 四把新6星武器定义',
 report('C2 两件新6星护甲定义与入池',
   pve.includes("g_sea_god: { id: 'g_sea_god', name: '海神护甲', star: 6") &&
   pve.includes("g_beast_guard: { id: 'g_beast_guard', name: '巨兽守护', star: 6") &&
-  pve.includes("'g_lava', 'g_sea_god', 'g_beast_guard']"));
+  // v33.80 墨蝶守护入池后池尾扩展
+  pve.includes("'g_lava', 'g_sea_god', 'g_beast_guard', 'g_wrist_guard', 'g_ancient_armor', 'g_moth_guard']"));
 
 report('C3 武器入池（避开历史断言）',
   pve.includes("'w6_starlight', 'w6_red_axe', 'w6_emerald_trident', 'w6_obsidian_shield',") &&
-  pve.includes("'w8_crown_shard', 'w6_butcher']"));
+  pve.includes("'w8_crown_shard', 'w6_butcher', 'w15_blood_rage']"));
 
 report('D1 星辉剑：技能+2 / CD-1 / 寂夜+55%',
   srv.includes('if (wpnStats && wpnStats.skillFlat) tpl.wpnSkillFlat = wpnStats.skillFlat;') &&

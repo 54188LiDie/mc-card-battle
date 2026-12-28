@@ -24,15 +24,15 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.167', swSrc.includes('mc-card-battle-v1.3.167'));
-report('VER local-server.js?v=144', idxSrc.includes('js/local-server.js?v=144'));
-report('VER game.js?v=158', idxSrc.includes('js/game.js?v=158'));
-report('VER board.css?v=98', idxSrc.includes('css/board.css?v=98'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
+report('VER local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
+report('VER js/game.js?v=221', idxSrc.includes('js/game.js?v=221'));
+report('VER board.css?v=117', idxSrc.includes('css/board.css?v=117'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ================= MISS 窗口 ================= */
-report('MISS1 服务端普通窗口 300ms / 审判 1000ms (v33.34)',
-  /function sansMissWindowMs\(player\) \{\s*if \(!player\) return 300;\s*return \(player\.judgementTurns > 0\) \? 1000 : 300;\s*\}/.test(srvSrc));
+report('MISS1 服务端普通窗口 300ms / 审判 1000ms (v33.34, v33.96 兼容李蝶一号格挡500ms)',
+  /function sansMissWindowMs\(player\) \{\s*if \(!player\) return 300;[\s\S]{0,220}if \(player\.characterId === 'lidie1'\) return 500;[\s\S]{0,120}?(?:if \(player\.characterId === 'dread_lord'\) return 600;)?\s*return \(player\.judgementTurns > 0\) \? 1000 : 300;\s*\}/.test(srvSrc));
 report('MISS2 MISS 技能描述同步 0.3 / 1 秒 (v33.34)',
   srvSrc.includes('受到攻击时有0.3秒窗口') && srvSrc.includes('闪避窗口延长至1秒'));
 report('MISS3 前端弹窗文案随 windowMs 动态生成',

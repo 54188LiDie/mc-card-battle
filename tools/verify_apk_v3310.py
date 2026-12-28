@@ -32,7 +32,7 @@ check('VER local-server?v=103', 'js/local-server.js?v=104' in idx)
 check('VER pve?v=30', 'js/pve.js?v=30' in idx and 'css/pve.css?v=27' in idx)
 check('VER board?v=71 style?v=9 audio?v=23 daily?v=2',
       'css/board.css?v=71' in idx and 'css/style.css?v=11' in idx and
-      'js/audio.js?v=23' in idx and 'js/daily.js?v=3' in idx)
+      'js/audio.js?v=23' in idx and 'js/daily.js?v=4' in idx)
 
 # --- v33.10 过场 CG 嵌入 + 进局预加载 ---
 cg = read('js/story-cg.js')

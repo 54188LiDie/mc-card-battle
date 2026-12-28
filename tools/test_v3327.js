@@ -19,9 +19,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 & 资源 ================= */
-report('VER SW v1.3.167', swSrc.includes('mc-card-battle-v1.3.167'));
-report('VER local-server.js?v=144', idxSrc.includes('js/local-server.js?v=144'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
+report('VER local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ================= 静态：码表 ================= */
 report('S1 码表新增 chara666 → 角色 Chara',

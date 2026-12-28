@@ -30,6 +30,13 @@ const server = http.createServer((req, res) => {
   fs.readFile(filePath, (err, data) => {
     if (err) { res.writeHead(404); res.end('not found: ' + urlPath); return; }
     const ext = path.extname(filePath).toLowerCase();
+    // v34.12 测试环境默认展开全部角色，兼容历史 e2e 直接点击任意角色卡；
+    // 分页功能由 tools/test_v3412.js 显式关闭该标记后验证。
+    if (urlPath === '/index.html') {
+      let text = data.toString('utf8');
+      text = text.replace('<head>', '<head><script>try{localStorage.setItem("mc_char_select_all","1")}catch(e){}</script>');
+      data = Buffer.from(text, 'utf8');
+    }
     res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(data);
   });

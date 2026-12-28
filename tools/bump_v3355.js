@@ -17,16 +17,16 @@ function replaceInFile(rel, pairs) {
 
 // 1. index.html：本版改了 board.css / pve.css / local-server / game / pve
 replaceInFile('mobile-app/www/index.html', [
-  ['css/board.css?v=97', 'css/board.css?v=98'],
-  ['css/pve.css?v=32', 'css/pve.css?v=33'],
+  ['css/board.css?v=97', 'css/board.css?v=107'],
+  ['css/pve.css?v=32', 'css/pve.css?v=37'],
   ['js/local-server.js?v=143', 'js/local-server.js?v=144'],
   ['js/game.js?v=157', 'js/game.js?v=158'],
   ['js/pve.js?v=42', 'js/pve.js?v=43'],
-  ['v33.54 · 点击检查更新', 'v33.55 · 点击检查更新']
+  ['v33.54 · 点击检查更新', 'v33.57 · 点击检查更新']
 ]);
 
 // 2. sw.js
-replaceInFile('mobile-app/www/sw.js', [['mc-card-battle-v1.3.166', 'mc-card-battle-v1.3.167']]);
+replaceInFile('mobile-app/www/sw.js', [['mc-card-battle-v1.3.166', 'mc-card-battle-v1.3.169']]);
 
 // 3. desktop-app/package.json
 replaceInFile('desktop-app/package.json', [['"version": "33.54.0"', '"version": "33.55.0"']]);
@@ -45,18 +45,18 @@ replaceInFile('mobile-app/android/app/build.gradle', [
 
 // 7. tools 目录的资源版本字面量（历史测试断言必须同步）；不动 v33.54 注释文本
 const pairs = [
-  ['css/board.css?v=97', 'css/board.css?v=98'],
-  ['board.css?v=97', 'board.css?v=98'],
-  ['css/pve.css?v=32', 'css/pve.css?v=33'],
-  ['pve.css?v=32', 'pve.css?v=33'],
+  ['css/board.css?v=97', 'css/board.css?v=107'],
+  ['board.css?v=97', 'board.css?v=107'],
+  ['css/pve.css?v=32', 'css/pve.css?v=37'],
+  ['pve.css?v=32', 'pve.css?v=37'],
   ['js/local-server.js?v=143', 'js/local-server.js?v=144'],
   ['local-server.js?v=143', 'local-server.js?v=144'],
   ['js/game.js?v=157', 'js/game.js?v=158'],
   ['game.js?v=157', 'game.js?v=158'],
   ['js/pve.js?v=42', 'js/pve.js?v=43'],
   ['pve.js?v=42', 'pve.js?v=43'],
-  ['mc-card-battle-v1.3.166', 'mc-card-battle-v1.3.167'],
-  ['1.3.166', '1.3.167'],
+  ['mc-card-battle-v1.3.166', 'mc-card-battle-v1.3.169'],
+  ['1.3.166', '1.3.169'],
   ['1\\.3\\.166', '1\\.3\\.167'],
   ['"version": "33.54.0"', '"version": "33.55.0"'],
   ['33.54.0', '33.55.0'],

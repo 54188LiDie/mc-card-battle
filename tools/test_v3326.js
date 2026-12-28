@@ -24,12 +24,12 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 const img = path.join(WWW, 'images', 'chara.jpg');
 
 /* ================= 版本 & 资源 ================= */
-report('VER SW v1.3.167', swSrc.includes('mc-card-battle-v1.3.167'));
-report('VER local-server.js?v=144', idxSrc.includes('js/local-server.js?v=144'));
-report('VER game.js?v=158', idxSrc.includes('js/game.js?v=158'));
-report('VER board.css?v=98 / battle-v3.css?v=33',
-  idxSrc.includes('css/board.css?v=98') && idxSrc.includes('css/battle-v3.css?v=33'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
+report('VER local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
+report('VER js/game.js?v=221', idxSrc.includes('js/game.js?v=221'));
+report('VER board.css?v=117 / battle-v3.css?v=50',
+  idxSrc.includes('css/board.css?v=117') && idxSrc.includes('css/battle-v3.css?v=50'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 report('RES Chara 贴图已导入', fs.existsSync(img) && fs.statSync(img).size > 20000);
 
 /* ================= 服务端注册 ================= */
@@ -37,7 +37,7 @@ report('SRV1 角色定义：攻5血45甲1距2',
   /'chara': \{ id: 'chara'/.test(srvSrc) && srvSrc.includes('hp: 45, maxHp: 45, attack: 5') &&
   srvSrc.includes('armor: 1, skill: \'真刀\''));
 report('SRV2 三处注册（AI池+商店）',
-  /'villager_king', 'sans', 'chara'(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?\]/.test(srvSrc) &&
+  /'villager_king', 'sans', 'chara'(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(srvSrc) &&
   srvSrc.includes("{ id: 'chara', name: 'Chara', rarity: 'legendary', icon: '🗡️', price: 888"));
 report('SRV3 四技能ID与阶段/CD',
   ["case 'chara_true_blade'", "case 'chara_spin_blade'", "case 'chara_slash_combo'", "case 'chara_genocide'"].every(s => srvSrc.includes(s)) &&
@@ -107,7 +107,8 @@ function evalServer() {
         id: id, name: id, characterId: 'chara', character: def, alive: true,
         hp: 45, maxHp: 45, armor: 1, attack: 5, team: team || 0,
         skillCooldowns: {}, effects: [], position: { x: x, y: y },
-        damageDealt: 0, isAI: false, level: 1, hand: [], deck: [], discardPile: [], gold: 0
+        damageDealt: 0, isAI: false, level: 1, hand: [], deck: [], discardPile: [], gold: 0,
+        __noSkillCrit: true // v34.04 关闭技能暴击，保持精确伤害断言
       };
     };
     const board = Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => ({ passable: true })));
@@ -120,25 +121,27 @@ function evalServer() {
     const room = { id: 'r_chara', players: [chara, foe], state: st };
     chara.ws = { send: function () {} };
 
-    // 1段：5伤害 + 红刀标记 + 阶段切换
+    // 1段：v33.95 6伤害（原5）+ 红刀标记 + 阶段切换
     T.handleUseSkill(room, chara, { skillId: 'chara_true_blade', targetX: 4, targetY: 1 });
-    report('RUN1 真刀一段5伤+红刀+CD1',
-      foe.hp === 40 && T.charaMarkCount(foe, 'red') === 1 &&
+    report('RUN1 真刀一段6伤+红刀+CD1',
+      foe.hp === 39 && T.charaMarkCount(foe, 'red') === 1 &&
       chara.charaBladeStage === 2 && chara.skillCooldowns.chara_true_blade === 1,
       { hp: foe.hp, red: T.charaMarkCount(foe, 'red'), cd: chara.skillCooldowns.chara_true_blade });
 
-    // 2段吃到白刀：8伤 + 6段3%上限吸血（45*3%=1，共6）
+    // 2段吃到白刀：v33.95 9伤（原8）+ 6段3%上限吸血（45*3%=1，共6）
     chara.skillCooldowns.chara_true_blade = 0;
     chara.hp = 30;
     foe.charaWhiteMarks = 1;
     const hpBefore2 = foe.hp;
     T.handleUseSkill(room, chara, { skillId: 'chara_true_blade', targetX: 4, targetY: 1 });
-    report('RUN2 真刀二段8+6段白刀斩并吸血',
-      foe.hp === hpBefore2 - 14 && chara.hp > 30 && chara.charaBladeStage === 1 &&
+    report('RUN2 真刀二段9+6段白刀斩并吸血',
+      foe.hp === hpBefore2 - 15 && chara.hp > 30 && chara.charaBladeStage === 1 &&
       chara.skillCooldowns.chara_true_blade === 2,
       { foeHp: foe.hp, healed: chara.hp - 30, stage: chara.charaBladeStage, cd: chara.skillCooldowns.chara_true_blade });
 
-    // 旋刀1段：6伤 + 白刀；命中红刀触发全图随机斩击
+    // 旋刀1段：v33.95 7伤（原6）+ 白刀；命中红刀触发全图随机斩击
+    // v33.95：数值提升后 RUN5 拉回可能提前击杀 foe，后续用例须显式复活，避免状态连锁
+    foe.alive = true;
     chara.hp = 45; foe.hp = 40; foe.charaRedMarks = 1;
     T.handleUseSkill(room, chara, { skillId: 'chara_spin_blade', targetX: 2, targetY: 1 });
     report('RUN3 旋刀一段6伤+白刀并消耗红刀',
@@ -160,6 +163,10 @@ function evalServer() {
       { pos: foe.position, hp: foe.hp, before: pullHp });
 
     // 连砍：2伤 + 击退1格
+    // v33.95：数值提升后 RUN5 拉回会提前打死唯一 foe 并触发 handleGameOver，
+    // 这里显式重置战斗存活状态，避免 _gameOver/started=false 让后续技能演出跳过伤害结算。
+    foe.alive = true; foe.effects = [];
+    st._gameOver = false; st.started = true; st.winner = null;
     foe.position = { x: 2, y: 1 }; foe.hp = 40;
     T.handleUseSkill(room, chara, { skillId: 'chara_slash_combo' });
     report('RUN6 连砍2伤并击退1格',

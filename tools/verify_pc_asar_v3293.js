@@ -45,7 +45,7 @@ check('GEAR-B 夜铠 / 昭阳 6★装备 + 词条 + 护甲池',
 check('GEAR-C 词条接入战斗（载荷 → 模板 → 闪避暴击 / 普攻护盾）',
   pv.includes('gear: (r.gear && GEAR_DEFS[r.gear] && GEAR_DEFS[r.gear].passive)') &&
   ls.includes('tpl.gearPassive = (gearInfo && gearInfo.passive) || null;') &&
-  ls.includes('p.nightVeilCrit = (p.nightVeilCrit || 0) + 0.2;') &&
+  (ls.includes('p.nightVeilCritNext = true;') && ls.includes('player.nightVeilCritNext')) &&
   ls.includes('const zyShield = 5 + Math.floor((player.maxHp || 0) * 0.05);'));
 
 // --- 末影龙咆哮 ---

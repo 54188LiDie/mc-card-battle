@@ -37,7 +37,7 @@ const pve = read('mobile-app/www/js/pve.js');
 report('A1 服务端新增 closeGameRoom 统一关停',
   /function closeGameRoom\(room\) \{/.test(srv) &&
   srv.includes('clearTrackedTimers(state);') &&
-  srv.includes("['sansMissTimeout', 'dodgeTimeout', 'cardDodgeTimeout', 'bossDodgeTimeout', '_timerAutoResume']") &&
+  srv.includes("['sansMissTimeout', 'dodgeTimeout', 'cardDodgeTimeout', 'bossDodgeTimeout', '_timerAutoResume', 'pendingUltVideoTimer']") &&
   srv.includes('try { lobby.rooms.delete(room.id); } catch (e) {}'));
 
 report('A2 handleGameOver 结算即关房（无 3 秒 setTimeout 回收）',

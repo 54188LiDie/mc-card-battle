@@ -29,8 +29,8 @@ report('FX4 程序化绘制 API：burst/slash/tornado/beam/ring',
   ['function burst', 'function slash', 'function tornado', 'function beam', 'function ring'].every(k => fx.includes(k)), {});
 report('FX5 发光圆预渲染缓存（避免每帧建渐变）',
   fx.includes('function glowSprite') && fx.includes('glowCache[rgb]'), {});
-report('FX6 DPR 上限 1.5（填充率控制）',
-  fx.includes('Math.min(global.devicePixelRatio || 1, 1.5)'), {});
+report('FX6 DPR 上限 1.25（v33.95 轻量化，填充率控制）',
+  fx.includes('Math.min(global.devicePixelRatio || 1, FX_LITE.dpr)') && fx.includes('dpr: 1.25'), {});
 
 /* ==================== 素材库删除 ==================== */
 report('AS1 images/fx 素材目录已删除',
@@ -66,7 +66,7 @@ report('KD3 最新头像尺寸收敛（58px上限）',
 
 /* ==================== 接线 ==================== */
 report('IO1 index 引入 fx-engine + canvas',
-  html.includes('js/fx-engine.js?v=5') && html.includes('id="fx-canvas"'), {});
+  html.includes('js/fx-engine.js?v=9') && html.includes('id="fx-canvas"'), {});
 report('IO2 game init 初始化引擎 + resize 同步',
   gj.includes('window.FX.init(); window.FX.resize();') && gj.includes('window.FX.resize()'), {});
 report('IO3 缩放同步粒子倍率',

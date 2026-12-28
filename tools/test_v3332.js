@@ -24,11 +24,11 @@ const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER local-server.js?v=144', idx.includes('js/local-server.js?v=144'));
-report('VER game.js?v=158', idx.includes('js/game.js?v=158'));
-report('VER board.css?v=98', idx.includes('css/board.css?v=98'));
-report('VER SW v1.3.167', sw.includes('mc-card-battle-v1.3.167'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER local-server.js?v=194', idx.includes('js/local-server.js?v=194'));
+report('VER js/game.js?v=221', idx.includes('js/game.js?v=221'));
+report('VER board.css?v=117', idx.includes('css/board.css?v=117'));
+report('VER SW v1.3.246', sw.includes('mc-card-battle-v1.3.246'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ============ A. 死亡结算修复 ============ */
 report('A1 龙骨炮每段实际扣血后补 checkDeath（原只扣血不结算）',
@@ -88,7 +88,7 @@ report('C2 前端用目标中心重建线段（角度仍由服务端随机）',
 report('C3 随机角度与分批节奏未被改动',
   srv.includes("var ang = (typeof opts.angle === 'number') ? opts.angle : Math.random() * Math.PI * 2;") &&
   srv.includes('var slashBatchPlan = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];') &&
-  srv.includes('var batchDelay = sBatch * 300;')); // v33.34: 300→500
+  srv.includes('var batchDelay = sBatch * CHARA_GENOCIDE_BATCH_MS;')); // v33.34: 300→500
 
 /* ============ D. 头顶剑型标记 ============ */
 report('D1 红白刀标记改剑型 polygon（剑尖/剑身/护手/剑柄）',

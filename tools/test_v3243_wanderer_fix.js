@@ -12,18 +12,18 @@ const serverSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/js/local-serve
 const gameSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/js/game.js'), 'utf8');
 
 // ============ S 系列：源码 ============
-report('S0 版本号 bump（local-server?v=68 / game?v=84 / battle-v3?v=10 / sw 1.3.167）',
-  fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'utf8').includes('js/local-server.js?v=144') &&
-  fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'utf8').includes('js/game.js?v=158') &&
-  fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'utf8').includes('css/battle-v3.css?v=33') &&
-  /1.3.167/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
+report('S0 版本号 bump（local-server?v=68 / game?v=84 / battle-v3?v=10 / sw 1.3.246）',
+  fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'utf8').includes('js/local-server.js?v=194') &&
+  fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'utf8').includes('js/game.js?v=221') &&
+  fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'utf8').includes('css/battle-v3.css?v=50') &&
+  /1.3.246/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
 report('S1 前端把细雪/焚烬归入「选地块」链路（服务端只认 targetX/targetY）',
   gameSrc.includes("|| skillId === 'flame_slash' || skillId === 'fine_snow' || skillId === 'ash_burn' ||") &&
   !gameSrc.includes("skillId === 'alloy_dagger' || skillId === 'fine_snow' || skillId === 'ash_burn'"));
 report('S2 前端提示文案：细雪/焚烬都写明"点击敌人"',
   gameSrc.includes("【细雪】点击4格内的敌人") && gameSrc.includes("【焚烬】点击3格内的敌人"));
 report('S3 前端拦截：必须点敌人（mustPickEnemy + foeHere 校验）',
-  /const mustPickEnemy = \['fine_snow', 'ash_burn', 'poison_arrow', 'blink_strike'(, 'star_thrust')?(, 'midnight_slash')?(, 'puffer_bounce')?(, 'mustard_arm')?\]/.test(gameSrc) &&
+  /const mustPickEnemy = \['fine_snow', 'ash_burn', 'poison_arrow', 'blink_strike'(, 'star_thrust')?(, 'midnight_slash')?(, 'puffer_bounce')?(, 'mustard_arm')?(, 'sh_heavy')?\]/.test(gameSrc) &&
   /const foeHere = \(State\.game\.players \|\| \[\]\)\.some/.test(gameSrc) &&
   /if \(!foeHere\) \{ showToast\('请点击敌方棋子选择目标'/.test(gameSrc));
 report('S4 服务端细雪：targetId 兜底解析坐标',
@@ -74,6 +74,7 @@ function mkRoom(charId) {
   // v32.51 起属性爆发（冰系累计5次 +10）会污染伤害断言：本套件统一关闭爆发累计
   foe.elemHitCounters = {}; foe._elemHitThisTurn = {}; foe._elemBurstTurn = -1;
   me.elemHitCounters = {}; me._elemHitThisTurn = {}; me._elemBurstTurn = -1;
+  me.__noSkillCrit = true; // v34.25：关闭技能暴击随机，保证精确伤害断言稳定
   me.position = { x: 4, y: 4 }; foe.position = { x: 6, y: 4 };
   state.currentPlayerIndex = 0;
   [me, foe].forEach(p => {

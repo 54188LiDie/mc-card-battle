@@ -36,17 +36,17 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 /* ==================== 静态断言 ==================== */
 report('V1 版本 bump',
-  htmlSrc.includes('game.js?v=158') && htmlSrc.includes('local-server.js?v=144') &&
-  htmlSrc.includes('js/pve.js?v=43') && htmlSrc.includes('pve.css?v=33') &&
-  htmlSrc.includes('board.css?v=98') && htmlSrc.includes('style.css?v=11') &&
-  htmlSrc.includes('audio.js?v=24') && htmlSrc.includes('daily.js?v=3') &&
-  swSrc.includes('1.3.167'));
+  htmlSrc.includes('js/game.js?v=221') && htmlSrc.includes('local-server.js?v=194') &&
+  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('pve.css?v=43') &&
+  htmlSrc.includes('board.css?v=117') && htmlSrc.includes('style.css?v=27') &&
+  htmlSrc.includes('audio.js?v=31') && htmlSrc.includes('daily.js?v=5') &&
+  swSrc.includes('1.3.246'));
 
 // --- 护甲入神兵池 ---
-report('A1 神兵池 25% 护甲变体',
-  pveSrc.includes("if (!pityWeapon && Math.random() < 0.25 && (GEAR_POOL[star] || GEAR_POOL[3])) return grantGear(star);") &&
-  pveSrc.includes('v33.08 起护甲也加入神兵池') &&
-  pveSrc.includes('独立神兵池 · 武器+护甲'));
+report('A1 神兵池护甲已分离到独立装备共鸣池（v34.04）',
+  !pveSrc.includes("if (!pityWeapon && Math.random() < 0.25 && (GEAR_POOL[star] || GEAR_POOL[3])) return grantGear(star);") &&
+  pveSrc.includes('function rollGear()') &&
+  pveSrc.includes('独立护甲池 · 只出护甲'));
 
 // --- 装备 UI 字体 ---
 report('F1 装备字号缩小',
@@ -71,7 +71,7 @@ report('CH4 阶级讽刺剧情（v33.13 改为含蓄：以经历细节与角色�
   !pveSrc.includes('穷人打穷人的战争') && !pveSrc.includes('决定谁配活着的账'));
 report('CH5 章末武器 w8_crown_shard',
   pveSrc.includes('w8_crown_shard:') &&
-  (pveSrc.includes("'w8_crown_shard']") || pveSrc.includes("'w8_crown_shard', 'w6_butcher']")) &&
+  pveSrc.includes("'w8_crown_shard', 'w6_butcher', 'w15_blood_rage']") &&
   pveSrc.includes("weapon: 'w8_crown_shard'"));
 report('CH6 剧情场景 scene-village',
   pveCss.includes('.gos-dlg.scene-village .gos-dlg-atmos'));

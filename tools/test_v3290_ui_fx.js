@@ -56,7 +56,7 @@ report('S4 --fxz / --fxm 变量 + CSS 独立 scale 属性（不覆盖 transform 
   !/#effects-layer > \*.*transform: scale/.test(boardSrc), {});
 
 report('S5 applyZoom 把缩放系数同步写入 --fxz，并用缓存避免重复写 DOM',
-  /var _lastFxZoom = '';[\s\S]{0,500}bc\.style\.setProperty\('--fxz', fz\)/.test(gameSrc) &&
+  /var _lastFxZoom = '';[\s\S]{0,900}bc\.style\.setProperty\('--fxz', fz\)/.test(gameSrc) &&
   /if \(fz !== _lastFxZoom\)/.test(gameSrc), {});
 
 report('S6 fxCellCenter 读目标格子屏幕 rect（天然含缩放/平移/层偏移），并有回退',
@@ -70,10 +70,10 @@ report('S7 五处按格子定位的技能特效全部接入 fxCellCenter',
 report('S8 暴露 __fxLayout 可观测钩子',
   /window\.__fxLayout = \{[\s\S]{0,160}cellCenter: fxCellCenter[\s\S]{0,100}zoom:/.test(gameSrc), {});
 
-report('S9 版本号：local-server?v=91 / game?v=105 / board.css?v=98 / battle-v3.css?v=33 / sw 1.3.167',
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('css/board.css?v=98') && htmlSrc.includes('css/battle-v3.css?v=33') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.167'"), {});
+report('S9 版本号：local-server?v=91 / game?v=105 / board.css?v=117 / battle-v3.css?v=50 / sw 1.3.246',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/battle-v3.css?v=50') &&
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"), {});
 
 /* ==================== 浏览器 ==================== */
 function reachable() {
@@ -126,6 +126,8 @@ function reachable() {
       await page.waitForTimeout(150);
 
       const bars = await page.evaluate(() => {
+        // v34.09 视野机制会隐藏视野外玩家；本测试只验证血条布局，临时移除隐藏 class 以测全部玩家
+        document.querySelectorAll('.vision-hidden').forEach(function (e) { e.classList.remove('vision-hidden'); });
         function probe(sel) {
           return Array.from(document.querySelectorAll(sel)).map(el => {
             const q = el.getBoundingClientRect();

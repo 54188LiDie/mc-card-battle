@@ -15,16 +15,16 @@ const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'u
 const imgOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/wanderer.jpg'));
 
 // ============ S 系列：源码 ============
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.167）',
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('css/board.css?v=98') && serverSrc && /1.3.167/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.246）',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('css/board.css?v=117') && serverSrc && /1.3.246/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
 report('S2 角色定义：流浪者 射手 epic 攻3血40甲1距4 + 三技能 + 大招落霜 + 贴图',
   serverSrc.includes("'wanderer': { id: 'wanderer', name: '流浪者', rarity: 'epic', icon: '🧥', class: '射手'") &&
   serverSrc.includes("id: 'slow_arrow'") && serverSrc.includes("id: 'wanderer_cloak'") &&
   serverSrc.includes("id: 'fine_snow'") && serverSrc.includes("id: 'frost_fall'") &&
   serverSrc.includes("image: 'images/wanderer.jpg'") && imgOk);
 report('S3 AI三处：AI_CHAR_POOL / 商店列表 / AI_SKILL_PRIORITY + getSkillRange',
-  /'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?\]/.test(serverSrc) && serverSrc.includes("id: 'wanderer', name: '流浪者', rarity: 'epic', icon: '🧥', price: 250") &&
+  /'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(serverSrc) && serverSrc.includes("id: 'wanderer', name: '流浪者', rarity: 'epic', icon: '🧥', price: 250") &&
   serverSrc.includes("'slow_arrow': 1, 'fine_snow': 2, 'frost_fall': 3, 'wanderer_cloak': 4") &&
   serverSrc.includes("'slow_arrow': 4, 'fine_snow': 4, 'frost_fall': 4"));
 report('S4 缓慢之箭：4格内所有敌方目标5冰伤+减速1（move_restricted）',

@@ -42,6 +42,50 @@
     try { return localStorage.getItem(SKILL_CONFIRM_KEY) === '1'; } catch (e) { return false; }
   }
 
+  // v34.08 极简特效模式：所有角色特效统一为「极简线条 + 粒子」，减少 DOM 节点与卡顿。
+  // 默认开启（'1'）；设置里可关，关后回落原角色专属 DOM 特效。
+  var MINIMAL_FX_KEY = 'mc_minimal_fx';
+  function isMinimalFxEnabled() {
+    try { return localStorage.getItem(MINIMAL_FX_KEY) !== '0'; } catch (e) { return true; }
+  }
+  function toggleMinimalFx() {
+    var next = !isMinimalFxEnabled();
+    try { localStorage.setItem(MINIMAL_FX_KEY, next ? '1' : '0'); } catch (e) {}
+    if (window.FX && typeof window.FX.setMinimal === 'function') window.FX.setMinimal(next);
+    if (typeof showToast === 'function') showToast(next ? '✨ 极简特效已开启：线条+粒子，更流畅' : '🎬 极简特效已关闭：恢复角色专属演出', 'info');
+    return next;
+  }
+  window.isMinimalFxEnabled = isMinimalFxEnabled;
+  window.toggleMinimalFx = toggleMinimalFx;
+
+  // v34.07 自动索敌：锁定类技能/普攻点击即自动选敌释放，无需手动点目标
+  var AUTO_TARGET_KEY = 'mc_auto_target';                 // '1' 开启 / '0' 关闭
+  var AUTO_TARGET_MODE_KEY = 'mc_auto_target_mode';       // distance | relHp | absHp | shield
+  // 索敌优先级（可循环切换）：距离最近 / 相对血量最低 / 绝对血量最低 / 护盾值高
+  var AUTO_TARGET_MODES = [
+    { id: 'distance', name: '距离最近', icon: '📍' },
+    { id: 'relHp', name: '相对血量低', icon: '💔' },
+    { id: 'absHp', name: '绝对血量低', icon: '🩸' },
+    { id: 'shield', name: '护盾值高', icon: '🛡️' }
+  ];
+  function isAutoTargetEnabled() {
+    try { return localStorage.getItem(AUTO_TARGET_KEY) === '1'; } catch (e) { return false; }
+  }
+  function autoTargetMode() {
+    try { var m = localStorage.getItem(AUTO_TARGET_MODE_KEY); return AUTO_TARGET_MODES.some(x => x.id === m) ? m : 'distance'; }
+    catch (e) { return 'distance'; }
+  }
+  // 自动索敌候选评分：返回排序键（越小越优先）。排除自己/队友/死亡/迷雾，按射程过滤由调用方处理。
+  function autoTargetScore(t, me, mode) {
+    var dist = (t.position && me.position)
+      ? Math.abs(t.position.x - me.position.x) + Math.abs(t.position.y - me.position.y) : 99;
+    var hp = t.hp || 0, maxHp = t.maxHp || 1, shield = t.shield || 0;
+    if (mode === 'relHp') return hp / maxHp;           // 相对血量低优先
+    if (mode === 'absHp') return hp;                    // 绝对血量低优先
+    if (mode === 'shield') return -(shield);            // 护盾高优先（取负）
+    return dist;                                        // 默认距离最近
+  }
+
   // ============ 全局状态 ============
   const State = {
     ws: null,
@@ -57,6 +101,8 @@
     selectedMap: null,
     selectedCharacter: null,
     evolutionMode: '1v1', // v32.19 终极进化子模式：'1v1' | '2v2' | 'ffa'
+    brawlMode: '1v1', // v33.79 无极限乱斗子模式：'1v1' | '2v2' | '5v5' | 'ffa4' | 'ffa8'
+    brawlMapId: null, // v34.32 5v5 团战固定地图：'brawl_ocean_temple' | 'brawl_nether_lava' | 'brawl_fog_swamp'
     aiDifficulty: 'normal', // v32.26 AI 难度：'easy' | 'normal' | 'hard'
     isAIGame: false,
     _gameActive: false,  // 游戏中标记，控制加载动画显示
@@ -144,12 +190,59 @@
   function $(id) { return document.getElementById(id); }
   function $$(sel) { return document.querySelectorAll(sel); }
 
-  function showToast(msg, type = '') {
+  // ============ v34.12 局内字幕：系统提示与玩家聊天统一半透明纯文字 ============
+  function syncSubtitleBottom() {
+    const box = $('battle-subtitle');
+    if (!box) return;
+    try {
+      const dim = getChromeDims();
+      if (dim && dim.bh > 0) box.style.bottom = (dim.bh + 6) + 'px';
+    } catch (e) {}
+  }
+  function dropSubtitleLine(line) {
+    if (!line) return;
+    if (line._subTimer) { clearTimeout(line._subTimer); line._subTimer = null; }
+    if (line.parentNode) line.parentNode.removeChild(line);
+  }
+  function clearBattleSubtitles() {
+    const box = $('battle-subtitle');
+    if (!box) return;
+    while (box.firstChild) dropSubtitleLine(box.firstChild);
+  }
+  function pushBattleSubtitle(msg, kind, duration) {
+    const text = String(msg == null ? '' : msg).trim();
+    if (!text) return;
+    const box = $('battle-subtitle');
+    const screen = $('game-screen');
+    if (!box || !screen || !screen.classList.contains('active')) return;
+    syncSubtitleBottom();
+    const line = document.createElement('div');
+    const k = String(kind || 'system');
+    line.className = 'battle-subtitle-line' + (k === 'system' ? '' : ' kind-' + k);
+    line.textContent = text;
+    box.appendChild(line);
+    while (box.children.length > 4) dropSubtitleLine(box.firstChild);
+    const life = duration || (k === 'chat' || k === 'chat-mine' ? 4200 : 3000);
+    line._subTimer = setTimeout(function () {
+      line.classList.add('fading');
+      line._subTimer = setTimeout(function () { dropSubtitleLine(line); }, 360);
+    }, Math.max(400, life - 360));
+  }
+  window.pushBattleSubtitle = pushBattleSubtitle;
+  window.clearBattleSubtitles = clearBattleSubtitles;
+
+  function showToast(msg, type = '', duration) {
     const toast = $('toast');
     toast.textContent = msg;
     toast.className = 'toast show ' + type;
-    setTimeout(() => toast.className = 'toast', 2500);
+    clearTimeout(toast._hideTimer);
+    toast._hideTimer = setTimeout(() => toast.className = 'toast', duration || 2500);
+    // v34.12 局内所有系统提示走半透明纯文字字幕层（#toast 文本保留供测试读取）
+    if ($('game-screen') && $('game-screen').classList.contains('active')) {
+      pushBattleSubtitle(msg, type || 'system', duration);
+    }
   }
+  window.showToast = showToast;
 
   function showScreen(id) {
     $$('.screen').forEach(s => s.classList.remove('active'));
@@ -157,12 +250,17 @@
     AudioSystem.play('click');
     bgmForScreen(id);
     // v33.10 用户表现出进局意图（模式选择/选角/选关）立刻预热，抢在出战点击前完成
-    if (id === 'playmode-select' || id === 'character-select' || id === 'gos-home') {
+    if (id === 'playmode-select' || id === 'pve-home' || id === 'character-select' || id === 'gos-home') {
       try { if (window.BattlePreload) window.BattlePreload.warm('intent:' + id); } catch (e) {}
     }
     // v32.44/v32.52 横屏锁定：进入对局即申请横屏（含全屏兜底），离开对局恢复竖屏
     lockBattleLandscape(id === 'game-screen' || id === 'dead-overlay' || id === 'victory-screen');
   }
+
+  // ============ v33.88 顶层模式导航：PVP / PVE 独立运营 ============
+  window.showRootModeSelect = function () { showScreen('main-menu'); };
+  window.showPvpMode = function () { showScreen('playmode-select'); };
+  window.showPveMode = function () { showScreen('pve-home'); };
 
   // ============ v32.52 手机端开局自动切横屏 ============
   // 三重保障：
@@ -242,13 +340,53 @@
   }, 1200);
 
   // ============ v32.22 背景音乐（BGM）============
+  // v33.60 曲库：李蝶原创曲目（含豆包《破晓向前》）可在设置中循环切换，选择后覆盖全部场景（含局内）。
+  var BGM_TRACKS = [
+    ['', '默认'],
+    ['the_end', 'The End'],
+    ['shenjiao', '神教'],
+    ['fen', '焚'],
+    ['blood_cross', '血色十字架'],
+    ['dawn_forward', '破晓向前']
+  ];
+  var _bgmOverride = null;
+  function bgmOverride() {
+    if (_bgmOverride !== null) return _bgmOverride;
+    try { _bgmOverride = localStorage.getItem('mc_bgm_override') || ''; } catch (e) { _bgmOverride = ''; }
+    return _bgmOverride;
+  }
+  function bgmTrackLabel(name) {
+    var hit = BGM_TRACKS.find(function (t) { return t[0] === (name || ''); });
+    return hit ? hit[1] : '默认';
+  }
+  function updateBgmTrackLabel() {
+    var el = $('settings-track-name');
+    if (el) el.textContent = bgmTrackLabel(bgmOverride());
+  }
+  window.cycleBgmTrack = function () {
+    AudioSystem.play('click');
+    var cur = bgmOverride();
+    var idx = BGM_TRACKS.findIndex(function (t) { return t[0] === cur; });
+    var next = BGM_TRACKS[(idx + 1) % BGM_TRACKS.length];
+    _bgmOverride = next[0];
+    try { localStorage.setItem('mc_bgm_override', _bgmOverride); } catch (e) {}
+    updateBgmTrackLabel();
+    AudioSystem.playBgm(_bgmOverride || 'menu', { volume: 0.45 });
+    showToast('🎵 背景音乐：' + next[1], 'info');
+  };
+
   // 按屏幕切换：对局=热血战斗曲 / BOSS战=史诗曲 / 其余界面=菜单曲
   function bgmForScreen(id) {
     try {
+      var ov = bgmOverride();
+      if (ov && id !== 'loading-screen' && id !== 'splash-overlay' && id !== 'victory-screen') {
+        AudioSystem.playBgm(ov, { volume: 0.45 });
+        return;
+      }
       if (id === 'game-screen') {
         const gm = State.game || {};
         // v33.46 场景化 BGM：BOSS→史诗 / PVE→星门战斗 / 排位→紧张 / 其余→热血
-        if (gm.mode === 'boss') AudioSystem.playBgm('boss');
+        if (gm.mode === 'boss' || gm.pveBossChallenge) AudioSystem.playBgm('boss');
         else if (gm.mode === 'pve') {
           const stageId = String(State._pveStageId || '');
           AudioSystem.playBgm(/^12-2/.test(stageId) ? 'dungeon' : (/^12-/.test(stageId) ? 'silver_city' : 'pve_battle'));
@@ -352,6 +490,178 @@
   function manhattanDist(a, b) {
     return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
   }
+
+  // ============ v34.09 视野机制（纯显示层，全模式生效） ============
+  // 正午 6 格 → 午夜 2 格，越接近午夜视野越小；观察者在迷雾中再 -1（最低 2 格）。
+  // v34.26：山脉(mountain)与迷雾(fog)地形遮挡其后方 1 格视野；最小视野 2 格。
+  // 视野外的其他玩家（队友 + 敌人）棋子与信息面板均不显示；自己始终可见。
+  var VISION_RADIUS_BY_PHASE = {
+    morning: 4, forenoon: 5, noon: 6, afternoon: 5,
+    dusk: 4, ziye: 3, midnight: 2, dawn: 3
+  };
+  function visionRadiusForPhase(phaseId) {
+    var r = VISION_RADIUS_BY_PHASE[phaseId];
+    return (typeof r === 'number') ? r : 6; // 未知时段回退正午视野，避免误隐藏
+  }
+  // 计算"我"当前视野半径：基础半径按时间，我在迷雾中 -1，最低 2
+  function myVisionRadius() {
+    var g = State.game || {};
+    var dn = g.dayNight || {};
+    var base = visionRadiusForPhase(dn.id);
+    var me = (g.players || []).find(function (p) { return p.id === g.myId; });
+    if (me && me.fogHidden) base = base - 1;
+    return Math.max(2, base);
+  }
+  // v34.26 视线遮挡：山脉与迷雾地形会遮挡其后方 1 格视野（地形本身可见）。
+  // 沿观察者→目标格中心画网格射线，若中途存在 mountain/fog，且目标距该遮挡格 ≤1 步，则不可见。
+  function visionBlockerTerrain(cell) {
+    return !!(cell && (cell.id === 'mountain' || cell.id === 'fog'));
+  }
+  function visionRayCells(ox, oy, tx, ty) {
+    var cells = [];
+    var x0 = ox + 0.5, y0 = oy + 0.5, x1 = tx + 0.5, y1 = ty + 0.5;
+    var dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+    var sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    var err = dx - dy, cx = Math.floor(x0), cy = Math.floor(y0);
+    var guard = 0;
+    while (guard++ < 64) {
+      cells.push({ x: cx, y: cy });
+      if (cx === tx && cy === ty) break;
+      var e2 = 2 * err;
+      if (e2 > -dy) { err -= dy; cx += sx; }
+      if (e2 < dx) { err += dx; cy += sy; }
+    }
+    return cells;
+  }
+  function isVisionBlockedByTerrain(x, y) {
+    var g = State.game || {};
+    var me = (g.players || []).find(function (p) { return p.id === g.myId; });
+    var board = g.board;
+    if (!me || !me.position || !board || !board.length) return false;
+    var ox = Math.round(me.position.x), oy = Math.round(me.position.y);
+    if (ox === x && oy === y) return false;
+    var path = visionRayCells(ox, oy, x, y);
+    for (var i = 1; i < path.length - 1; i++) {
+      var c = path[i];
+      var row = board[c.y];
+      if (!row || !visionBlockerTerrain(row[c.x])) continue;
+      // 遮挡格后方 1 格内（含紧邻格）被挡住；更远的目标继续检查近端遮挡格
+      if ((path.length - 1 - i) <= 1) return true;
+    }
+    return false;
+  }
+  // v34.21 火/电磁属性攻击击中地图块点亮的额外视野（本局有效，新局清空）
+  function isCellRevealed(x, y) {
+    return !!(State.visionRevealed && State.visionRevealed[x + ',' + y]);
+  }
+  function revealVisionAround(x, y, r) {
+    r = (typeof r === 'number' && r >= 0) ? r : 1;
+    if (!State.visionRevealed) State.visionRevealed = {};
+    var added = false;
+    for (var dx = -r; dx <= r; dx++) {
+      for (var dy = -r; dy <= r; dy++) {
+        var k = (x + dx) + ',' + (y + dy);
+        if (!State.visionRevealed[k]) { State.visionRevealed[k] = 1; added = true; }
+      }
+    }
+    return added;
+  }
+  // 判断玩家 p 是否在我视野内（自己永远可见；数据不全时保守显示避免误隐藏）
+  function isPlayerInMyVision(p) {
+    if (!p) return false;
+    var g = State.game || {};
+    if (p.id === g.myId) return true;
+    var me = (g.players || []).find(function (x) { return x.id === g.myId; });
+    if (!me || !me.position || !p.position) return true;
+    return manhattanDist(me.position, p.position) <= myVisionRadius() &&
+      !isVisionBlockedByTerrain(p.position.x, p.position.y) ||
+      isCellRevealed(p.position.x, p.position.y);
+  }
+  // v34.11 地块是否在视野内（视野外的地块变暗；数据不全时保守显示）
+  function isCellInMyVision(x, y) {
+    var g = State.game || {};
+    var me = (g.players || []).find(function (p) { return p.id === g.myId; });
+    if (!me || !me.position || typeof x !== 'number' || typeof y !== 'number') return true;
+    return manhattanDist(me.position, { x: x, y: y }) <= myVisionRadius() &&
+      !isVisionBlockedByTerrain(x, y) ||
+      isCellRevealed(x, y);
+  }
+  // v34.11 范围类技能可以攻击视野外目标（只要在技能攻击距离内）：
+  // 地块类技能走 onCellClick(skill_target) 不受 vision-dark 限制；自动索敌按技能射程筛选，也不受视野限制。
+  function canRangeSkillHitOutsideVision(skillId) {
+    return !!skillId;
+  }
+  window.VISION_RADIUS_BY_PHASE = VISION_RADIUS_BY_PHASE;
+  window.visionRadiusForPhase = visionRadiusForPhase;
+  window.myVisionRadius = myVisionRadius;
+  window.isCellRevealed = isCellRevealed;
+  window.revealVisionAround = revealVisionAround;
+  window.isPlayerInMyVision = isPlayerInMyVision;
+  window.isCellInMyVision = isCellInMyVision;
+  window.isVisionBlockedByTerrain = isVisionBlockedByTerrain;
+  window.canRangeSkillHitOutsideVision = canRangeSkillHitOutsideVision;
+
+  // ============ v34.15 视野外特效过滤与位置优化 ============
+  // 所有特效（极简线条+粒子、DOM 光效、跳字、飞溅）统一走视野门禁：
+  //   - 有坐标的特效：任一落点在我视野内才显示；跨视野线段裁掉视野外端点；
+  //   - 找不到单位的保守放行（兼容临时特效/测试夹具）；
+  //   - 屏幕坐标统一夹到棋盘容器内，避免缩放/平移时特效飞出棋盘。
+  function fxPosInVision(pos) {
+    if (!pos || typeof pos.x !== 'number' || typeof pos.y !== 'number' ||
+        !isFinite(pos.x) || !isFinite(pos.y)) return false;
+    // v34.16：仅对半格容差内（如 7.5）做取整夹取；明显越界坐标直接视为视野外
+    var board = State.game && State.game.board;
+    var maxX = (board && board[0] && board[0].length) ? board[0].length - 1 : null;
+    var maxY = (board && board.length) ? board.length - 1 : null;
+    if (maxX !== null && (pos.x < -0.5 || pos.x > maxX + 0.5 || pos.y < -0.5 || pos.y > maxY + 0.5)) return false;
+    var x = maxX !== null ? Math.max(0, Math.min(maxX, Math.round(pos.x))) : Math.round(pos.x);
+    var y = maxY !== null ? Math.max(0, Math.min(maxY, Math.round(pos.y))) : Math.round(pos.y);
+    return isCellInMyVision(x, y);
+  }
+  function fxUnitPosition(id) {
+    if (id == null) return null;
+    var g = State.game || {};
+    var u = (g.players || []).find(function (p) { return p && p.id === id; })
+      || (g.summons || []).find(function (s) { return s && s.id === id; })
+      || (g.buildings || []).find(function (b) { return b && b.id === id; });
+    return u && u.position ? u.position : null;
+  }
+  function fxUnitInVision(id) {
+    var pos = fxUnitPosition(id);
+    return pos ? fxPosInVision(pos) : true;
+  }
+  function fxEventVisPoints(d) {
+    if (!d) return [];
+    var pts = [];
+    if (d.from) pts.push(d.from);
+    if (d.to) pts.push(d.to);
+    if (typeof d.x === 'number' && typeof d.y === 'number') pts.push({ x: d.x, y: d.y });
+    ['ownerId', 'targetId', 'playerId', 'attackerId', 'defenderId', 'sourceId'].forEach(function (k) {
+      var pos = fxUnitPosition(d[k]);
+      if (pos) pts.push(pos);
+    });
+    return pts;
+  }
+  function fxEventInVision(d) {
+    if (!d) return false;
+    if (!(State.game && State.game.myId)) return true; // 非战斗态保守放行
+    var pts = fxEventVisPoints(d);
+    if (!pts.length) return true;
+    return pts.some(fxPosInVision);
+  }
+  // v34.16 修复「特效错误指向左上角」：此前把坐标硬夹进 [2, bc.clientWidth-2]，
+  // 当棋子被视野隐藏(display:none)或棋盘平移/缩放后 rect 为 0 / 负值时，
+  // 会被强行拉到 (2,2) 左上角。这里只做有限数值校验，不再改写有效坐标。
+  function fxClampBoardPoint(p) {
+    if (!p || typeof p.x !== 'number' || typeof p.y !== 'number' ||
+        !isFinite(p.x) || !isFinite(p.y)) return null;
+    return { x: p.x, y: p.y };
+  }
+  window.fxPosInVision = fxPosInVision;
+  window.fxUnitInVision = fxUnitInVision;
+  window.fxEventInVision = fxEventInVision;
+  window.fxClampBoardPoint = fxClampBoardPoint;
+  window.pieceCenterInLayer = pieceCenterInLayer;
 
   // ============ WebSocket 连接 ============
   State._reconnectAttempt = 0;
@@ -588,6 +898,7 @@
   }
 
   function send(type, data) {
+    if (window.__sentActions) window.__sentActions.push({ type: type, data: data }); // v34.25 测试钩子
     if (State.ws && State.ws.readyState === WebSocket.OPEN) {
       State.ws.send(JSON.stringify({ type, data }));
     } else {
@@ -607,6 +918,33 @@
 
   // ============ 消息处理 ============
   function handleMessage(msg) {
+    // v34.15 视野外特效不显示：极简模式与非极简回落都在入口先过滤视野外事件
+    if (msg && msg.type === 'fx_event' && !fxEventInVision(msg.data)) return;
+    // v34.23 角色 3D 特效：极简/非极简模式共用，按事件类型触发立体光环/光柱/晶体碎片
+    if (msg && msg.type === 'fx_event' && window.Role3DFX) {
+      var _d = msg.data || {};
+      var _ev = String(_d.event || '');
+      var _rid = _d.playerId || _d.ownerId || _d.targetId;
+      if (_rid && fxUnitInVision(_rid) && /attack|hit|damage|slash|skill|cast|ult|burst|laser|beam|explosion|parry|strike|shoot|fire|ice|thunder|wither|blood|heal/i.test(_ev)
+          && !/cooldown|draw|move|turn|exp|level|shield/i.test(_ev)) {
+        var _type = 'classic';
+        if (/fire|flame|burn|meteor|lieyan/.test(_ev)) _type = 'fire';
+        else if (/ice|frost|snow|chill/.test(_ev)) _type = 'ice';
+        else if (/thunder|lightning|bolt|zidian/.test(_ev)) _type = 'thunder';
+        else if (/nature|heal|leaf|poison/.test(_ev)) _type = 'nature';
+        else if (/wither|dark|void|black|dread/.test(_ev)) _type = 'wither';
+        else if (/blood|chara|blade/.test(_ev)) _type = 'blood';
+        else if (/gold|holy|light/.test(_ev)) _type = 'gold';
+        var _kind = /ult|transcend|big/.test(_ev) ? 'ultimate'
+          : (/cast|skill|parry|slash/.test(_ev) ? 'cast' : 'hit');
+        try { window.Role3DFX[_kind](_rid, _d.element || _type); } catch (e) {}
+      }
+    }
+    // v34.22 恐惧魔王【死亡弹反】专属演出：极简模式下也保留暗影爆环+双发黑色激光（池化 DOM，零新增定时器）
+    if (msg && msg.type === 'fx_event' && playDreadParryFx(msg.data)) return;
+    // v34.08 极简模式：fx_event 在 switch 之前统一走「线条+粒子」演出并 return，
+    // 短路下方所有角色专属重 DOM 演出；case 'fx_event' 块完整保留供关闭模式时回落。
+    if (msg && msg.type === 'fx_event' && isMinimalFxEnabled() && playMinimalFx(msg.data)) return;
     switch (msg.type) {
       case 'welcome':
         // 游戏中重连时不覆盖游戏状态
@@ -633,6 +971,8 @@
           saveLocalPlayerData();
         }
         updatePlayerInfo();
+        // v33.71 登录后健康提示：恐怖元素警告（每个浏览器会话仅提示一次）
+        showHealthWarningOnce();
         // v32.98 每日任务：登录进度（PVE/PVP 两条 login 任务在 ensureToday 中自动达成）
         try { if (window.DailyQuest) window.DailyQuest.ensureToday(); } catch (e) {}
         break;
@@ -695,13 +1035,34 @@
       // v32.84 李蝶二号分身：轻量演出事件（服务器走 broadcastFx，仅下发事件字段，不触发全量重渲染）
       case 'fx_event':
         playSansFx(msg.data);
+        // v33.97 李蝶一号大招局内特效（动画播完、伤害结算时下发）
+        playLidie1UltFx(msg.data);
         playLidie2Fx(msg.data);
+        // v33.78 李蝶三号分身：脉冲震荡波 / 吸能 / 法球命中演出
+        playLidie3Fx(msg.data);
         playCharaFx(msg.data);
         playBananaCatFx(msg.data);
         // v33.54 河豚乔 / 芥末：轻量演出（水域弹跳、浪涛、傀儡召唤/重砸）
         playPufferMustardFx(msg.data);
         // v33.45 史蒂夫大招：手机端震动强化打击感
         if (msg.data && msg.data.event === 'steve_ult_cast') vibrateDevice([45, 35, 110]);
+        // v33.58【战神之刃】：蓝色横扫 + 金色击晕粒子
+        playSteveWarGodFx(msg.data);
+        // v33.61 蛇刃Him：形态爆发 / 蛇刃链 / 风暴刀片
+        playSnakeHimFx(msg.data);
+        // v33.82 溺尸王战神之刃变身 / 唤魔者不死图腾中央金字
+        playDrownedWarGodFx(msg.data);
+        playTotemAwakenFx(msg.data);
+        // v33.85 战神之刃被溺尸王夺取（金色大字 + 史蒂夫大招退化提示）
+        playBladeStolenFx(msg.data);
+        // v33.83 SSR 喷嚏炮：蓄力旋涡 / 吸收护盾 / 方向性巨炮光束 + 命中爆发
+        playSsrCannonFx(msg.data);
+        // v34.10 NULL 黑暗君主：黑雾 / 湮灭层数 / 引爆 / 君临（极简模式下已被 playMinimalFx 短路）
+        playNullFx(msg.data);
+        // v34.11 恐惧魔王：红紫特效（凋灵法球 / 死亡之手 / 恐惧之眼 / 黑色穿透激光 / 地狱空间）
+        playDreadFx(msg.data);
+        // v34.18 时间行者：时空演出
+        playTimeTravelerFx(msg.data);
         // v33.49 香蕉猫：陨石/斩击手机震动
         if (msg.data && msg.data.event === 'bc_meteor') vibrateDevice([30, 25, 60]);
         if (msg.data && msg.data.event === 'bc_star_burst') vibrateDevice([25, 20, 45]);
@@ -990,10 +1351,12 @@
     showScreen('shop-screen');
   };
 
-  window.showSkinShop = function() {
+  // v33.88 皮肤界面按模式拆分：PVP 用原商店屏，PVE 用独立远征皮肤屏
+  window.showSkinShop = function(mode) {
     AudioSystem.play('click');
+    State.skinShopMode = mode === 'pve' ? 'pve' : 'pvp';
     send('get_skin_shop', {});
-    showScreen('skin-shop-screen');
+    showScreen(State.skinShopMode === 'pve' ? 'pve-skin-shop-screen' : 'skin-shop-screen');
   };
 
   window.showRules = function() {
@@ -1094,6 +1457,10 @@
   window.showScreen = showScreen;
 
   function modeName(mode) {
+    if (mode === 'brawl') {
+      return { '1v1': '无极限乱斗·1v1', '2v2': '无极限乱斗·2v2', '5v5': '无极限乱斗·5v5',
+        'ffa4': '无极限乱斗·4人', 'ffa8': '无极限乱斗·8人' }[(State.game && State.game.brawlMode) || State.brawlMode || '1v1'] || '无极限乱斗';
+    }
     return { '1v1': '1v1 对战', '2v2': '2v2 配合', '5v5': '5v5 团战', 'ffa': '4人乱斗', 'village': '保卫村庄', 'boss': '风暴猎人', 'end': '终末之诗', 'evolution': '终极进化', 'genesis': '创造进化', 'pve': 'GOS 远征' }[mode] || mode;
   }
 
@@ -1131,6 +1498,8 @@
           showScreen('village-side-select');
         } else if (mode === 'evolution') {
           showScreen('evolution-mode-select'); // v32.19
+        } else if (mode === 'brawl') {
+          showScreen('brawl-mode-select'); // v33.79 古城固定地图，先选规模
         } else {
           showScreen('map-select');
         }
@@ -1143,9 +1512,58 @@
         showScreen('village-side-select');
       } else if (mode === 'evolution') {
         showScreen('evolution-mode-select'); // v32.19
+      } else if (mode === 'brawl') {
+        showScreen('brawl-mode-select'); // v33.79
       } else {
         showScreen('map-select');
       }
+    }
+  };
+
+  // ============ v33.79 无极限乱斗：对局规模选择（v34.32：5v5 进入三张固定地图选择） ============
+  window.selectBrawlMode = function(m, el) {
+    AudioSystem.play('click');
+    State.brawlMode = m || '1v1';
+    State.selectedMap = 'ancient_city';
+    State.brawlMapId = State.brawlMode === '5v5' ? (State.brawlMapId || 'brawl_ocean_temple') : null;
+    const advance = function () {
+      if (State.brawlMode === '5v5') {
+        showScreen('brawl-map-select');
+      } else {
+        renderCharacterSelect();
+        showScreen('character-select');
+      }
+    };
+    if (el) {
+      const parent = el.parentElement;
+      if (parent) parent.querySelectorAll('.select-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      setTimeout(() => {
+        advance();
+        if (parent) parent.querySelectorAll('.select-card').forEach(c => c.classList.remove('selected'));
+      }, 220);
+    } else {
+      advance();
+    }
+  };
+
+  // ============ v34.32 5v5 团战固定 10x10 三选一地图 ============
+  window.selectBrawlMap = function(mapId, el) {
+    AudioSystem.play('click');
+    State.brawlMapId = mapId || 'brawl_ocean_temple';
+    State.selectedMap = State.brawlMapId;
+    if (el) {
+      const parent = el.parentElement;
+      if (parent) parent.querySelectorAll('.select-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+      setTimeout(() => {
+        renderCharacterSelect();
+        showScreen('character-select');
+        if (parent) parent.querySelectorAll('.select-card').forEach(c => c.classList.remove('selected'));
+      }, 220);
+    } else {
+      renderCharacterSelect();
+      showScreen('character-select');
     }
   };
 
@@ -1387,6 +1805,9 @@
         mapId: State.selectedMap || 'random',
         side: State.villageSide || 'attack',
         evolutionMode: State.selectedMode === 'evolution' ? (State.evolutionMode || '1v1') : undefined, // v32.19
+        // v33.79 无极限乱斗子模式（v34.32：5v5 携带固定地图）
+        brawlMode: State.selectedMode === 'brawl' ? (State.brawlMode || '1v1') : undefined,
+        brawlMapId: State.selectedMode === 'brawl' && State.brawlMode === '5v5' ? (State.brawlMapId || 'brawl_ocean_temple') : undefined,
         // v31.2：BOSS挑战可自选3名AI队友角色；v32.7：村庄AI对战可自选2名AI队友；v33.00 5v5 自选4名AI队友
         aiCharacters: (State.selectedMode === 'boss' || State.selectedMode === 'end') ? (State.bossAITeam || []) : undefined,
         aiAllies: (State.selectedMode === 'village') ? (State.villageAITeam || [])
@@ -1411,6 +1832,9 @@
         side: State.villageSide || 'attack',
         // v32.36：觉醒之战联机按子模式（1v1/2v2/ffa）分队列
         evolutionMode: State.selectedMode === 'evolution' ? (State.evolutionMode || '1v1') : undefined,
+        // v33.79 无极限乱斗联机子队列（v34.32：5v5 按固定地图分队）
+        brawlMode: State.selectedMode === 'brawl' ? (State.brawlMode || '1v1') : undefined,
+        brawlMapId: State.selectedMode === 'brawl' && State.brawlMode === '5v5' ? (State.brawlMapId || 'brawl_ocean_temple') : undefined,
         // v32.96 自定义开局站位（服务端按 playerId 关联并校验）
         spawnPos: State.deployPos || null,
         // v33.44 排位/休闲分流（真人匹配；AI 对战由 create_ai_game 单独下发 queueType）
@@ -1421,6 +1845,75 @@
 
   // ============ v32.57 GOS 群星璀璨：关卡战斗入口（复用 PVP 棋盘战斗） ============
   // cfg = { stageId, stageName, team:[{id,star}], enemies:[{kind}], difficulty, playerLevel }
+  // ============ v34.26 金坷垃：多形态角色开局自选形态 ============
+  var START_FORM_CHOICES = {
+    lidie1: [
+      { form: 'wudao',  name: '武道',   desc: '攻4/血50/甲2/距1 · 无畏冲锋/锋芒/武术格挡', icon: '🥋', default: true },
+      { form: 'lieyan', name: '烈炎',   desc: '攻7/血69/甲4/距2 · 烈焰冲锋/火圈/极炎霸体', icon: '🔥' },
+      { form: 'zidian', name: '紫电',   desc: '攻9/血40/甲2/距3 · 雷光突刺/凤穿花/雷影乱枪', icon: '⚡' }
+    ],
+    snake_him: [
+      { form: 'black',     name: '黑刃',           desc: '攻8/血20/甲2/距1 · 疾斩/横扫', icon: '🗡️' },
+      { form: 'liberated', name: '蛇刃-解放',      desc: '攻12/血40/甲3/距2 · 重斩/突进/束缚', icon: '🐍', default: true },
+      { form: 'devoured',  name: '噬魂·蛇刃-解放', desc: '攻8/血60/甲4/距5 · 延伸/缠绕/钩索', icon: '🐉' },
+      { form: 'yohun',     name: '曜魂',           desc: '攻7/血20/甲2/距2/移3 · 无技能', icon: '👁️' }
+    ]
+  };
+  function eligibleStartFormMembers(cfg) {
+    var out = [];
+    (cfg && cfg.team || []).forEach(function (m, idx) {
+      if (!m || !m.id || !START_FORM_CHOICES[m.id]) return;
+      if ((m.accPassives || []).indexOf('acc_form_choice') < 0) return;
+      out.push({ idx: idx, id: m.id, name: m.name || m.id, choices: START_FORM_CHOICES[m.id] });
+    });
+    return out;
+  }
+  function showStartFormModal(cfg) {
+    var members = eligibleStartFormMembers(cfg);
+    if (!members.length) return false;
+    var old = document.getElementById('start-form-overlay');
+    if (old) old.remove();
+    var overlay = document.createElement('div');
+    overlay.id = 'start-form-overlay';
+    overlay.className = 'start-form-overlay';
+    var html = '<div class="sf-panel"><div class="sf-title">🌾 金坷垃 · 开局形态选择</div>' +
+      '<div class="sf-sub">佩戴【金坷垃】的多形态角色可在出战前选定初始形态</div>';
+    members.forEach(function (m) {
+      html += '<div class="sf-group"><div class="sf-char">' + m.name + '</div><div class="sf-choices">';
+      m.choices.forEach(function (c) {
+        html += '<button class="sf-choice' + (c.default ? ' selected' : '') + '" data-idx="' + m.idx + '" data-form="' + c.form + '">' +
+          '<span class="sf-icon">' + c.icon + '</span><span class="sf-cname">' + c.name + '</span>' +
+          '<span class="sf-desc">' + c.desc + '</span></button>';
+      });
+      html += '</div></div>';
+    });
+    html += '<div class="sf-actions"><button class="mc-btn sf-confirm" id="sf-confirm-btn">确认出战</button></div></div>';
+    overlay.innerHTML = html;
+    document.body.appendChild(overlay);
+    overlay.querySelectorAll('.sf-choice').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var grp = btn.closest('.sf-group');
+        grp.querySelectorAll('.sf-choice').forEach(function (b) { b.classList.remove('selected'); });
+        btn.classList.add('selected');
+      });
+    });
+    var confirmBtn = overlay.querySelector('#sf-confirm-btn');
+    confirmBtn.addEventListener('click', function () {
+      var forms = {};
+      overlay.querySelectorAll('.sf-group').forEach(function (grp) {
+        var sel = grp.querySelector('.sf-choice.selected');
+        if (sel) forms[sel.dataset.idx] = sel.dataset.form;
+      });
+      overlay.remove();
+      cfg.startForms = forms;
+      window.startPveBattle(cfg);
+    });
+    return true;
+  }
+  window.START_FORM_CHOICES = START_FORM_CHOICES;
+  window.startFormChoicesOf = eligibleStartFormMembers;
+  window.showStartFormModal = showStartFormModal;
+
   // v32.78：difficulty + playerLevel 透传给本地服，由服务端换算困难模式怪物强化倍率
   window.startPveBattle = function (cfg) {
     cfg = cfg || {};
@@ -1429,6 +1922,8 @@
       return;
     }
     if (!cfg.team || !cfg.team.length) { showToast('请先配置队伍', 'error'); return; }
+    // v34.26：金坷垃开局形态选择（未确认过时先弹窗，确认后回填 cfg.startForms 再进入）
+    if (!cfg.startForms && showStartFormModal(cfg)) return;
 
     State.isAIGame = true;
     State.selectedMode = 'pve';
@@ -1436,6 +1931,7 @@
     State._pveStageId = cfg.stageId || '';
     State._pveBattleActive = true;
     State._pveContract = cfg.contract || null;
+    State._pveTaskBrief = cfg.taskBrief || null; // v33.79 每关任务说明（进战斗时弹出）
     // v32.59 测试/调试：每次出战的序号（房间 id 在本地服可能复用，用它判断"新战斗"更可靠）
     window.__pveBattleSeq = (window.__pveBattleSeq || 0) + 1;
 
@@ -1461,6 +1957,8 @@
       pve: {
         stageId: cfg.stageId || '',
         stageName: cfg.stageName || '',
+        // v33.76 PVE BOSS 挑战入口
+        bossChallenge: cfg.bossChallenge || null,
         team: cfg.team,
         enemies: cfg.enemies || [],
         difficulty: cfg.difficulty || 'normal',
@@ -1468,7 +1966,16 @@
         // v32.88 队友托管偏好（false = 队友回合由玩家亲自操作）
         autoAlly: cfg.autoAlly !== false,
         // v33.53 危机合约配置（null = 普通剧情关卡）
-        contract: cfg.contract || null
+        contract: cfg.contract || null,
+        // v33.67 避水咒：剧情永久解锁后，格灵岛五关在水中可普攻
+        waterCharm: !!cfg.waterCharm,
+        // v33.67 格灵岛五关专属机制配置
+        fleet: cfg.fleet || null,
+        // v33.70 第十三章 · 格灵岛反攻八关专属地形机制配置
+        island: cfg.island || null,
+        isIsland: !!cfg.isIsland,
+        // v34.26 金坷垃：开局自选形态（按小队槽位索引）
+        startForms: cfg.startForms || null
       }
     });
   };
@@ -1498,6 +2005,31 @@
     ['战士', '#e05a4a'], ['法师', '#a86ae0'], ['射手', '#6ac86a'], ['刺客', '#4aa8e0'],
     ['坦克', '#c88a3a'], ['辅助', '#e8b830'], ['BOSS', '#c03030']
   ];
+  // v34.12 职业标志贴图（刺客/法师/射手/战士/坦克/辅助）
+  var CLASS_EMBLEMS = [
+    ['刺客', 'images/class_assassin.png'],
+    ['法师', 'images/class_mage.png'],
+    ['射手', 'images/class_archer.png'],
+    ['战士', 'images/class_warrior.png'],
+    ['坦克', 'images/class_tank.png'],
+    ['辅助', 'images/class_support.png']
+  ];
+  function classEmblemOf(className) {
+    var cls = String(className || '');
+    for (var i = 0; i < CLASS_EMBLEMS.length; i++) {
+      if (cls.indexOf(CLASS_EMBLEMS[i][0]) !== -1) return CLASS_EMBLEMS[i][1];
+    }
+    return '';
+  }
+  function classBadgeHtml(className, extraClass) {
+    var cls = String(className || '');
+    if (!cls) return '';
+    var img = classEmblemOf(cls);
+    return '<span class="char-class-tag' + (extraClass ? ' ' + extraClass : '') + '" style="' + classTagStyle(cls) + '">' +
+      (img ? '<img class="class-emblem" src="' + img + '" alt="">' : '') +
+      cls + '</span>';
+  }
+  window.classEmblemOf = classEmblemOf;
   function classTagStyle(className) {
     var cls = String(className || '');
     for (var i = 0; i < CLASS_COLORS.length; i++) {
@@ -1517,6 +2049,30 @@
     }
     return '';
   }
+  // ============ v34.12 选人分页：每页 16 个角色 ============
+  var CHAR_SELECT_PAGE_SIZE = 16;
+  var _charSelectPage = 1;
+  function charSelectAllMode() {
+    try { return localStorage.getItem('mc_char_select_all') === '1'; } catch (e) { return false; }
+  }
+  window.changeCharacterPage = function(delta) {
+    _charSelectPage = Math.max(1, _charSelectPage + (delta || 0));
+    renderCharacterSelect();
+  };
+  window.setCharacterPage = function(page) {
+    _charSelectPage = Math.max(1, Number(page) || 1);
+    renderCharacterSelect();
+  };
+  window.gotoCharacterPageOf = function(charId) {
+    var defs = window.CHARACTER_DEFINITIONS || {};
+    var ids = Object.keys(defs).filter(function (id) { return defs[id] && defs[id].rarity !== 'boss'; });
+    var idx = ids.indexOf(charId);
+    if (idx < 0) return false;
+    _charSelectPage = Math.floor(idx / CHAR_SELECT_PAGE_SIZE) + 1;
+    renderCharacterSelect();
+    return true;
+  };
+
   function renderCharacterSelect() {
     const grid = $('character-grid');
     if (!grid) { console.error('character-grid not found'); return; }
@@ -1561,7 +2117,24 @@
       ];
     }
     
-    characters.forEach(char => {
+    // v34.12 每页 16 个角色（测试环境可通过 mc_char_select_all=1 展开全部）
+    const allMode = charSelectAllMode();
+    const totalPages = Math.max(1, Math.ceil(characters.length / CHAR_SELECT_PAGE_SIZE));
+    if (_charSelectPage > totalPages) _charSelectPage = totalPages;
+    const startIdx = (_charSelectPage - 1) * CHAR_SELECT_PAGE_SIZE;
+    const visibleChars = allMode ? characters : characters.slice(startIdx, startIdx + CHAR_SELECT_PAGE_SIZE);
+    const pager = $('character-pager');
+    if (pager) {
+      pager.style.display = (!allMode && totalPages > 1) ? 'flex' : 'none';
+      const info = $('char-page-info');
+      if (info) info.textContent = '第 ' + _charSelectPage + ' / ' + totalPages + ' 页（共 ' + characters.length + ' 个角色）';
+      const prevBtn = $('char-page-prev');
+      const nextBtn = $('char-page-next');
+      if (prevBtn) { prevBtn.disabled = _charSelectPage <= 1; prevBtn.style.opacity = _charSelectPage <= 1 ? '0.45' : '1'; }
+      if (nextBtn) { nextBtn.disabled = _charSelectPage >= totalPages; nextBtn.style.opacity = _charSelectPage >= totalPages ? '0.45' : '1'; }
+    }
+
+    visibleChars.forEach(char => {
       const isOwned = owned.includes(char.id);
       const card = document.createElement('div');
       card.className = 'character-card' + (isOwned ? '' : ' locked');
@@ -1573,7 +2146,7 @@
         ? `<div class="character-avatar piece-img" style="background-image:url('${char.image}')"></div>`
         : `<div class="character-avatar">${char.icon}</div>`;
       
-      const classBadge = char.className ? `<span class="char-class-tag" style="${classTagStyle(char.className)}">${char.className}</span>` : '';
+      const classBadge = classBadgeHtml(char.className);
       
       card.innerHTML = `
         ${avatarHTML}
@@ -1606,7 +2179,7 @@
   }
 
   function rarityName(r) {
-    return { common: '普通', rare: '稀有', epic: '史诗', legendary: '传说', boss: 'BOSS' }[r] || r;
+    return { common: '普通', rare: '稀有', epic: '史诗', legendary: '传说', mythic: '神话', boss: 'BOSS' }[r] || r;
   }
 
   // ============ v32.26 AI 难度选择 ============
@@ -2351,6 +2924,12 @@
   function onGameStart(data) {
     // 隐藏加载界面（v33.10：经验条先冲到 100% 再收起，避免瞬间跳变）
     try { if (window.BattleLoading) window.BattleLoading.complete(); else hideGameLoading(); } catch (e) { hideGameLoading(); }
+
+    // v33.79 PVE 每关任务说明：开局弹出本关「怎么赢 / 特殊机制 / 失败条件」
+    if (State._pveTaskBrief && State.selectedMode === 'pve') {
+      var _tb = State._pveTaskBrief;
+      showToast('🎯 ' + (_tb.how || '') + '\n🔧 ' + (_tb.mech || '') + '\n⚠️ ' + (_tb.fail || ''), 'info', 6000);
+    }
     
     // 重置前端状态（清空上一局残留）
     // v33.39：统一清场——棋子位置快照、特效层、死亡皮肤、相机、MISS 窗口等全部复位，
@@ -2380,6 +2959,7 @@
     setCloneModeChrome(false);
     const _staleCloneBar = $('clone-control-bar');
     if (_staleCloneBar) _staleCloneBar.remove();
+    State.visionRevealed = {}; // v34.21 新局清空火/电磁点亮的视野
     
     State.game = {
       board: data.board,
@@ -2391,6 +2971,8 @@
       roomId: data.roomId,
       mode: data.mode, // v29：模式存入（村庄守卫战显示复活次数依赖此字段）
       evolutionMode: data.evolutionMode || null, // v32.19 终极进化子模式 1v1/2v2/ffa
+      brawlMode: data.brawlMode || null, // v33.79 无极限乱斗子模式
+      brawlMapId: data.brawlMapId || null, // v34.32 5v5 团战固定地图 id（界面/回放据此识别 10x10 固定图）
       // S5：村庄建筑/守方出生列/小地刺——startGame快照携带，此前丢失导致塔不显示
       villageBuildings: data.villageBuildings || [],
       defenderSpawnX: data.defenderSpawnX,
@@ -2403,9 +2985,18 @@
       breathZones: data.breathZones || [],
       enderBreathZones: data.enderBreathZones || [],
       frostZones: data.frostZones || [],
+      // v34.18 时间行者：传送门 / 可倒流回合快照摘要
+      portals: data.portals || [],
+      timeSnapshots: data.timeSnapshots || [],
+      // v34.19 恐惧魔王·地狱空间决斗状态（新局清空，避免跨局残留视角）
+      hellDuel: null,
+      // v34.25 已放置未引爆的 TNT（新局清空）
+      plantedTnts: [],
       // v32.26 天候 + 祭坛
       weather: data.weather || null,
       altar: data.altar || null,
+      // v33.79 无极限乱斗：古城多祭坛
+      altars: data.altars || null,
       aiDifficulty: data.aiDifficulty || 'normal',
       // v32.88 PVE 队友托管（null = 非 PVE 对局，不显示开关）
       pveAllyAuto: (data.pveAllyAuto === undefined ? null : data.pveAllyAuto),
@@ -2420,6 +3011,7 @@
     renderContractHud();
     // 重置棋盘缓存，新游戏需要重建
     _boardCellsReady = false;
+    _cellElCache = []; // v33.77 大地图格子缓存随新局清空
     // v32.89：新对局浮层内容会变，布局缓存必须失效并允许重新校准一次
     invalidateBoardLayout();
     _boardCalibrated = false;
@@ -2439,6 +3031,9 @@
     _renderedSummonIds = new Set();
     _renderedPanelIds = new Set();
     _handHash = '';
+    // v34.31 发牌特效：新一局重置手牌 uid 快照，确保开局整手牌播发牌动画
+    _prevHandUids = [];
+    _handDealInit = false;
     $('game-board').innerHTML = '';
     $('pieces-layer').innerHTML = '';
     $('players-bar').innerHTML = '';
@@ -2477,6 +3072,8 @@
     // v32.59 PVE 关卡：开局即渲染首领血条（首个 game_update 前也能看到）
     if (State.game.mode === 'pve' && window.PVE && typeof window.PVE.syncBossBar === 'function') {
       try { window.PVE.syncBossBar(State.game.players); } catch (e) {}
+      // v34.29 BOSS 血条出现/消失后重算顶部占用高度，棋盘与左右栏自动避让
+      invalidateBoardLayout(); scheduleUIRender();
     }
     // v32.26：天候横幅 + 祭坛/地形特殊标记
     renderWeatherBanner();
@@ -2704,7 +3301,18 @@
     _lastWeatherId = w.id || 'clear';
   }
 
-  // ============ v33.50 八段时间指示：早晨/上午/中午/下午/黄昏/子夜/午夜/黎明 ============
+  // ============ v34.17 圆形日相/月相时钟：12个边框点表示小时，无文字 ============
+  // 8 时段按 12 点表盘顺时针推进：黎明(左9)→早晨(10)→上午(11)→中午(顶0)→下午(1)→黄昏(右3)→子夜(5)→午夜(底6)
+  var TIME_CLOCK_PHASES = {
+    dawn:      { img: 'images/time/sun_dawn.svg',      dot: 9 },
+    morning:   { img: 'images/time/sun_morning.svg',   dot: 10 },
+    forenoon:  { img: 'images/time/sun_forenoon.svg',  dot: 11 },
+    noon:      { img: 'images/time/sun_noon.svg',      dot: 0 },
+    afternoon: { img: 'images/time/sun_afternoon.svg', dot: 1 },
+    dusk:      { img: 'images/time/sun_dusk.svg',      dot: 3 },
+    ziye:      { img: 'images/time/moon_ziye.svg',     dot: 5 },
+    midnight:  { img: 'images/time/moon_midnight.svg', dot: 6 }
+  };
   var _lastDayNightId = null;
   function renderDayNightIndicator(animate) {
     var dn = State.game && State.game.dayNight;
@@ -2719,10 +3327,22 @@
     if (!el) return;
     if (!dn) { el.style.display = 'none'; return; }
     el.style.display = 'inline-flex';
-    el.textContent = (dn.icon || '') + ' ' + (dn.name || '');
+    var phase = TIME_CLOCK_PHASES[dn.id] || TIME_CLOCK_PHASES.morning;
+    var dotsEl = el.querySelector('.dn-clock-dots');
+    if (dotsEl && dotsEl.children.length !== 12) {
+      var dh = '';
+      for (var i = 0; i < 12; i++) dh += '<i class="dn-dot" style="--i:' + i + '"></i>';
+      dotsEl.innerHTML = dh;
+    }
+    var img = el.querySelector('.dn-phase-img');
+    if (img && img.getAttribute('src') !== phase.img) img.setAttribute('src', phase.img);
+    if (dotsEl) {
+      for (var k = 0; k < dotsEl.children.length; k++) {
+        dotsEl.children[k].classList.toggle('active', k === phase.dot);
+      }
+    }
     el.setAttribute('data-phase', dn.id || 'morning');
     if (dn.color) el.style.borderColor = dn.color;
-    el.title = (dn.name || '') + '（每个大回合推进一个时段）';
     if (animate && _lastDayNightId !== null && _lastDayNightId !== dn.id) {
       el.classList.remove('daynight-flash');
       void el.offsetWidth;
@@ -2734,25 +3354,31 @@
     _lastDayNightId = dn.id || 'morning';
   }
   window.__renderDayNightIndicator = renderDayNightIndicator;
+  window.TIME_CLOCK_PHASES = TIME_CLOCK_PHASES;
 
   // v32.26 祭坛格子高亮（占领者描边）
   function renderAltarCells() {
     var board = $('game-board');
     if (!board) return;
-    var altar = State.game && State.game.altar;
     board.querySelectorAll('.board-cell.altar').forEach(function(c) {
       c.classList.remove('altar-owned', 'altar-mine');
       c.removeAttribute('data-holder');
     });
-    if (!altar) return;
-    var cellEl = board.querySelector('.board-cell[data-x="' + altar.x + '"][data-y="' + altar.y + '"]');
-    if (!cellEl) return;
-    cellEl.classList.add('altar');
-    if (altar.holderId) {
-      cellEl.classList.add('altar-owned');
-      if (altar.holderId === State.game.myId) cellEl.classList.add('altar-mine');
-      cellEl.setAttribute('data-holder', altar.holderName || '');
-    }
+    // v33.79 无极限乱斗：古城九座祭坛分别渲染占领态
+    var altars = (State.game && State.game.altars && State.game.altars.length)
+      ? State.game.altars
+      : ((State.game && State.game.altar) ? [State.game.altar] : []);
+    altars.forEach(function(altar) {
+      if (!altar) return;
+      var cellEl = board.querySelector('.board-cell[data-x="' + altar.x + '"][data-y="' + altar.y + '"]');
+      if (!cellEl) return;
+      cellEl.classList.add('altar');
+      if (altar.holderId) {
+        cellEl.classList.add('altar-owned');
+        if (altar.holderId === State.game.myId) cellEl.classList.add('altar-mine');
+        cellEl.setAttribute('data-holder', altar.holderName || '');
+      }
+    });
   }
 
   // v32.26 地形改造落地：把指定格换成新地形（水域→岩浆 / 岩浆→平原）
@@ -2799,9 +3425,18 @@
     var board = $('game-board');
     if (!board || !State.game || !State.game.board) return;
     var terrainCls = ['plain', 'lava', 'mountain', 'water', 'forest', 'sand', 'fog', 'ice', 'poison', 'altar', 'void'];
+    // v33.77 炮台实体索引：按坐标直取，渲染耐久条/占领态
+    var ib = State.game.islandBattle;
+    var turretMap = null;
+    if (ib && ib.turrets && ib.turrets.length) {
+      turretMap = {};
+      ib.turrets.forEach(function (t) { turretMap[t.x + ',' + t.y] = t; });
+    }
     State.game.board.forEach(function(row, y) {
       row.forEach(function(cell, x) {
-        var el = board.querySelector('.board-cell[data-x="' + x + '"][data-y="' + y + '"]');
+        // v33.77：命中缓存走 O(1) 索引；缓存缺失（兼容旧路径）才回退 querySelector
+        var el = (_cellElCache[y] && _cellElCache[y][x])
+          || board.querySelector('.board-cell[data-x="' + x + '"][data-y="' + y + '"]');
         if (!el) return;
         if (!el.classList.contains(cell.id)) {
           terrainCls.forEach(function(c) { el.classList.remove(c); });
@@ -2815,6 +3450,37 @@
           el.removeAttribute('data-burn');
         }
         el.classList.toggle('fog-dispelled', cell.fogDispel > 0);
+        // v33.70 第十三章反攻：格子专属机制 mech → im-* class（即时呈现地形改写）
+        var im = cell.mech ? ('im-' + cell.mech) : '';
+        var prevIm = el.getAttribute('data-im') || '';
+        if (prevIm !== im) {
+          if (prevIm) el.classList.remove(prevIm);
+          if (im) el.classList.add(im);
+          el.setAttribute('data-im', im);
+        }
+        // v33.77 炮台耐久条 / 占领态：只在 fort 关且有实体时写入
+        var t = turretMap ? turretMap[x + ',' + y] : null;
+        if (t) {
+          if (!t.alive) {
+            el.classList.add('turret-destroyed');
+            el.classList.remove('turret-owned');
+            el.removeAttribute('data-turret-hp');
+          } else {
+            el.classList.remove('turret-destroyed');
+            el.classList.toggle('turret-owned', t.owner === 0);
+            var pct = Math.max(0, Math.min(100, Math.round((t.hp || 0) / Math.max(1, t.maxHp || 1) * 100)));
+            var hpAttr = pct + '%';
+            if (el.getAttribute('data-turret-hp') !== hpAttr) {
+              el.setAttribute('data-turret-hp', hpAttr);
+              el.style.setProperty('--turret-hp', hpAttr);
+            }
+          }
+        } else {
+          el.classList.remove('turret-destroyed', 'turret-owned');
+          if (el.hasAttribute('data-turret-hp')) el.removeAttribute('data-turret-hp');
+        }
+        // v34.11 视野机制：视野外的地块变暗（仅视觉，不阻断范围类技能的选点/命中）
+        el.classList.toggle('vision-dark', !isCellInMyVision(x, y));
       });
     });
   }
@@ -2910,7 +3576,15 @@
     // v32.94 阎魔刀装备技能 + 连招特殊技
     yamato_slash: 'slash', yamato_thrust: 'slash', yamato_lift: 'slash',
     void_blade: 'void', samidare: 'slash', phantom_blade: 'void',
-    dimensional_slash: 'void', dimensional_slash_max: 'void'
+    dimensional_slash: 'void', dimensional_slash_max: 'void',
+    // v33.61 蛇刃Him
+    sh_dash: 'void', sh_sweep: 'slash', sh_heavy: 'slash', sh_charge: 'lightning',
+    sh_bind: 'shield', sh_extend: 'void', sh_coil: 'void', sh_hook: 'void', sh_storm: 'void',
+    // v33.73 SSR
+    snot_bullet: 'water', snot_make: 'nature', thigh_slap: 'void', sneeze_cannon: 'wind',
+    // v34.10 NULL 黑暗君主：全部技能走虚空/黑雾表现
+    null_annihilate: 'void', null_smoke: 'void', null_spread: 'void', null_reign: 'void',
+    null_nihil_burst: 'void'
   };
   function skillVfxKind(skillId, element) {
     if (SKILL_VFX_MAP[skillId]) return SKILL_VFX_MAP[skillId];
@@ -2951,21 +3625,410 @@
     layer.appendChild(el);
     setTimeout(function () { el.remove(); }, 900);
   }
+  // v33.57 角色专属符号：每个 sigil 用一枚 unicode 符号表现角色身份，随技能演出浮现
+  var SIGIL_GLYPH = {
+    pick:'⛏', diamond:'◆', bow:'➶', fang:'🦷', sun:'☀', eye:'◉', blade:'⚔', skull:'☠',
+    code:'⌘', flame:'🔥', twin:'◈', crown:'♛', mask:'🎭', rage:'✹', dagger:'🗡', trident:'🔱',
+    snow:'❄', leaf:'🍃', cloak:'✦', creeper:'☣', moon:'☾', dragon:'🐉', bolt:'⚡',
+    emerald:'💚', storm:'🌪', sword:'🗡', screen:'📺', puffer:'🐡', puppet:'🗿', star:'✧', snake:'🐍'
+  };
+
+  // v33.57 通用精致化：施法者脚底符文阵 + 上升光柱 + 角色专属符号。
+  // 全部坐标取 pieceCenterInLayer（屏幕空间，已含 zoom），CSS 只 scale(--fxm)，禁乘 --fxz。
+  // 节点走 fxTake/parkLater 对象池，保证 resetBattlePresentation/fxClearPools 能跨局清场。
+  function spawnCasterSigil(casterId, theme, isUltimate) {
+    var c = pieceCenterInLayer(casterId);
+    var layer = $('effects-layer');
+    if (!c || !layer) return;
+    var glyph = SIGIL_GLYPH[theme.sigil] || '✧';
+
+    // v33.65 新增 0) 施法瞬间闪光：角色主色径向爆闪，普通技能也有，强化出手反馈
+    var flash = fxTake(layer);
+    if (flash) {
+      flash.className = 'vfx-cast-flash' + (isUltimate ? ' is-ult' : '');
+      flash.style.left = c.x + 'px'; flash.style.top = c.y + 'px';
+      flash.style.setProperty('--vc', theme.main);
+      flash.style.setProperty('--vg', theme.glow);
+      parkLater(flash, isUltimate ? 700 : 520);
+    }
+    // v33.65 新增 大招冲击波：施法者脚下双层外扩环，延迟于闪光出现
+    if (isUltimate) {
+      var shock = fxTake(layer);
+      if (shock) {
+        shock.className = 'vfx-ult-shock';
+        shock.style.left = c.x + 'px'; shock.style.top = c.y + 'px';
+        shock.style.setProperty('--vc', theme.main);
+        shock.style.setProperty('--vg', theme.glow);
+        shock.style.animationDelay = '0.08s';
+        parkLater(shock, 1300);
+      }
+    }
+
+    // 1) 旋转符文阵（双层圆环 + 内嵌符号）
+    var rune = fxTake(layer);
+    if (rune) {
+      rune.className = 'vfx-rune' + (isUltimate ? ' is-ult' : '');
+      rune.style.left = c.x + 'px'; rune.style.top = c.y + 'px';
+      rune.style.setProperty('--vc', theme.main);
+      rune.style.setProperty('--vg', theme.glow);
+      rune.textContent = glyph;
+      parkLater(rune, isUltimate ? 1500 : 1100);
+    }
+    // 2) 上升能量光柱（从脚下冲天）
+    var pillar = fxTake(layer);
+    if (pillar) {
+      pillar.className = 'vfx-pillar' + (isUltimate ? ' is-ult' : '');
+      pillar.style.left = c.x + 'px'; pillar.style.top = c.y + 'px';
+      pillar.style.setProperty('--vc', theme.main);
+      pillar.style.setProperty('--vg', theme.glow);
+      parkLater(pillar, isUltimate ? 1200 : 900);
+    }
+    // 3) 符号向上飘散（大招 3 枚，普通 1 枚）
+    var n = isUltimate ? 3 : 1;
+    for (var i = 0; i < n; i++) {
+      (function (idx) {
+        var g = fxTake(layer);
+        if (!g) return;
+        g.className = 'vfx-sigil-rise' + (isUltimate ? ' is-ult' : '');
+        g.style.left = c.x + 'px'; g.style.top = c.y + 'px';
+        g.style.setProperty('--vc', theme.main);
+        g.style.setProperty('--vg', theme.glow);
+        g.style.setProperty('--sx', ((idx - (n - 1) / 2) * 26) + 'px');
+        g.style.animationDelay = (idx * 0.12) + 's';
+        g.textContent = glyph;
+        parkLater(g, 1500 + idx * 120);
+      })(i);
+    }
+  }
+
+  // 命中目标：十字冲击 + 角色符号爆点，替代原来单薄的命中环
+  function spawnHitCross(targetId, theme, kind, isUltimate, idx) {
+    var c = pieceCenterInLayer(targetId);
+    var layer = $('effects-layer');
+    if (!c || !layer) return;
+    var cross = fxTake(layer);
+    if (cross) {
+      cross.className = 'vfx-hit-cross' + (isUltimate ? ' is-ult' : '');
+      cross.style.left = c.x + 'px'; cross.style.top = c.y + 'px';
+      cross.style.setProperty('--vc', theme.main);
+      cross.style.setProperty('--vg', theme.glow);
+      cross.style.animationDelay = (idx * 0.05) + 's';
+      parkLater(cross, 900 + idx * 50);
+    }
+    // v33.65 命中处追加外扩冲击环：让命中反馈更有层次，不再只有十字
+    var halo = fxTake(layer);
+    if (halo) {
+      halo.className = 'vfx-hit-halo' + (isUltimate ? ' is-ult' : '');
+      halo.style.left = c.x + 'px'; halo.style.top = c.y + 'px';
+      halo.style.setProperty('--vc', theme.main);
+      halo.style.setProperty('--vg', theme.glow);
+      halo.style.animationDelay = (0.04 + idx * 0.05) + 's';
+      parkLater(halo, 1000 + idx * 50);
+    }
+  }
+
+  // ============ v33.90 漫画风技能特效：按角色风格族差异化 + 渐变 + 张力打击感 ============
+  // 把每个角色主题 family 归入 6 大漫画视觉族；每族有独立的集中线/星形/描边语言，
+  // 再叠加角色主色 --vc，做到「角色技能也有不同风格」。
+  var MANGA_FAMILY_MAP = {
+    // 锐利斩击：速度线 + V 字刀锋
+    adventure:'slash', steel:'slash', sword:'slash', rage:'slash', chara:'slash', puppet:'slash',
+    // 烈焰爆燃：放射集中线 + 爆星
+    fire:'flame', boom:'flame', gold:'flame', volt:'flame', storm:'flame', dragon:'flame',
+    // 冰霜结晶：棱面 + 冷光
+    frost:'frost',
+    // 虚空暗影：墨色晕染 + 裂纹
+    void:'void', shadow:'void', wither:'void', glitch:'void', illusion:'void',
+    // 圣光自然：星芒 + 光芒
+    holy:'holy', nature:'holy', emerald:'holy', moon:'holy', toxic:'holy',
+    // 其余（undertale / arcane）走奥术能量族
+    undertale:'arcane', arcane:'arcane'
+  };
+  function mangaFamily(theme) {
+    return MANGA_FAMILY_MAP[theme && theme.family] || 'arcane';
+  }
+
+  // ============ v33.91 角色专属普攻演出 + 重击强化 ============
+  // 每个角色按 CHARACTER_THEMES 的 family / main / sigil 得到独有的普攻刀光色调与命中印记，
+  // 叠加在原 createSwordSlash（中性刀光）之上；重击（暴击/≥15伤害）额外触发漫画冲击层。
+  // 坐标统一走 pieceCenterInLayer（屏幕空间已含 zoom），长度类 CSS 只用 --fxm，节点走对象池。
+  var SIGIL_GLYPH = {
+    pick:'⛏', diamond:'◆', bow:'➶', fang:'✦', sun:'☀', eye:'◉', blade:'⚔', skull:'☠',
+    code:'#', flame:'♨', twin:'❖', void:'✧', crown:'♛', mask:'◈', rage:'✹', dagger:'⚔',
+    trident:'⚱', snow:'❄', leaf:'❧', cloak:'✥', creeper:'✣', moon:'☾', dragon:'✧', bolt:'⚡',
+    emerald:'💠', screen:'▣', puffer:'✺', puppet:'✜', sword:'⚔', water:'≈', star:'✦', storm:'✺'
+  };
+  function atkProfile(attackerId) {
+    var p = State.game && State.game.players && State.game.players.find(function (x) {
+      return x && x.id === attackerId;
+    });
+    var theme = charTheme(p && (p.characterId || (p.character && p.character.id)));
+    return {
+      theme: theme,
+      fam: mangaFamily(theme),
+      glyph: SIGIL_GLYPH[theme.sigil] || '✦',
+      main: theme.main,
+      glow: theme.glow,
+      rgb: theme.rgb
+    };
+  }
+  // 角色专属普攻：在目标处绘制带角色主色的弧形刀光 + sigil 命中钉 + 双色迸射粒子
+  function spawnSignatureAttack(attackerId, targetId, isHeavy) {
+    // v34.06 水墨破阵：蝶一水墨皮肤普攻已在 handleAttackEvent 用墨点特效替代，避免叠彩色刀光
+    if (casterHasInkSkin(attackerId) && State.game && State.game.players &&
+      State.game.players.some(function (p) { return p.id === attackerId && p.characterId === 'lidie1'; })) return;
+    var c = pieceCenterInLayer(targetId);
+    var layer = $('effects-layer');
+    if (!c || !layer) return;
+    var prof = atkProfile(attackerId);
+    var ang = angleBetween(attackerId, targetId, c);
+    // 1) 角色专属弧形刀光（沿攻击方向，主色渐变）
+    var arc = fxTake(layer);
+    if (arc) {
+      arc.className = 'vfx-atk-arc af-' + prof.fam + (isHeavy ? ' is-heavy' : '');
+      arc.style.left = c.x + 'px'; arc.style.top = c.y + 'px';
+      arc.style.setProperty('--vc', prof.main);
+      arc.style.setProperty('--vg', prof.glow);
+      arc.style.setProperty('--vr', prof.rgb);
+      arc.style.setProperty('--aang', ang + 'deg');
+      arc.style.animationDelay = '0.02s';
+      parkLater(arc, 520);
+    }
+    // 2) sigil 命中钉：角色专属符号，短暂浮现后消散
+    var mark = fxTake(layer);
+    if (mark) {
+      mark.className = 'vfx-atk-sigil af-' + prof.fam + (isHeavy ? ' is-heavy' : '');
+      mark.style.left = c.x + 'px'; mark.style.top = c.y + 'px';
+      mark.style.setProperty('--vc', prof.main);
+      mark.style.setProperty('--vg', prof.glow);
+      mark.textContent = prof.glyph;
+      mark.style.animationDelay = '0.05s';
+      parkLater(mark, 560);
+    }
+    // 3) 柔和迸射粒子：少量低透明，贴合棋盘不喧宾夺主（FX.burst 无 color 参数，用 alpha 收敛）
+    if (window.FX) {
+      try {
+        window.FX.burst(c.x, c.y, 'spark', isHeavy ? 9 : 5,
+          { speed: isHeavy ? 130 : 90, spread: Math.PI * 2, alpha: 0.55, sizeMul: 0.8 });
+      } catch (e) {}
+    }
+  }
+  // 重击强化：漫画冲击层——超大墨色描边星爆 + 双层集中线 + 刚性冲击环，仅暴击/高伤触发
+  function spawnHeavyImpact(targetId, isCritical) {
+    var c = pieceCenterInLayer(targetId);
+    var layer = $('effects-layer');
+    if (!c || !layer) return;
+    // 重击取目标最近受击时的攻击者主题；无则从目标自身主题兜底，保证颜色合理
+    var prof = atkProfile((window._lastAttackerId != null) ? window._lastAttackerId : targetId);
+    // 1) 巨型星爆（clip-path 多角星 + 墨色描边 + 高光芯）
+    var star = fxTake(layer);
+    if (star) {
+      star.className = 'vfx-heavy-star hf-' + prof.fam + (isCritical ? ' is-crit' : '');
+      star.style.left = c.x + 'px'; star.style.top = c.y + 'px';
+      star.style.setProperty('--vc', prof.main);
+      star.style.setProperty('--vg', prof.glow);
+      star.style.setProperty('--mrot', (Math.random() * 60 - 30).toFixed(1) + 'deg');
+      parkLater(star, 760);
+    }
+    // 2) 双层集中线（外圈慢、内圈快，形成冲击纵深）
+    [0, 0.07].forEach(function (delay, i) {
+      var lines = fxTake(layer);
+      if (lines) {
+        lines.className = 'vfx-heavy-lines hf-' + prof.fam + (i ? ' is-inner' : '');
+        lines.style.left = c.x + 'px'; lines.style.top = c.y + 'px';
+        lines.style.setProperty('--vc', prof.main);
+        lines.style.setProperty('--vg', prof.glow);
+        lines.style.setProperty('--mrot', (Math.random() * 90 - 45).toFixed(1) + 'deg');
+        lines.style.animationDelay = delay + 's';
+        parkLater(lines, 800 + delay * 1000);
+      }
+    });
+    // 3) 刚性冲击环
+    var ring = fxTake(layer);
+    if (ring) {
+      ring.className = 'vfx-heavy-ring hf-' + prof.fam;
+      ring.style.left = c.x + 'px'; ring.style.top = c.y + 'px';
+      ring.style.setProperty('--vc', prof.main);
+      ring.style.setProperty('--vg', prof.glow);
+      parkLater(ring, 720);
+    }
+  }
+  function angleBetween(attackerId, targetId, targetCenter) {
+    var a = pieceCenterInLayer(attackerId);
+    if (!a || !targetCenter) return 0;
+    return Math.atan2(targetCenter.y - a.y, targetCenter.x - a.x) * 180 / Math.PI;
+  }
+  // v33.93 天机屠龙炮专属特效：炮口蓄能光球 → 贯穿光束 → 命中龙形星爆 + 冲击环 + 火星迸射。
+  // 坐标取 pieceCenterInLayer（屏幕空间已含 zoom），长度类 CSS 只用 --fxm；节点走对象池跨局清场。
+  function playDragonCannonFx(casterId, targetId) {
+    var from = pieceCenterInLayer(casterId);
+    var to = pieceCenterInLayer(targetId);
+    var layer = $('effects-layer');
+    if (!to || !layer) return;
+    // 炮手缺失时以目标正上方作光束起点，保证命中演出仍在
+    if (!from) from = { x: to.x, y: to.y - 120 };
+    var dx = to.x - from.x, dy = to.y - from.y;
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+    // 1) 炮口蓄能光球
+    var muzzle = fxTake(layer);
+    if (muzzle) {
+      muzzle.className = 'dc-muzzle';
+      muzzle.style.left = from.x + 'px'; muzzle.style.top = from.y + 'px';
+      parkLater(muzzle, 520);
+    }
+    // 2) 贯穿光束：炮口→目标，长度用 --fxm（屏幕空间缩放），旋转到目标方向
+    var beam = fxTake(layer);
+    if (beam) {
+      beam.className = 'dc-beam';
+      beam.style.left = from.x + 'px'; beam.style.top = from.y + 'px';
+      beam.style.setProperty('--dclen', len.toFixed(1) + 'px');
+      beam.style.setProperty('--dcrot', ang.toFixed(1) + 'deg');
+      parkLater(beam, 620);
+    }
+    // 3) 命中龙形星爆（延后到光束抵达）
+    setTimeout(function () {
+      if (!to || !layer || !$('effects-layer')) return;
+      var burst = fxTake(layer);
+      if (burst) {
+        burst.className = 'dc-burst';
+        burst.style.left = to.x + 'px'; burst.style.top = to.y + 'px';
+        parkLater(burst, 780);
+      }
+      var ring = fxTake(layer);
+      if (ring) {
+        ring.className = 'dc-ring';
+        ring.style.left = to.x + 'px'; ring.style.top = to.y + 'px';
+        parkLater(ring, 760);
+      }
+      // 火星迸射（低透明，贴合场景）
+      if (window.FX) {
+        try { window.FX.burst(to.x, to.y, 'fire', 22, { speed: 200, spread: Math.PI * 2, alpha: 0.7, sizeMul: 1.1 }); } catch (e) {}
+      }
+    }, 380);
+  }
+  // v33.91 测试钩子：暴露角色专属普攻映射 + 触发演示，供专项断言与视觉验证
+  try {
+    window.__mangaTest = {
+      family: mangaFamily, map: MANGA_FAMILY_MAP, sigilGlyph: SIGIL_GLYPH,
+      profile: atkProfile,
+      burst: function (pieceId, famName, isUltimate) {
+        var demoTheme = { main: '#c77dff', glow: 'rgba(180,100,255,.85)', family: famName || 'void' };
+        var inv = {}; for (var k in MANGA_FAMILY_MAP) inv[MANGA_FAMILY_MAP[k]] = k;
+        demoTheme.family = inv[famName] || famName || 'void';
+        spawnMangaBurst(pieceId, demoTheme, 'slash', !!isUltimate, 'hit', 0);
+      },
+      attack: function (pieceId, isHeavy) { spawnSignatureAttack(pieceId, pieceId, !!isHeavy); },
+      heavy: function (pieceId, isCrit) { spawnHeavyImpact(pieceId, !!isCrit); }
+    };
+  } catch (e) {}
+  // 施法起手 / 命中爆点：漫画放射集中线 + 星形爆点 + 墨色描边冲击环。
+  // 坐标取 pieceCenterInLayer（屏幕空间已含 zoom），长度类 CSS 只用 --fxm；节点走对象池。
+  function spawnMangaBurst(pieceId, theme, kind, isUltimate, mode, idx) {
+    var c = pieceCenterInLayer(pieceId);
+    var layer = $('effects-layer');
+    if (!c || !layer) return;
+    var fam = mangaFamily(theme);
+    var delay = (idx || 0) * 0.05 + (mode === 'hit' ? 0.06 : 0);
+    // 1) 放射集中线（漫画张力核心）：命中必定出现，施法仅大招出现
+    if (mode === 'hit' || isUltimate) {
+      var lines = fxTake(layer);
+      if (lines) {
+        lines.className = 'vfx-manga-lines mf-' + fam + (isUltimate ? ' is-ult' : '');
+        lines.style.left = c.x + 'px'; lines.style.top = c.y + 'px';
+        lines.style.setProperty('--vc', theme.main);
+        lines.style.setProperty('--vg', theme.glow);
+        lines.style.setProperty('--mrot', (Math.random() * 90 - 45).toFixed(1) + 'deg');
+        lines.style.animationDelay = delay + 's';
+        parkLater(lines, 720 + delay * 1000);
+      }
+    }
+    // 2) 星形爆点（命中瞬间的高光钉）：clip-path 多角星，白芯 + 角色色渐变
+    if (mode === 'hit') {
+      var star = fxTake(layer);
+      if (star) {
+        star.className = 'vfx-manga-star mf-' + fam + (isUltimate ? ' is-ult' : '');
+        star.style.left = c.x + 'px'; star.style.top = c.y + 'px';
+        star.style.setProperty('--vc', theme.main);
+        star.style.setProperty('--vg', theme.glow);
+        star.style.setProperty('--mrot', (Math.random() * 40 - 20).toFixed(1) + 'deg');
+        star.style.animationDelay = delay + 's';
+        parkLater(star, 620 + delay * 1000);
+      }
+    }
+    // 3) 墨色描边冲击环：黑色粗描边 + 角色色内环，漫画「击」字感
+    var ring = fxTake(layer);
+    if (ring) {
+      ring.className = 'vfx-manga-ring mf-' + fam + (isUltimate ? ' is-ult' : '');
+      ring.style.left = c.x + 'px'; ring.style.top = c.y + 'px';
+      ring.style.setProperty('--vc', theme.main);
+      ring.style.setProperty('--vg', theme.glow);
+      ring.style.animationDelay = delay + 's';
+      parkLater(ring, 680 + delay * 1000);
+    }
+  }
+
   // 施法者蓄力环 + 元素粒子；每个命中目标追加命中环、光束与迸发粒子
+  // v33.57：叠加角色专属符文阵 / 光柱 / 符号 / 命中十字，全角色通用精致化
+  // v33.90：叠加漫画风集中线 / 星形爆点 / 描边冲击环（按角色风格族差异化）
   function playSkillVfx(d, skillId, isUltimate, targets) {
     if (!State.game || !State.game.players) return;
     var kind = skillVfxKind(skillId, d && d.element);
+    // 直接从施法者 playerId 取角色主题，不依赖可能被并发事件污染的全局 _fxCharId
+    var caster = (State.game.players || []).find(function (p) { return p && p.id === d.playerId; });
+    var theme = charTheme(caster && (caster.characterId || (caster.character && caster.character.id)));
     spawnVfxRing(d.playerId, kind, 0);
     if (isUltimate) spawnVfxRing(d.playerId, kind, 0.18);
+    spawnCasterSigil(d.playerId, theme, isUltimate);
+    spawnMangaBurst(d.playerId, theme, kind, isUltimate, 'cast', 0);
     var c0 = pieceCenterInLayer(d.playerId);
+    // v33.65 保持粒子数量不变：仅以细节层（闪光/冲击波/命中环）增强，不放大、不增密
     if (c0) spawnBurstAt(c0.x, c0.y, 'vfx-' + kind, isUltimate ? 18 : 9);
     (targets || []).slice(0, 6).forEach(function (t, idx) {
       if (!t || t.id == null) return;
       spawnVfxRing(t.id, kind, 0.08 + idx * 0.05);
       spawnVfxStreak(t.id, kind);
+      spawnHitCross(t.id, theme, kind, isUltimate, idx);
+      spawnMangaBurst(t.id, theme, kind, isUltimate, 'hit', idx);
       var ct = pieceCenterInLayer(t.id);
       if (ct) spawnBurstAt(ct.x, ct.y, 'vfx-' + kind, 7);
     });
+  }
+
+  // v33.66 大量伤害溅血：单次高伤害命中时喷出成片红色血滴 + 命中血雾。
+  // 坐标来自 pieceCenterInLayer（屏幕空间已含 zoom），长度类 CSS 只用 --fxm；
+  // 血滴走 fxTake/parkLater 对象池，跨局自动清场。threshold 由调用方按伤害判定。
+  var BLOOD_SPLASH_THRESHOLD = 15; // 单次伤害≥15 视为"大量伤害"
+  function spawnBloodSplash(targetId, damage) {
+    if (!fxUnitInVision(targetId)) return; // v34.15 视野外不显示溅血
+    var c = pieceCenterInLayer(targetId);
+    var layer = $('effects-layer');
+    if (!c || !layer) return;
+    var heavy = (damage || 0) >= 30;
+    // 命中中心血雾
+    var burst = fxTake(layer);
+    if (burst) {
+      burst.className = 'vfx-blood-burst';
+      burst.style.left = c.x + 'px'; burst.style.top = c.y + 'px';
+      parkLater(burst, 700);
+    }
+    // 四散血滴：普通12颗 / 重击20颗，重击额外加4颗大血滴
+    var n = heavy ? 20 : 12;
+    for (var i = 0; i < n; i++) {
+      var el = fxTake(layer);
+      if (!el) break;
+      var ang = Math.random() * Math.PI * 2;
+      var dist = (heavy ? 34 : 24) + Math.random() * (heavy ? 46 : 30);
+      el.className = 'vfx-particle vfx-blood-splash' + (heavy && i % 4 === 0 ? ' is-heavy' : '');
+      el.style.left = c.x + 'px'; el.style.top = c.y + 'px';
+      el.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+      // 向上抛射为主，带重力回落（终点 y 略大于起点）
+      el.style.setProperty('--dy', ((Math.sin(ang) * dist * 0.7) - 8).toFixed(1) + 'px');
+      el.style.setProperty('--br', Math.round(120 + Math.random() * 180) + 'deg');
+      el.style.setProperty('--bsd', (0.62 + Math.random() * 0.3).toFixed(2) + 's');
+      el.style.animationDelay = (Math.random() * 0.07).toFixed(2) + 's';
+      parkLater(el, 1100);
+    }
   }
 
   // ============ v32.67 皮肤专属特效（仅装配对应皮肤时追加，不影响原特效） ============
@@ -3052,8 +4115,18 @@
     if (!anchor || !container) return null;
     var r = anchor.getBoundingClientRect();
     var cr = container.getBoundingClientRect();
+    // v34.16：视野隐藏(.vision-hidden → display:none)的棋子自身隐藏，返回 null 避免特效落到左上角；
+    // 仅判棋子自身 display，兼容历史测试在隐藏父容器里注入人工棋子的夹具
+    if (getComputedStyle(anchor).display === 'none') return null;
     // v33.55：附带棋子屏幕边长（已含 zoom），供击破剑尺寸与棋子对齐
     return { x: r.left - cr.left + r.width / 2, y: r.top - cr.top + r.height / 2, size: r.width || 48 };
+  }
+  // v34.31 普攻特效坐标加固：隐藏/零尺寸棋子不得产出 (0,0) 左上角特效
+  function fxPieceRect(el) {
+    if (!el || !el.getBoundingClientRect) return null;
+    if (getComputedStyle(el).display === 'none') return null;
+    var r = el.getBoundingClientRect();
+    return (r.width > 0 && r.height > 0) ? r : null;
   }
   // 粒子环绕敌人（末影龙MC战纪·龙息）：彩色圆点绕目标旋转后消散
   function spawnSkinOrbitFx(targetId, cls, dots) {
@@ -3170,6 +4243,8 @@
 
   // ============ 渲染棋盘 ============
   var _boardCellsReady = false;
+  // v33.77 大地图框架优化：按 [y][x] 缓存格子 DOM，renderTerrainStates 不再对每格做 querySelector
+  var _cellElCache = [];
   var _lastCellSize = 0;
   var _lastBoardKey = ''; // v32.50 棋盘样式签名（列x行@格子尺寸），未变化时跳过 DOM 写入
   var _boardSettleTimer = null; // v32.53 布局稳定后校准定时器
@@ -3187,6 +4262,8 @@
   function invalidateBoardLayout() {
     _chromeDims = null;
     _lastBoardKey = '';
+    // v34.31：布局失效时同步作废旧棋盘 rect 缓存，避免普攻特效按旧原点偏移到左上角
+    if (typeof clearBoardRectCache === 'function') clearBoardRectCache();
   }
 
   function getChromeDims() {
@@ -3196,9 +4273,23 @@
     var leftEl = document.querySelector('#game-screen .battle-left');
     var rightEl = document.querySelector('#game-screen .battle-right');
     var cEl = $('board-container');
+    // v34.29：漫画风 BOSS 血条移到顶栏下缘，计入顶部占用高度让棋盘/左右栏自动避让，避免压住「结束回合」
+    var topH = topEl ? topEl.getBoundingClientRect().height : 0;
+    var bossBarEl = $('gos-boss-bar');
+    var bossBarH = (bossBarEl && bossBarEl.getBoundingClientRect().height > 0)
+      ? bossBarEl.getBoundingClientRect().height : 0;
+    // v34.29：操作提示贴在手牌上沿（bottom:100% 不计入底栏高度），只计入超出底栏上沿的部分，避免压住棋盘又不过度挤占棋盘高度
+    var hintEl = $('action-hint');
+    var hintH = 0;
+    if (hintEl && hintEl.offsetParent !== null) {
+      var _hr = hintEl.getBoundingClientRect();
+      var _br = botEl ? botEl.getBoundingClientRect() : null;
+      hintH = _br ? Math.max(0, _br.top - _hr.top) : _hr.height;
+    }
     _chromeDims = {
-      th: topEl ? topEl.getBoundingClientRect().height : 0,
-      bh: botEl ? botEl.getBoundingClientRect().height : 0,
+      topH: topH,
+      th: topH + bossBarH,
+      bh: (botEl ? botEl.getBoundingClientRect().height : 0) + hintH,
       lw: leftEl ? leftEl.getBoundingClientRect().width : 0,
       rw: rightEl ? rightEl.getBoundingClientRect().width : 0,
       cw: cEl ? cEl.clientWidth : window.innerWidth,
@@ -3241,12 +4332,13 @@
     // v32.53 布局重构：不再用 innerWidth<768 分叉（横屏手机宽 844 会误判成 PC 走死 50px），
     // 一律按 board-container 的真实可用空间等比缩放 —— 棋盘永远正方形、完整显示、绝不裁切。
     const container = $('board-container');
-    let availW, availH;
+    let availW, availH, _boardDims = null;
     if (container && container.clientWidth > 0) {
       // v32.53 叠加式布局：棋盘铺满全屏，但顶/底栏 + 左右信息栏是浮在上面的，
       // 必须把浮层实际占用高度扣掉，否则地图会被 UI 遮住（"完整显示"的核心）
       // v32.89：浮层/容器尺寸走 ResizeObserver 缓存，热路径零强制同步布局读
       const dims = getChromeDims();
+      _boardDims = dims;
       // v33.16 地图最大化：呼吸空间 14→8，把更多高度让给棋盘（浮层仍不透明，棋盘不会越界）
       const pad = 8;
       availW = dims.cw - dims.lw - dims.rw - pad;
@@ -3278,6 +4370,10 @@
     cellSize = Math.max(18, Math.min(cellSize, 64));
     State.cellSize = cellSize;
 
+    // v33.75 后期章节大地图：加视觉精致化 class（只改边框/阴影/圆角，不动格子尺寸与坐标）
+    if (bCols >= 12 || bRows >= 10) board.classList.add('large-grid');
+    else board.classList.remove('large-grid');
+
     // v32.50 性能：格子尺寸/列数没变就不碰 DOM（此前每帧都写 --cell-size + gridTemplateColumns，
     // 会强制整张棋盘重新布局，AI 连招/拖动时明显掉帧）
     var _boardKey = boardCols() + 'x' + boardRows() + '@' + cellSize;
@@ -3285,12 +4381,22 @@
     _lastBoardKey = _boardKey;
     if (_boardStyleDirty) {
       document.documentElement.style.setProperty('--cell-size', cellSize + 'px');
+      // v34.29 局内 UI 边缘嵌合：暴露棋盘实际像素宽，让左右信息栏贴住棋盘左右边缘
+      var _boardW = bCols * (cellSize + 1) - 1;
+      document.documentElement.style.setProperty('--board-w', _boardW + 'px');
+      // v34.30 卡牌信息/大招锚定屏幕最右：把棋盘水平居中到「左栏预留～右栏预留」安全带，避免窄屏压边
+      var _d = _boardDims;
+      var _shiftX = _d ? Math.round((_d.lw + 2) + Math.max(0, (_d.cw - _d.rw - 2 - _d.lw - 2 - _boardW) / 2) - (_d.cw - _boardW) / 2) : 0;
+      document.documentElement.style.setProperty('--board-shift-x', _shiftX + 'px');
       board.style.gridTemplateColumns = `repeat(${boardCols()}, ${cellSize}px)`;
+      if (typeof applyZoom === 'function') applyZoom();
     }
     
     // 仅首次创建棋盘格子，后续不重建
     if (!_boardCellsReady) {
+      _cellElCache = []; // v33.77：重建时清空索引，写入 [y][x]
       State.game.board.forEach((row, y) => {
+        _cellElCache[y] = [];
         row.forEach((cell, x) => {
           const cellEl = document.createElement('div');
           cellEl.className = `board-cell ${cell.id}`;
@@ -3301,6 +4407,7 @@
           cellEl.onclick = () => onCellClick(x, y);
           cellEl.oncontextmenu = (e) => { e.preventDefault(); };
           board.appendChild(cellEl);
+          _cellElCache[y][x] = cellEl; // v33.77 直接索引，省去全盘 querySelector
         });
       });
       _boardCellsReady = true;
@@ -3338,16 +4445,18 @@
       }
     } catch (e) {}
 
-    // V25 保卫村庄：出生区域视觉标记（攻方左侧2列 / 守方当前出生列，随塔摧毁切换）
-    if (State.game.board && State.game.board[0] && State.game.board[0].length > 8) {
+    // V25 保卫村庄：出生区域视觉标记（仅 village 模式；其他模式清除残留，
+    // 避免非村庄模式的大棋盘左侧2列被误涂成灰黑无效地块）
+    if (State.game.board && State.game.board[0]) {
+      var _isVillageMode = !!(State.game.mode === 'village' || State.game.village);
       const dsx = State.game.defenderSpawnX;
-      var _vzKey = bCols + '|' + dsx;
+      var _vzKey = _isVillageMode ? (bCols + '|' + dsx) : 'off';
       if (_vzKey !== _lastVzKey) {
         _lastVzKey = _vzKey;
         board.querySelectorAll('.board-cell').forEach(c => {
           const cx = parseInt(c.dataset.x);
-          c.classList.toggle('village-zone-atk', cx <= 1);
-          c.classList.toggle('village-zone-def', dsx !== undefined && cx === dsx);
+          c.classList.toggle('village-zone-atk', _isVillageMode && cx <= 1);
+          c.classList.toggle('village-zone-def', _isVillageMode && dsx !== undefined && cx === dsx);
         });
       }
     }
@@ -3357,8 +4466,13 @@
     renderGroundTraps();
     renderConductiveCells();
     renderTerrainStates(); // v32.30：燃烧地块/迷雾驱散/地形同步
+    renderPlantedTnts(); // v34.25：已放置 TNT 标记
     renderCloneThreads();
   }
+  window.renderBoard = renderBoard; // v34.18 测试/调试入口
+  window.renderPieces = renderPieces; // v34.28 测试/调试入口
+  window.__setTestGame = function (g) { State.game = g; }; // v34.28 测试钩子
+  window.__syncBossLayout = function () { invalidateBoardLayout(); syncUltSlotSafeArea(); scheduleUIRender(); }; // v34.29 测试钩子
 
   // ============ 渲染棋子（增量更新） ============
   var _renderedPieceIds = new Set();
@@ -3389,6 +4503,8 @@
     return s;
   }
   function renderPieces() {
+    // v34.06 水墨破阵：同步棋盘水墨主题（我方装备皮肤时生效）
+    try { syncInkBoardTheme(); } catch (e) {}
     const layer = $('pieces-layer');
     const cellSize = State.cellSize;
     const offset = cellSize + 1;
@@ -3398,17 +4514,28 @@
     const _feMode = feTeamMode();
     const _mePlayer = State.game.players.find(me => me.id === State.game.myId);
     const _myTeam = _mePlayer ? _mePlayer.team : null;
+    // v34.09 视野机制：我的当前视野半径（正午6→午夜1，迷雾中-1）
+    const _myVision = myVisionRadius();
     const _playerById = Object.create(null);
     State.game.players.forEach(pp => { _playerById[pp.id] = pp; });
+    // v34.17 恐惧之眼·地狱空间：被拖入地狱的双方从主地图立即移除（不播死亡溶解）
+    State.game.players.forEach(pp => {
+      if (!pp.inHellDuel) return;
+      const el = $('piece-' + pp.id);
+      if (el) el.remove();
+      activeIds.delete(pp.id);
+    });
 
     State.game.players.forEach(p => {
-      if (!p.alive) return;
+      if (!p.alive || p.inHellDuel) return;
       activeIds.add(p.id);
       const pieceId = `piece-${p.id}`;
       let piece = $(pieceId);
       
       const isEnemy = p.id !== State.game.myId && !(_feMode && p.team === _myTeam);
       const fogHidden = isEnemy && p.fogHidden;
+      // v34.09 视野机制：视野外的队友和敌人都不显示（自己始终可见）
+      const visionHidden = !isPlayerInMyVision(p);
       const skinClass = p.equippedSkin ? `skin-${p.equippedSkin}` : '';
       const charClass = p.characterId ? `char-${p.characterId}` : '';
       const fogClass = fogHidden ? 'fog-hidden' : '';
@@ -3440,7 +4567,12 @@
       const blockStanceCls = _et.has('block_stance') ? 'block-stance' : '';
       // v33.23 审判形态：Sans 周身淡蓝色能量包裹（持续整个审判形态）
       const judgementAuraCls = (p.judgementTurns || 0) > 0 ? 'judgement-aura' : '';
-      const newClassName = `piece team-${p.team} ${p.id === State.game.currentPlayerId ? 'current' : ''} ${skinClass} ${charClass} ${fogClass} ${lightMarked} ${demonMarked} ${parryActive} ${bladeMarked} ${flowActiveCls} ${pullMarked} ${spaceMaster} ${vanishCls} ${zuiyePhantomCls} ${zuiyeUltCls} ${devouredCls} ${devouringCls} ${blockStanceCls} ${judgementAuraCls}`.trim();
+      // v33.78 李蝶三号分身：暗能法球环绕紫光
+      const ld3OrbAuraCls = (p.ld3OrbTurns || 0) > 0 ? 'ld3-orb-aura' : '';
+      // v34.28 湮灭之息：被附着目标周身少量黑色雾气（纯 class + CSS 伪元素，视野外随棋子自动隐藏）
+      const nihilMistCls = _et.has('nihil_breath') ? 'nihil-mist-aura' : '';
+      const visionClass = visionHidden ? 'vision-hidden' : '';
+      const newClassName = `piece team-${p.team} ${p.id === State.game.currentPlayerId ? 'current' : ''} ${skinClass} ${charClass} ${fogClass} ${visionClass} ${lightMarked} ${demonMarked} ${parryActive} ${bladeMarked} ${flowActiveCls} ${pullMarked} ${spaceMaster} ${vanishCls} ${zuiyePhantomCls} ${zuiyeUltCls} ${devouredCls} ${devouringCls} ${blockStanceCls} ${judgementAuraCls} ${ld3OrbAuraCls} ${nihilMistCls}`.trim();
       
       if (!piece) {
         // 创建新棋子
@@ -3517,7 +4649,7 @@
           ${shieldHTML}
           <div class="piece-charge ${(p.chargeLevel > 0 || (p.characterId === 'sha' && p.rage > 0)) ? 'active' : ''}">${(p.characterId === 'sha' && p.rage > 0) ? '💜' + p.rage : (p.chargeLevel > 0 ? '⚡' + p.chargeLevel : '⚡')}</div>
           ${pieceBodyHTML}
-          <div class="piece-nickname name-${feRelation(p.id, p.team)}">${p.name}</div>
+          <div class="piece-nickname name-${feRelation(p.id, p.team)}">${p.name}${(State.game && State.game.mode === 'brawl' && typeof p.lives === 'number') ? '<span class="brawl-lives">❤×' + p.lives + '</span>' : ''}</div>
           ${(() => { const cc = classColorOf(p.characterId); return p.characterName ? `<div class="piece-char-name" style="${cc ? 'color:' + cc + ';text-shadow:0 0 4px ' + cc + '55;' : ''}">${p.characterName}</div>` : ''; })()}
           ${p.boneMarks > 0 ? boneMarkHtml(p.boneMarks) : ''}
           ${p.judgementTurns > 0 ? '<div class="piece-judgement-eye" title="审判形态">👁️</div>' : ''}
@@ -3571,6 +4703,37 @@
       }
     });
     
+    // v33.79 无极限乱斗：命数实时同步（棋子 innerHTML 有缓存，不能只靠创建时写入）
+    if (State.game && State.game.mode === 'brawl') {
+      (State.game.players || []).forEach(function(p) {
+        var el = $('piece-' + p.id);
+        if (!el) return;
+        if (typeof p.lives === 'number') {
+          var tag = el.querySelector('.brawl-lives');
+          if (!tag) {
+            var nick = el.querySelector('.piece-nickname');
+            if (nick) nick.insertAdjacentHTML('beforeend', '<span class="brawl-lives">❤×' + p.lives + '</span>');
+          } else if (tag.textContent !== '❤×' + p.lives) {
+            tag.textContent = '❤×' + p.lives;
+          }
+        }
+        // v34.14 无极限：等级标签 + 野怪专属样式
+        el.classList.toggle('wild-monster', !!p.isWildMonster);
+        el.classList.toggle('wild-dragon', p.wildKind === 'dragon');
+        el.classList.toggle('wild-elite', p.wildKind === 'elite');
+        var lvTag = el.querySelector('.brawl-level');
+        var lvTxt = p.isWildMonster
+          ? (p.wildKind === 'dragon' ? '🐉巨龙' : (p.wildKind === 'elite' ? '精英' : '野怪'))
+          : ('Lv.' + (p.brawlLevel || 1));
+        if (!lvTag) {
+          var nickEl = el.querySelector('.piece-nickname');
+          if (nickEl) nickEl.insertAdjacentHTML('afterbegin', '<span class="brawl-level">' + lvTxt + '</span>');
+        } else if (lvTag.textContent !== lvTxt) {
+          lvTag.textContent = lvTxt;
+        }
+      });
+    }
+
     // v33.54 河豚乔巨大化：切换形态贴图后同步放大棋子外观
     (State.game.players || []).forEach(p => {
       const el = $('piece-' + p.id);
@@ -4205,7 +5368,9 @@
       'skin-enderdragon-mcwar': '🦇', 'skin-steve-angry': '😤', 'skin-wither-mcwar': '⚔️',
       // v33.34 新皮肤图标
       'skin-zuiye-netherlord': '👹', 'skin-kill-shatter': '💧', 'skin-kill-breach': '⚔️',
-      'skin-kill-erase': '✨', 'skin-chara-killer-shadow': '🗡️'
+      'skin-kill-erase': '✨', 'skin-chara-killer-shadow': '🗡️',
+      // v34.06 李蝶一号神话皮肤「水墨破阵」
+      'skin-lidie1-inkbreak': '🖌️'
     };
     return skinIcons[skinId] || '🧙';
   }
@@ -4229,12 +5394,20 @@
     const _feP = feTeamMode();
 
     State.game.players.forEach(p => {
+      // v34.17 地狱空间中的双方在主地图面板也移除（地狱 UI 单独展示双方状态）
+      if (p.inHellDuel) {
+        const hp = $('panel-' + p.id);
+        if (hp) hp.remove();
+        return;
+      }
       activeIds.add(p.id);
       const panelId = `panel-${p.id}`;
       let panel = $(panelId);
       
       const isEnemy = p.id !== State.game.myId && !(_feP && p.team === _myTeamP);
       const fogHidden = isEnemy && p.fogHidden;
+      // v34.09 视野机制：视野外的队友和敌人信息面板不显示（自己始终可见）
+      const visionHidden = !isPlayerInMyVision(p);
       
       if (!panel) {
         panel = document.createElement('div');
@@ -4252,6 +5425,7 @@
       // 更新class
       panel.classList.toggle('current-turn', p.id === State.game.currentPlayerId);
       panel.classList.toggle('dead', !p.alive);
+      panel.classList.toggle('vision-hidden', visionHidden); // v34.09 视野外隐藏
       
       if (fogHidden) {
         if (!panel.classList.contains('fog-hidden-panel')) {
@@ -4324,6 +5498,19 @@
         updatePanelStatusBar(panel, p);
       }
     });
+    // v34.14 无极限：侧栏等级/野怪标记同步
+    if (State.game && State.game.mode === 'brawl') {
+      (State.game.players || []).forEach(function(p) {
+        var panel = $('panel-' + p.id);
+        if (!panel) return;
+        var nm = panel.querySelector('.player-name-mini');
+        if (!nm) return;
+        var tag = nm.querySelector('.brawl-level-panel');
+        var txt = p.isWildMonster ? (p.wildKind === 'dragon' ? '🐉' : '👾') : ('Lv.' + (p.brawlLevel || 1));
+        if (!tag) nm.insertAdjacentHTML('beforeend', '<span class="brawl-level-panel">' + txt + '</span>');
+        else if (tag.textContent !== txt) tag.textContent = txt;
+      });
+    }
     
     // 移除死亡玩家面板
     _renderedPanelIds.forEach(id => {
@@ -4377,11 +5564,15 @@
     'sharpness':        ['⚔️', '锋利'],
     'cloak_immune':     ['🧥', '斗篷'],
     'vanish':           ['👻', '隐匿'],
+    // v34.10 NULL 黑暗君主：湮灭之息（永久层，受击引爆）
+    'nihil_breath':     ['🌑', '湮灭'],
+    // v34.11 恐惧魔王：禁锢1大回合
+    'dread_root':       ['✋', '禁锢'],
     // v33.54 河豚乔
     'puffer_spike':     ['☠️', '毒刺'],
     'puffer_giant':     ['💥', '巨大化']
   };
-  var NEGATIVE_STATUS = ['wither','vulnerable','stun','poison','burn','frozen','bleed','corrosion','scythe_mark','armor_shred','move_restricted','move_ban','blade_mark','demon_mark','light_mark','obsidian_lock','move_lock','disable_attack','disable_skill','disable_draw','guardian_mark','thunder_cloud'];
+  var NEGATIVE_STATUS = ['wither','vulnerable','stun','poison','burn','frozen','bleed','corrosion','scythe_mark','armor_shred','move_restricted','move_ban','blade_mark','demon_mark','light_mark','obsidian_lock','move_lock','disable_attack','disable_skill','disable_draw','guardian_mark','thunder_cloud','nihil_breath','dread_root'];
 
   function buildStatusChips(p) {
     var chips = [];
@@ -4410,6 +5601,15 @@
     if (p.bloodShadowForm) {
       chips.push({ icon: '🩸', text: p.bloodShadowForm === 'tachi' ? '太刀' : '镰刀', label: '血影刀形态：' + (p.bloodShadowForm === 'tachi' ? '太刀（技能伤害+20%，用技能使下次普攻全CD-1）' : '镰刀（普攻2格范围伤害并流血）'), good: true });
     }
+    // v33.73 SSR 鼻涕纸 / 喷嚏炮蓄力常显
+    if (p.characterId === 'ssr' || p.snotPapers != null) {
+      chips.push({ icon: '🧻', text: '鼻涕纸' + (p.snotPapers || 0) + '/6',
+        label: '鼻涕纸：' + (p.snotPapers || 0) + '/6 张（鼻涕弹每次消耗1张，制造随机产2~5张）', good: true });
+      if (p.ssrCannon && p.ssrCannon.charging) {
+        chips.push({ icon: '💨', text: '喷嚏炮蓄力中',
+          label: '喷嚏炮蓄力中：吸收远程攻击' + (p.ssrCannon.absorbed || 0) + ' 发（每发最终伤害+10点），下个大回合轰出', good: true });
+      }
+    }
     // v33.54 芥末钢铁之心 / 河豚乔巨大化常显
     if (p.mustardHeartKind) {
       var mhInfo = { fire: '火傀儡：傀儡之臂25伤+击晕', armored: '武装傀儡：护甲+8、35%免伤', dark: '黑暗石傀儡：伤害+8、傀儡之臂CD-1' }[p.mustardHeartKind];
@@ -4417,6 +5617,19 @@
     }
     if (p.pufferGiantForm && !(p.effects || []).some(e => e.type === 'puffer_giant')) {
       chips.push({ icon: '💥', text: '巨大化', label: '巨大化：85%减伤，受击反弹20%伤害并使周围2格敌人中毒', good: true });
+    }
+    // v33.61 蛇刃Him：形态与蓄力层数常显
+    if (p.snakeForm) {
+      var shFormNames = { black: '黑刃', liberated: '蛇刃-解放', devoured: '噬魂·蛇刃-解放', yohun: '曜魂' };
+      chips.push({ icon: '🗡️', text: shFormNames[p.snakeForm] || p.snakeForm,
+        label: '蛇刃Him形态：' + (shFormNames[p.snakeForm] || p.snakeForm) + '（仅能使用该形态技能）', good: true });
+      if (p.snakeForm === 'liberated') {
+        chips.push({ icon: '⚡', text: '能量' + (p.snakeEnergy || 0) + '/5',
+          label: '蓄力能量 ' + (p.snakeEnergy || 0) + '/5，满5层进化为噬魂·蛇刃-解放', good: true });
+      }
+      if (p.snakeImmuneNext) {
+        chips.push({ icon: '🌀', text: '免疫', label: '盘旋：免疫下一次伤害', good: true });
+      }
     }
     // v32.31 溺尸王：导电层数常显（任意单位被附加导电都显示）
     if ((p.conductive || 0) > 0) {
@@ -4523,6 +5736,8 @@
 
   // ============ 渲染手牌（仅在内容变化时重建） ============
   var _handHash = '';
+  var _prevHandUids = [];
+  var _handDealInit = false;
   function renderHand() {
     const handArea = $('hand-area');
     const isMyTurn = State.game.currentPlayerId === State.game.myId;
@@ -4556,13 +5771,27 @@
       return;
     }
     _handHash = hash;
-    
+
+    // v34.31 发牌特效：开局整手牌依次飞入；之后每次抽卡只让新增卡牌飞入
+    var _newUids = State.game.myHand.map(function (c) { return c.uid; });
+    var _prevSet = Object.create(null);
+    _prevHandUids.forEach(function (u) { _prevSet[u] = true; });
+    var _dealQueue = _newUids.filter(function (u) { return !_prevSet[u]; });
+    var _isOpeningDeal = _newUids.length > 0 && (_prevHandUids.length === 0 || _dealQueue.length === _newUids.length);
+    _prevHandUids = _newUids.slice();
+    _handDealInit = true;
+
     handArea.innerHTML = '';
-    
+
     State.game.myHand.forEach(card => {
       const cardEl = document.createElement('div');
       cardEl.className = `card card-${card.type}` + (State.mergeMode ? ' merge-mode' : '') + ((State.mergeSel || []).some(c => c.uid === card.uid) ? ' merge-selected' : '');
       cardEl.dataset.uid = card.uid;
+      var _dealIdx = _dealQueue.indexOf(card.uid);
+      if (_dealIdx >= 0) {
+        cardEl.classList.add('card-dealing');
+        cardEl.style.setProperty('--deal-i', String(_dealIdx));
+      }
       if (State.selectedCardUid === card.uid) cardEl.classList.add('selected');
       if (!isMyTurn) cardEl.classList.add('disabled');
 
@@ -4631,7 +5860,38 @@
       
       handArea.appendChild(cardEl);
     });
-    
+
+    if (_dealQueue.length) {
+      handArea.classList.toggle('dealing-opening', _isOpeningDeal);
+      handArea.classList.remove('dealing-flash');
+      void handArea.offsetWidth;
+      handArea.classList.add('dealing-flash');
+      var _dealTag = String(Date.now()) + ':' + _dealQueue.join(',');
+      handArea.dataset.dealTag = _dealTag;
+      window.__lastDealAnimation = { opening: _isOpeningDeal, count: _dealQueue.length, uids: _dealQueue.slice(), tag: _dealTag };
+      window.__lastDealVisual = {
+        opening: _isOpeningDeal, count: _dealQueue.length, tag: _dealTag,
+        dealingCards: handArea.querySelectorAll('.card-dealing').length,
+        handCards: handArea.querySelectorAll('.card').length,
+        flash: handArea.classList.contains('dealing-flash'),
+        openingCls: handArea.classList.contains('dealing-opening')
+      };
+      handArea.querySelectorAll('.card-dealing').forEach(function (el) {
+        var done = function () {
+          el.classList.remove('card-dealing');
+          el.style.removeProperty('--deal-i');
+        };
+        el.addEventListener('animationend', done, { once: true });
+        setTimeout(done, 1200);
+      });
+      setTimeout(function () {
+        if (handArea.dataset.dealTag === _dealTag) {
+          handArea.classList.remove('dealing-flash');
+          handArea.classList.remove('dealing-opening');
+        }
+      }, _isOpeningDeal ? 1100 : 650);
+    }
+
     if (State.game.myHand.length === 0) {
       handArea.innerHTML = '<div style="color:#888; padding:30px; font-size:14px;">手牌为空</div>';
     }
@@ -4768,6 +6028,54 @@
       return;
     }
 
+    // v34.11 水桶：点击自身攻击距离内任意地块直接替换为水域；点棋子仍可赋予火焰免疫
+    if (card.id === 'water_bucket') {
+      if (State.selectedCardUid === card.uid) {
+        State.selectedCardUid = null;
+        State.selectedCard = null;
+        State.cardTargetMode = false;
+        State.actionMode = null;
+        State.waterBucketMode = null;
+        clearHighlights();
+        setHint('选择你的行动');
+        renderHand();
+        return;
+      }
+      State.selectedCardUid = card.uid;
+      State.selectedCard = card;
+      State.cardTargetMode = true;
+      State.actionMode = 'card';
+      State.waterBucketMode = 'cell';
+      highlightCardRange(card.range || 3);
+      setHint('【水桶】点击自身攻击距离内高亮地块将其替换为水域（走入水中去除燃烧），或点击棋子赋予5回合火焰免疫');
+      renderHand();
+      return;
+    }
+
+    // v34.25 TNT：点击2格内空地块放置，1回合后引爆
+    if (card.id === 'tnt') {
+      if (State.selectedCardUid === card.uid) {
+        State.selectedCardUid = null;
+        State.selectedCard = null;
+        State.cardTargetMode = false;
+        State.actionMode = null;
+        State.tntPlaceMode = null;
+        clearHighlights();
+        setHint('选择你的行动');
+        renderHand();
+        return;
+      }
+      State.selectedCardUid = card.uid;
+      State.selectedCard = card;
+      State.cardTargetMode = true;
+      State.actionMode = 'card';
+      State.tntPlaceMode = 'cell';
+      highlightCardRange(card.range || 2);
+      setHint('【TNT】点击2格内高亮空地块放置，1回合后引爆（周围3格40伤害+2格击退，随距离衰减）');
+      renderHand();
+      return;
+    }
+
     if (State.selectedCardUid === card.uid) {
       // 取消选中
       State.selectedCardUid = null;
@@ -4784,6 +6092,7 @@
       State.cardTargetMode = true;
       State.actionMode = 'card';
 
+      State.waterBucketMode = null;
       // 高亮卡牌范围
       highlightCardRange(card.range || 3);
       setHint(`已选中【${card.name}】：点击金色高亮的目标棋子或角色面板使用 (再次点击卡牌取消)`);
@@ -5039,7 +6348,13 @@
       }
     }
 
-    if (State.actionMode === 'move') {
+    if (State.actionMode === 'island_rush') {
+      // v33.70 冲锋：点击方向格子确定突进方向
+      send('game_action', { action: 'island_command', cmd: 'rush', targetX: x, targetY: y });
+      State.actionMode = null;
+      clearHighlights();
+      AudioSystem.play('whooshFast');
+    } else if (State.actionMode === 'move') {
       // 移动
       send('game_action', {
         action: 'move',
@@ -5052,6 +6367,15 @@
       // S5：点击建筑所在格兜底攻击敌方防御塔/核心（正常应点建筑实体）
       const targetBuilding = (State.game.villageBuildings || []).find(b => b.alive && b.x === x && b.y === y);
       const myPlayer = State.game.players.find(p => p.id === State.game.myId);
+      // v33.75 蝶二剑气普攻：点棋盘任意方向格即释放可推进剑气波（与三技能刀锋一致）
+      if (myPlayer && myPlayer.characterId === 'lidie2' && myPlayer.lidie2BladeAura) {
+        send('game_action', { action: 'attack', targetX: x, targetY: y });
+        State.actionMode = null;
+        clearHighlights();
+        updateActionButtons();
+        setHint('选择你的行动');
+        return;
+      }
       if (targetBuilding && myPlayer && targetBuilding.team !== myPlayer.team) {
         send('game_action', {
           action: 'attack',
@@ -5068,7 +6392,7 @@
     } else if (State.actionMode === 'skill_target' && State.skillTargetId) {
       // v32.43 修复：细雪/焚烬/毒箭这类「必须指向敌人」的技能，服务端要求目标格上确实有敌方角色，
       // 这里先做前端拦截，避免选中空地/自己后才在释放时收到服务端报错
-      const mustPickEnemy = ['fine_snow', 'ash_burn', 'poison_arrow', 'blink_strike', 'midnight_slash', 'puffer_bounce', 'mustard_arm'];
+      const mustPickEnemy = ['fine_snow', 'ash_burn', 'poison_arrow', 'blink_strike', 'midnight_slash', 'puffer_bounce', 'mustard_arm', 'sh_heavy'];
       if (mustPickEnemy.indexOf(State.skillTargetId) >= 0) {
         const myP = State.game.players.find(p => p.id === State.game.myId);
         const foeHere = (State.game.players || []).some(p => p.alive && p.id !== State.game.myId &&
@@ -5157,6 +6481,26 @@
         });
         cancelCardSelection();
       }
+      // v34.11 水桶 - 自身攻击距离内地块直接变为水域
+      else if (State.selectedCard.id === 'water_bucket') {
+        send('game_action', {
+          action: 'use_card',
+          cardUid: State.selectedCardUid,
+          subAction: 'flood',
+          targetPos: { x, y }
+        });
+        cancelCardSelection();
+      }
+      // v34.25 TNT - 2格内空地块放置
+      else if (State.selectedCard.id === 'tnt') {
+        send('game_action', {
+          action: 'use_card',
+          cardUid: State.selectedCardUid,
+          subAction: 'place',
+          targetPos: { x, y }
+        });
+        cancelCardSelection();
+      }
     }
   }
 
@@ -5196,6 +6540,19 @@
                          (targetPanel && targetPanel.classList.contains('targetable'));
     
     if (State.actionMode === 'attack') {
+      // v33.75 蝶二剑气普攻：点敌方棋子时也按棋子坐标选方向释放剑气波
+      const l2AuraClickMe = State.game.players.find(p => p.id === State.game.myId);
+      if (l2AuraClickMe && l2AuraClickMe.characterId === 'lidie2' && l2AuraClickMe.lidie2BladeAura) {
+        const l2Tgt = State.game.players.find(p => p.id === playerId);
+        if (l2Tgt && l2Tgt.position) {
+          send('game_action', { action: 'attack', targetX: l2Tgt.position.x, targetY: l2Tgt.position.y });
+          State.actionMode = null;
+          clearHighlights();
+          updateActionButtons();
+          setHint('选择你的行动');
+          return;
+        }
+      }
       // v32.58：DOM 高亮只负责视觉提示，能否攻击一律走数据判定
       // （旧实现只认 targetable 类，重绘后类被覆盖就变成"点了没反应"）
       const atkChk = checkAttackTarget(playerId);
@@ -5214,6 +6571,11 @@
       updateActionButtons();
       setHint('选择你的行动');
     } else if (State.actionMode === 'card' && State.selectedCard) {
+      // v34.25 TNT 必须选择空地块放置，点棋子给出明确提示
+      if (State.selectedCard.id === 'tnt') {
+        showToast('请点击2格内高亮空地块放置TNT', 'info');
+        return;
+      }
       // 必须点击高亮的目标才能使用卡牌
       if (!isTargetable) {
         showToast('请点击高亮标记的目标使用卡牌', 'error');
@@ -5258,7 +6620,7 @@
       }
     } else if (State.actionMode === 'skill_target_piece') {
       // 飞刀/三叉戟/烟花火箭/303回刀等需要选择目标棋子的技能，存入pendingSkillTarget等待确认
-      const singleTargetSkills = ['flying_knife', 'trident', 'firework_rocket', 'blood_strike', 'demon_eye', 'blade_mark', 'reel_blade', 'impact_shot', 'dragon_charge', 'illusion_arrow', 'soul_recoil', 'alloy_blade', 'round_kick', 'alloy_dagger', 'devour', 'fine_snow', 'ash_burn', 'royal_scepter', 'heritage', 'blink_strike', 'yamato_thrust', 'yamato_lift', 'void_blade', 'samidare', 'dimensional_slash', 'midnight_slash', 'puffer_bounce', 'mustard_arm'];
+      const singleTargetSkills = ['flying_knife', 'trident', 'firework_rocket', 'blood_strike', 'demon_eye', 'blade_mark', 'reel_blade', 'impact_shot', 'dragon_charge', 'illusion_arrow', 'soul_recoil', 'alloy_blade', 'round_kick', 'alloy_dagger', 'devour', 'fine_snow', 'ash_burn', 'royal_scepter', 'heritage', 'blink_strike', 'yamato_thrust', 'yamato_lift', 'void_blade', 'samidare', 'dimensional_slash', 'midnight_slash', 'puffer_bounce', 'mustard_arm', 'sh_heavy', 'null_annihilate'];
       const isFlashArrow = State.skillTargetId === 'arrow_ult' && State.pendingUltMode === 'flash';
       if (singleTargetSkills.includes(State.skillTargetId) || isFlashArrow) {
         // v32.58：改用数据判定，重绘后再也不会"点不动"；失败时给具体原因
@@ -5671,6 +7033,10 @@
     entity303:      { main:'#ff3b5c', glow:'rgba(255,40,80,.85)',  rgb:'255,50,90',   family:'glitch',  sigil:'code' },
     lidie4:         { main:'#ff9a4a', glow:'rgba(255,140,60,.85)', rgb:'255,150,70',  family:'fire',    sigil:'flame' },
     lidie2:         { main:'#b06bff', glow:'rgba(150,90,255,.85)', rgb:'170,110,255', family:'shadow',  sigil:'twin' },
+    lidie3:         { main:'#8b5cf6', glow:'rgba(120,80,255,.88)', rgb:'140,95,255',  family:'void',    sigil:'void' },
+    null_lord:      { main:'#1a1a24', glow:'rgba(150,160,200,.9)',  rgb:'60,64,90',   family:'void',    sigil:'void' },
+    dread_lord:     { main:'#c02a8a', glow:'rgba(225,45,130,.9)',  rgb:'215,45,140', family:'dread',   sigil:'eye' },
+    lidie1:         { main:'#ffcf4a', glow:'rgba(255,190,60,.88)', rgb:'255,205,75',  family:'holy',    sigil:'flame' },
     twilight_lich:  { main:'#8fd0ff', glow:'rgba(110,190,255,.85)',rgb:'140,205,255', family:'frost',   sigil:'crown' },
     illusionist:    { main:'#c77dff', glow:'rgba(180,110,255,.85)',rgb:'195,130,255', family:'illusion',sigil:'mask' },
     sha:            { main:'#c86bff', glow:'rgba(180,90,255,.85)', rgb:'195,110,255', family:'rage',    sigil:'rage' },
@@ -5687,7 +7053,16 @@
     sans:           { main:'#bfe9ff', glow:'rgba(150,225,255,.9)', rgb:'180,235,255', family:'undertale', sigil:'eye' },
     chara:          { main:'#ff3b46', glow:'rgba(255,40,55,.9)', rgb:'255,60,70', family:'chara', sigil:'blade' },
     wither_storm_boss:{ main:'#d46bff', glow:'rgba(190,80,255,.85)',rgb:'205,100,255',family:'wither',  sigil:'storm' },
-    execution_dragon:{ main:'#ff6b4a', glow:'rgba(255,90,60,.85)', rgb:'255,105,75',  family:'dragon',  sigil:'sword' }
+    execution_dragon:{ main:'#ff6b4a', glow:'rgba(255,90,60,.85)', rgb:'255,105,75',  family:'dragon',  sigil:'sword' },
+    // v33.57 补齐最后4名角色主题：32角色全部拥有专属配色/符号
+    tv_yi:          { main:'#5fe0ff', glow:'rgba(70,220,255,.85)', rgb:'95,225,255', family:'glitch',  sigil:'screen' },
+    banana_cat:     { main:'#ffd84a', glow:'rgba(255,215,60,.85)', rgb:'255,222,100',family:'moon',    sigil:'moon' },
+    puffer_joe:     { main:'#5fffc8', glow:'rgba(70,255,190,.85)', rgb:'95,255,200', family:'toxic',   sigil:'puffer' },
+    mustard:        { main:'#d9e84a', glow:'rgba(210,230,60,.85)', rgb:'215,235,80', family:'puppet',  sigil:'puppet' },
+    // v33.63 蛇刃Him：剑刃主题（图标/符号统一为剑，不再使用蛇形符号）
+    snake_him:      { main:'#d58bff', glow:'rgba(190,70,255,.9)', rgb:'205,120,255', family:'sword',   sigil:'sword' },
+    // v33.73 SSR：绿色水流主题
+    ssr:            { main:'#5cff9d', glow:'rgba(80,255,150,.9)', rgb:'95,255,160', family:'nature',  sigil:'water' }
   };
   var DEFAULT_CHAR_THEME = { main:'#c9a8ff', glow:'rgba(180,140,255,.78)', rgb:'180,150,255', family:'arcane', sigil:'star' };
 
@@ -5700,7 +7075,9 @@
     'skin-enderdragon-mcwar': { main:'#d08bff', glow:'rgba(180,80,255,.9)',  rgb:'200,110,255', spark:4 },
     'skin-steve-angry':       { main:'#ff9a4a', glow:'rgba(255,120,50,.9)',  rgb:'255,150,70',  spark:5 },
     'skin-wither-mcwar':      { main:'#6fb8ff', glow:'rgba(70,150,255,.9)',  rgb:'110,180,255', spark:6 },
-    'skin-zuiye-netherlord':  { main:'#ff5a9e', glow:'rgba(255,70,150,.9)',  rgb:'255,90,160',  spark:5 }
+    'skin-zuiye-netherlord':  { main:'#ff5a9e', glow:'rgba(255,70,150,.9)',  rgb:'255,90,160',  spark:5 },
+    // v34.06 水墨破阵：素白墨晕光环（低饱和，不破坏水墨棋盘质感）
+    'skin-lidie1-inkbreak':   { main:'#e8e6e0', glow:'rgba(40,40,44,.55)',    rgb:'36,36,40',    spark:4 }
   };
   var DEFAULT_SKIN_AURA = { main:'#ffd257', glow:'rgba(255,205,80,.9)', rgb:'255,205,80', spark:4 };
   function skinAuraTheme(skinId) { return SKIN_AURA_THEMES[skinId] || (skinId ? DEFAULT_SKIN_AURA : null); }
@@ -5870,6 +7247,8 @@
     State.cardTargetMode = false;
     State.actionMode = null;
     State.enderPearlMode = null;
+    State.waterBucketMode = null;
+    State.tntPlaceMode = null;
     clearHighlights();
     renderHand();
     updateActionButtons();
@@ -6006,6 +7385,15 @@
         _skillPayload.originX = target.originX;
         _skillPayload.originY = target.originY;
       }
+      // v33.73 SSR 喷嚏炮：把点击地块换算为横竖方向
+      if (skillId === 'sneeze_cannon') {
+        var _scSelf = (State.game.players || []).find(function (p) { return p.id === State.game.myId; });
+        if (_scSelf && _scSelf.position) {
+          var _ddx = target.x - _scSelf.position.x, _ddy = target.y - _scSelf.position.y;
+          if (Math.abs(_ddx) >= Math.abs(_ddy)) { _skillPayload.dirX = Math.sign(_ddx); _skillPayload.dirY = 0; }
+          else { _skillPayload.dirX = 0; _skillPayload.dirY = Math.sign(_ddy); }
+        }
+      }
       send('game_action', _skillPayload);
     } else if (target.type === 'piece') {
       send('game_action', {
@@ -6030,6 +7418,102 @@
     return true;
   }
   window.releaseSkillNow = releaseSkillNow;
+
+  // ===== v34.07 自动索敌核心 =====
+  // 锁定类技能射程（曼哈顿距离），与服务端技能定义一致；未列出的 piece 技能默认3格
+  var AUTO_TARGET_RANGE = {
+    flying_knife: 3, trident: 4, firework_rocket: 4, blood_strike: 4, demon_eye: 3,
+    blade_mark: 3, reel_blade: 3, impact_shot: 5, dragon_charge: 5, illusion_arrow: 3,
+    soul_recoil: 3, alloy_blade: 3, round_kick: 3, alloy_dagger: 4, devour: 3, judgement: 4,
+    yamato_thrust: 3, yamato_lift: 3, void_blade: 3, samidare: 3, dimensional_slash: 3,
+    puffer_bounce: 3, mustard_arm: 3, sh_heavy: 2, wg_heavy_chop: 3,
+    midnight_slash: 3, ash_burn: 3, fine_snow: 4, moonfall: 3,
+    fire_arrow: 5, frost_fall: 4, ld1_five_thunder: 3, ld1_edge: 3, ld1_flower_spear: 4,
+    null_annihilate: 2, dread_eye: 6, dread_orb: 5, dread_hand: 3
+  };
+  // 友方指定技能不做自动索敌（需玩家明确选队友/自己）
+  function autoTargetCandidates(skillId, kind) {
+    var me = State.game.players.find(function (p) { return p.id === State.game.myId; });
+    if (!me || !me.position) return [];
+    var range = AUTO_TARGET_RANGE[skillId] || 3;
+    var out = [];
+    (State.game.players || []).forEach(function (t) {
+      if (!t.alive || t.id === me.id || !t.position) return;
+      if (feSameTeam(t, me)) return;
+      if (isFriendlyTargetSkill(skillId)) return;
+      var d = Math.abs(t.position.x - me.position.x) + Math.abs(t.position.y - me.position.y);
+      if (d > range) return;
+      out.push({ id: t.id, x: t.position.x, y: t.position.y, dist: d, hp: t.hp || 0, maxHp: t.maxHp || 1, shield: t.shield || 0, isPlayer: true });
+    });
+    // 敌方召唤物也算候选（piece 技能可指定召唤物）
+    (State.game.summons || []).forEach(function (s) {
+      if (!s || s.hp <= 0 || !s.position || s.ghost) return;
+      var so = (State.game.players || []).find(function (p) { return p.id === s.ownerId; });
+      if (!so || feSameTeam(so, me)) return;
+      var d = Math.abs(s.position.x - me.position.x) + Math.abs(s.position.y - me.position.y);
+      if (d > range) return;
+      out.push({ id: s.id, x: s.position.x, y: s.position.y, dist: d, hp: s.hp || 0, maxHp: s.maxHp || s.hp || 1, shield: 0, isPlayer: false });
+    });
+    return out;
+  }
+  // 选一个最优目标（按设置优先级）
+  function pickAutoTarget(cands) {
+    if (!cands.length) return null;
+    var mode = autoTargetMode();
+    var sorted = cands.slice().sort(function (a, b) { return autoTargetScore(a, null, mode) - autoTargetScore(b, null, mode) || a.dist - b.dist; });
+    return sorted[0];
+  }
+  // 尝试自动释放一个锁定类技能；返回 true 表示已自动释放
+  function tryAutoCastSkill(skillId, asCell) {
+    if (!isAutoTargetEnabled()) return false;
+    var deny = (typeof canCastSkillNow === 'function') ? canCastSkillNow(skillId) : null;
+    if (deny) return false; // 冷却/资源不足交给原流程提示
+    var me = State.game.players.find(function (p) { return p.id === State.game.myId; });
+    if (!me || !me.position) return false;
+    var cands = autoTargetCandidates(skillId, asCell);
+    var best = pickAutoTarget(cands);
+    if (!best) return false;
+    State.skillTargetId = skillId;
+    State.actionMode = asCell ? 'skill_target' : 'skill_target_piece';
+    if (asCell) State.pendingSkillTarget = { type: 'cell', x: best.x, y: best.y };
+    else State.pendingSkillTarget = { type: 'piece', targetId: best.id };
+    State.cardTargetMode = false;
+    State.selectedCard = null;
+    var ok = releaseSkillNow();
+    if (ok) showToast('🎯 自动索敌：' + (best.isPlayer ? '锁定目标' : '锁定召唤物') + ' · ' + AUTO_TARGET_MODES.find(function (m) { return m.id === autoTargetMode(); }).name, 'info');
+    return !!ok;
+  }
+  // 自动普攻：点击普攻按钮时自动锁定最近敌人
+  function tryAutoAttack() {
+    if (!isAutoTargetEnabled()) return false;
+    var me = State.game.players.find(function (p) { return p.id === State.game.myId; });
+    if (!me || !me.position) return false;
+    var range = me.attackRange || 3;
+    var cands = [];
+    (State.game.players || []).forEach(function (t) {
+      if (!t.alive || t.id === me.id || !t.position || feSameTeam(t, me)) return;
+      var d = Math.abs(t.position.x - me.position.x) + Math.abs(t.position.y - me.position.y);
+      if (d <= range) cands.push({ id: t.id, x: t.position.x, y: t.position.y, dist: d, hp: t.hp || 0, maxHp: t.maxHp || 1, shield: t.shield || 0, isPlayer: true });
+    });
+    (State.game.summons || []).forEach(function (s) {
+      if (!s || s.hp <= 0 || !s.position || s.ghost) return;
+      var so = (State.game.players || []).find(function (p) { return p.id === s.ownerId; });
+      if (!so || feSameTeam(so, me)) return;
+      var d = Math.abs(s.position.x - me.position.x) + Math.abs(s.position.y - me.position.y);
+      if (d <= range) cands.push({ id: s.id, x: s.position.x, y: s.position.y, dist: d, hp: s.hp || 0, maxHp: s.maxHp || 1, shield: 0, isPlayer: false });
+    });
+    var best = pickAutoTarget(cands);
+    if (!best) return false;
+    send('game_action', { action: 'attack', targetId: best.id });
+    State.actionMode = null;
+    clearHighlights();
+    updateActionButtons();
+    setHint('选择你的行动');
+    showToast('🎯 自动索敌：普攻 → ' + (best.isPlayer ? '锁定目标' : '锁定召唤物'), 'info');
+    return true;
+  }
+  window.tryAutoAttack = tryAutoAttack;
+  window.tryAutoCastSkill = tryAutoCastSkill;
 
   window.confirmSkill = function() {
     safeSfx('click');
@@ -6090,7 +7574,10 @@
     // 取消卡牌选择
     cancelCardSelection();
     cancelSkillTargeting();
-    
+
+    // v34.07 自动索敌：普攻按钮点击即自动锁定目标释放（无需再点敌人）
+    if (mode === 'attack' && tryAutoAttack()) return;
+
     State.actionMode = mode;
     
     switch (mode) {
@@ -6098,10 +7585,25 @@
         highlightMoveRange();
         setHint('移动模式：点击蓝色高亮地块进行移动');
         break;
-      case 'attack':
-        highlightAttackRange();
-        setHint('攻击模式：点击红色高亮的敌人棋子或角色面板进行攻击');
+      case 'attack': {
+        // v33.75 蝶二剑气普攻：强化期间普攻改为选方向释放，和三技能刀锋同款高亮/提示
+        const l2AuraMe = State.game.players.find(p => p.id === State.game.myId);
+        if (l2AuraMe && l2AuraMe.characterId === 'lidie2' && l2AuraMe.lidie2BladeAura && l2AuraMe.position) {
+          const l2px = l2AuraMe.position.x, l2py = l2AuraMe.position.y;
+          for (let x = 0; x < boardCols(); x++) {
+            for (let y = 0; y < boardRows(); y++) {
+              const l2Cheb = Math.max(Math.abs(x - l2px), Math.abs(y - l2py));
+              if (l2Cheb < 1 || l2Cheb > 3) continue;
+              highlightCell(x, y, 'move');
+            }
+          }
+          setHint('🌪️【剑气普攻】点击棋盘选择剑气方向（周围1~3格，每小回合前进3格，宽3格伤害=9+攻击力；释放后当前回合刷新1个技能CD）');
+        } else {
+          highlightAttackRange();
+          setHint('攻击模式：点击红色高亮的敌人棋子或角色面板进行攻击');
+        }
         break;
+      }
     }
     
     updateActionButtons();
@@ -6204,7 +7706,7 @@
     _sansJudgeNovaPending = true;
     setTimeout(function () {
       _sansJudgeNovaPending = false;
-      var fx = $('effects-layer');
+      var fx = sansUltLayer(); // v33.91 星芒爆发挂专用演出层
       if (!fx) return;
       var n = document.createElement('div');
       n.className = 'sans-judge-nova';
@@ -6258,8 +7760,10 @@
     // v32.29：减速（雪球/飞刀 move_restricted）期间只能走 1 格——与服务端判定保持一致，
     // 否则界面高亮 2 格、点下去却被服务端拒绝
     const hasSlow = (myPlayer.effects || []).some(e => e && e.type === 'move_restricted');
-    const range = hasSlow ? 1 : (myPlayer.moveRange || 2);
-    if (hasSlow) setHint('❄️ 被减速：本回合只能移动 1 格');
+    // v34.32 A营【心流】：移动距离 +1（与服务端 getEffectiveMoveRange 一致）
+    const flowMoveBonus = (myPlayer.characterId === 'a_camp' && (myPlayer.flowStateActive || 0) > 0) ? 1 : 0;
+    const range = (hasSlow ? 1 : (myPlayer.moveRange || 2)) + flowMoveBonus;
+    if (hasSlow) setHint(`❄️ 被减速：本回合只能移动 ${range} 格`);
     
     for (let dy = -range; dy <= range; dy++) {
       for (let dx = -range; dx <= range; dx++) {
@@ -6289,7 +7793,8 @@
     const myPlayer = State.game.players.find(p => p.id === State.game.myId);
     if (!myPlayer) return;
     
-    const range = myPlayer.attackRange || 1;
+    // v34.32 A营【心流】：攻击距离 +1（与服务端 effectiveAttackRange 一致）
+    const range = (myPlayer.attackRange || 1) + ((myPlayer.characterId === 'a_camp' && (myPlayer.flowStateActive || 0) > 0) ? 1 : 0);
     
     State.game.players.forEach(p => {
       if (!p.alive || p.id === State.game.myId) return;
@@ -6310,8 +7815,9 @@
     // 敌方召唤物（恼鬼/凋零共生体/僵尸/法则能量）也可以被普攻指定
     if (State.game.summons) {
       State.game.summons.forEach(s => {
-        // v32.5：僵尸/法则能量/苦力怕复制体同样可被普攻指定（尖牙是幽灵投影，不可指定）
-        if (s.type !== 'vex' && s.type !== 'symbiote' && s.type !== 'zombie' && s.type !== 'law_energy' && s.type !== 'creeper_clone') return;
+        // v33.79 修复：精灵射手/芥末傀儡同样要加 targetable，否则棋子层 pointer-events:none 导致完全点不中
+        if (s.type !== 'vex' && s.type !== 'symbiote' && s.type !== 'zombie' && s.type !== 'law_energy' &&
+            s.type !== 'creeper_clone' && s.type !== 'spirit_archer' && s.type !== 'mustard_puppet') return;
         if (s.ownerId === State.game.myId) return;
         const owner = State.game.players.find(p => p.id === s.ownerId);
         if (owner && feSameTeam(owner, myPlayer)) return; // v31.2 全模式无友伤：不指定队友召唤物
@@ -6362,6 +7868,26 @@
         }
       }
       return;
+    }
+
+    // v34.11 水桶：高亮自身攻击距离内所有地块（点击直接替换为水域）
+    if (State.selectedCard && State.selectedCard.id === 'water_bucket' && State.waterBucketMode === 'cell') {
+      const flowRangeBonus = (myPlayer.characterId === 'a_camp' && (myPlayer.flowStateActive || 0) > 0) ? 1 : 0;
+      const atkRange = Math.max(1, (myPlayer.attackRange || (myPlayer.character && myPlayer.character.attackRange) || 1) + flowRangeBonus);
+      for (let y = 0; y < boardRows(); y++) {
+        for (let x = 0; x < boardCols(); x++) {
+          const cell = State.game.board[y][x];
+          if (!cell || cell.passable === false) continue;
+          const dist = manhattanDist(myPlayer.position, { x, y });
+          if (dist >= 1 && dist <= atkRange) {
+            const cellEl = document.querySelector(`.board-cell[data-x="${x}"][data-y="${y}"]`);
+            if (cellEl) {
+              cellEl.classList.add('card-range');
+              cellEl.classList.add('ender-target');
+            }
+          }
+        }
+      }
     }
 
     // 高亮范围内的所有棋子
@@ -6559,7 +8085,7 @@
     } else if (attackLabel && isLidie2Me) {
       const l2Left = typeof myPlayer.lidie2AttacksLeft === 'number' ? myPlayer.lidie2AttacksLeft : 2;
       // v32.84 李蝶二号分身：剑气附魔激活时，普攻按钮显示 🌪️ 提示
-      const aura = myPlayer.lidie2BladeAura ? ' 🌪️' : '';
+      const aura = myPlayer.lidie2BladeAura ? ' 🌪️剑气' : '';
       attackLabel.textContent = '普攻×' + Math.max(0, l2Left) + aura;
     } else if (attackLabel) {
       attackLabel.textContent = '普攻';
@@ -6592,7 +8118,50 @@
     if (State.actionMode === 'move') moveBtn.classList.add('active');
     if (State.actionMode === 'attack') attackBtn.classList.add('active');
     updateShopButton(); // v32.16：终极进化商店按钮同步
+    updateIslandCommandButton(); // v33.70：第十三章反攻专属指令按钮
   }
+
+  // ===== v33.70 第十三章 · 格灵岛反攻专属指令按钮 =====
+  var ISLAND_CMD_META = {
+    scout:  { icon: '🔭', label: '侦察', tip: '照亮周围地形，逼出潜伏的伏兵' },
+    purify: { icon: '🌿', label: '净化', tip: '清除自身及相邻队友的中毒效果' },
+    rush:   { icon: '💨', label: '冲锋', tip: '沿直线突进3格，撞击路径上的敌人' },
+    puzzle: { icon: '📜', label: '解谜', tip: '调查符文顺序 / 踩亮符文石板' },
+    combo:  { icon: '🤝', label: '合击', tip: '与相邻队友联动，对BOSS造成组合伤害' }
+  };
+  function updateIslandCommandButton() {
+    var btn = $('btn-island-cmd');
+    if (!btn) return;
+    var ib = State.game && State.game.islandBattle;
+    if (!ib || !ib.cmd || !ISLAND_CMD_META[ib.cmd]) { btn.style.display = 'none'; return; }
+    var meta = ISLAND_CMD_META[ib.cmd];
+    btn.style.display = '';
+    var iconEl = $('island-cmd-icon'), labelEl = $('island-cmd-label');
+    if (iconEl) iconEl.textContent = meta.icon;
+    if (labelEl) labelEl.textContent = meta.label;
+    btn.title = meta.tip;
+    var isMyTurn = State.game.currentPlayerId === State.game.myId;
+    var used = State.game.actionUsed && State.game.actionUsed['island_' + ib.cmd];
+    btn.disabled = !isMyTurn || !!used;
+    btn.classList.toggle('active', false);
+  }
+  window.doIslandCommand = function () {
+    var ib = State.game && State.game.islandBattle;
+    if (!ib || !ib.cmd) return;
+    if (ib.cmd === 'rush') {
+      setHint('💨 冲锋：请点击目标方向上的格子（或任意敌人）确定冲锋方向');
+      State.actionMode = 'island_rush';
+      updateActionButtons();
+      return;
+    }
+    // 其余指令即时生效
+    var data = { cmd: ib.cmd };
+    if (ib.cmd === 'combo') {
+      var boss = (State.game.players || []).find(function (p) { return p && p.alive && p.team === 1 && p.isBoss; });
+      if (boss) data.targetId = boss.id;
+    }
+    send('game_action', Object.assign({ action: 'island_command' }, data));
+  };
 
   // ============ v32.16 终极进化：局内商店 ============
   var EVOLUTION_SHOP_ITEMS_CLIENT = [
@@ -6611,6 +8180,77 @@
   ];
   var EVOLUTION_UPGRADE_COST_CLIENT = 5;
   var EVOLUTION_MAX_LEVEL_CLIENT = 10;
+  // v33.79 无极限乱斗：PVE 装备六格（与服务端 BRAWL_GEAR_SHOP 一致，仅被动属性）
+  // v33.80：新增 star 星级、fuseTo 合成目标；3/4/5★ 花少量金锭可合成同栏 6★
+  var BRAWL_FUSE_COST_CLIENT = { 3: 5, 4: 4, 5: 3 };
+  var BRAWL_GEAR_SHOP_CLIENT = [
+    { id: 'w3_iron',         icon: '⚔️', name: '铁剑',         slot: 'weapon', star: 3, cost: 2, desc: '武器 · 攻击+3', fuseTo: 'w6_universe' },
+    { id: 'w6_universe',     icon: '🌌', name: '寰宇支配之剑', slot: 'weapon', star: 6, cost: 8, desc: '武器 · 攻击+20、暴击+10%；词条·破甲寰宇' },
+    { id: 'g_iron',          icon: '🪖', name: '铁护甲',       slot: 'helmet', star: 3, cost: 2, desc: '头盔 · 护甲+2、生命+10', fuseTo: 'g_nether' },
+    { id: 'g_nether',        icon: '🔥', name: '合金头盔',     slot: 'helmet', star: 6, cost: 6, desc: '头盔 · 护甲+5、生命+30' },
+    { id: 'g_diamond',       icon: '🔷', name: '钻石护甲',     slot: 'armor',  star: 4, cost: 4, desc: '护甲 · 护甲+3、生命+18', fuseTo: 'g_ancient_armor' },
+    { id: 'g_ancient_armor', icon: '🛡️', name: '远古重铠',     slot: 'armor',  star: 6, cost: 8, desc: '护甲 · 护甲+12、生命+50；词条·远古力量' },
+    { id: 'g_wrist_guard',   icon: '🧤', name: '护腕',         slot: 'bracer', star: 4, cost: 5, desc: '护腕 · 护甲+2、生命+10；词条·血怒护腕', fuseTo: 'g_zhaoyang' },
+    { id: 'g_zhaoyang',      icon: '☀️', name: '昭阳护腕',     slot: 'bracer', star: 6, cost: 7, desc: '护腕 · 护甲+4、生命+15；词条·昭阳护佑' },
+    { id: 'g_swift_boots',   icon: '👟', name: '疾影鞋',       slot: 'boots',  star: 5, cost: 5, desc: '战靴 · 护甲+3、移动+1；词条·疾影', fuseTo: 'g_aurora' },
+    { id: 'g_aurora',        icon: '🌈', name: '极光战靴',     slot: 'boots',  star: 6, cost: 7, desc: '战靴 · 护甲+7、生命+20；词条·极光庇护' },
+    { id: 'g_sea_god',       icon: '🌊', name: '海神护符',     slot: 'charm',  star: 5, cost: 6, desc: '饰品 · 护甲+5、生命+25；词条·潮涌', fuseTo: 'g_beast_guard' },
+    { id: 'g_beast_guard',   icon: '🐗', name: '巨兽护符',     slot: 'charm',  star: 6, cost: 7, desc: '饰品 · 护甲+6、生命+30；词条·巨兽之息' },
+    { id: 'w3_wood', icon: '🗡️', name: '木剑', slot: 'weapon', star: 3, cost: 2, desc: '攻击+2', fuseTo: 'w6_universe' },
+    { id: 'w3_bow', icon: '🏹', name: '短弓', slot: 'weapon', star: 3, cost: 2, desc: '攻击+2', fuseTo: 'w6_universe' },
+    { id: 'w3_rod', icon: '🪄', name: '木法杖', slot: 'weapon', star: 3, cost: 2, desc: '攻击+2', fuseTo: 'w6_universe' },
+    { id: 'w3_shield', icon: '🛡️', name: '木盾', slot: 'weapon', star: 3, cost: 2, desc: '攻击+1、生命+8', fuseTo: 'w6_universe' },
+    { id: 'w4_diamond', icon: '💠', name: '钻石剑', slot: 'weapon', star: 4, cost: 4, desc: '攻击+6', fuseTo: 'w6_universe' },
+    { id: 'w4_longbow', icon: '🎯', name: '精铁长弓', slot: 'weapon', star: 4, cost: 4, desc: '攻击+5', fuseTo: 'w6_universe' },
+    { id: 'w4_dagger', icon: '🔪', name: '暗影匕首', slot: 'weapon', star: 4, cost: 4, desc: '攻击+7', fuseTo: 'w6_universe' },
+    { id: 'w5_nether', icon: '🔥', name: '下界合金剑', slot: 'weapon', star: 5, cost: 6, desc: '攻击+11；词条·余烬灼烧', fuseTo: 'w6_universe' },
+    { id: 'w5_ender', icon: '🌌', name: '末影长弓', slot: 'weapon', star: 5, cost: 6, desc: '攻击+10；词条·末影附着', fuseTo: 'w6_universe' },
+    { id: 'w6_genesis', icon: '🌟', name: '创世之刃', slot: 'weapon', star: 6, cost: 8, desc: '攻击+18；词条·创世腐蚀' },
+    { id: 'w6_final', icon: '🔮', name: '终焉法杖', slot: 'weapon', star: 6, cost: 8, desc: '攻击+16；词条·终焉增幅' },
+    { id: 'w6_cangsha', icon: '💀', name: '苍杀', slot: 'weapon', star: 6, cost: 8, desc: '攻击+15；词条·苍杀·追命' },
+    { id: 'w6_heavenfall', icon: '🌠', name: '天堂陨落长弓', slot: 'weapon', star: 6, cost: 8, desc: '攻击+12；词条·天堂陨落' },
+    { id: 'w5_poison_halberd', icon: '🔱', name: '淬毒戟', slot: 'weapon', star: 5, cost: 6, desc: '攻击+6；词条·淬毒侵蚀', fuseTo: 'w6_universe' },
+    { id: 'w4_iron_sharp', icon: '🗡️', name: '铁剑·锋利1', slot: 'weapon', star: 4, cost: 4, desc: '攻击+4；词条·锋利', fuseTo: 'w6_universe' },
+    { id: 'w6_inferno', icon: '🔥', name: '炼狱弑神刀', slot: 'weapon', star: 6, cost: 8, desc: '攻击+7；词条·炼狱弑神' },
+    { id: 'w6_blood_shadow', icon: '🩸', name: '血影刀', slot: 'weapon', star: 6, cost: 8, desc: '攻击+10；词条·血影双形态' },
+    { id: 'w6_yamato', icon: '⚔️', name: '阎魔刀', slot: 'weapon', star: 6, cost: 8, desc: '；词条·阎魔刀·斩刺挑' },
+    { id: 'w6_judgment', icon: '⚖️', name: '裁决', slot: 'weapon', star: 6, cost: 8, desc: '攻击+16；词条·裁决' },
+    { id: 'w6_ancient_codex', icon: '📜', name: '远古法典', slot: 'weapon', star: 6, cost: 8, desc: '攻击+15；词条·远古法典' },
+    { id: 'w6_fortress_bow', icon: '🏹', name: '守城重弓', slot: 'weapon', star: 6, cost: 8, desc: '攻击+15；词条·守城重弓' },
+    { id: 'w6_emerald_orb', icon: '💚', name: '绿宝石法球', slot: 'weapon', star: 6, cost: 8, desc: '攻击+8；词条·绿宝石法球' },
+    { id: 'w6_revival_staff', icon: '🌿', name: '复苏之杖', slot: 'weapon', star: 6, cost: 8, desc: '攻击+3；词条·复苏之杖' },
+    { id: 'w7_nameless_quill', icon: '🪶', name: '无名之羽', slot: 'weapon', star: 6, cost: 8, desc: '攻击+14；词条·无名之羽' },
+    { id: 'w8_crown_shard', icon: '👑', name: '碎冠之刃', slot: 'weapon', star: 6, cost: 8, desc: '攻击+17；词条·碎冠之刃' },
+    { id: 'w9_lab_core', icon: '🧬', name: '无名核心', slot: 'weapon', star: 6, cost: 8, desc: '攻击+19；词条·无名核心' },
+    { id: 'w12_silver_edge', icon: '⚔️', name: '白银之刃', slot: 'weapon', star: 6, cost: 8, desc: '攻击+20；词条·白银之刃' },
+    { id: 'w13_grinn_edge', icon: '⚓', name: '破舰·格灵之刃', slot: 'weapon', star: 6, cost: 8, desc: '攻击+24；词条·破舰' },
+    { id: 'w14_grinn_core', icon: '👑', name: '岛核·格灵之心', slot: 'weapon', star: 6, cost: 8, desc: '攻击+30；词条·岛核共鸣' },
+    { id: 'w6_butcher', icon: '🔪', name: '屠刀', slot: 'weapon', star: 6, cost: 8, desc: '攻击+12；词条·血崩' },
+    { id: 'w6_starlight', icon: '🌟', name: '星辉剑', slot: 'weapon', star: 6, cost: 8, desc: '攻击+7；词条·夜幕' },
+    { id: 'w6_red_axe', icon: '🪓', name: '红斧', slot: 'weapon', star: 6, cost: 8, desc: '攻击+8、移动+1；词条·裂甲' },
+    { id: 'w6_emerald_trident', icon: '🔱', name: '电磁三叉戟', slot: 'weapon', star: 6, cost: 8, desc: '攻击+12；词条·雷噬回锋' },
+    { id: 'w6_obsidian_shield', icon: '🛡️', name: '曜黑盾', slot: 'weapon', star: 6, cost: 8, desc: '攻击+2、护甲+3；词条·汲血为盾' },
+    { id: 'w6_snake_blade', icon: '🐍', name: '蛇刃', slot: 'weapon', star: 6, cost: 8, desc: '攻击+14；词条·撕咬' },
+    { id: 'w15_blood_rage', icon: '🩸', name: '血怒', slot: 'weapon', star: 6, cost: 8, desc: '攻击+10；词条·血怒' },
+    { id: 'g_leather', icon: '🥾', name: '皮革护甲', slot: 'helmet', star: 3, cost: 2, desc: '护甲+1、生命+5', fuseTo: 'g_nether' },
+    { id: 'g_night_veil', icon: '🌑', name: '夜铠', slot: 'armor', star: 6, cost: 8, desc: '护甲+5、生命+10；词条·夜影闪袭' },
+    { id: 'g_thunder_flame', icon: '⚡', name: '雷炎', slot: 'bracer', star: 6, cost: 8, desc: '护甲+4、生命+15；词条·雷炎附体' },
+    { id: 'g_nightwatch', icon: '🌃', name: '守夜人斗篷', slot: 'boots', star: 6, cost: 8, desc: '护甲+2、生命+5；词条·守夜复生' },
+    { id: 'g_lava', icon: '🌋', name: '崅炎重铠', slot: 'charm', star: 6, cost: 8, desc: '护甲+8、生命+20；词条·熔岩灼界' },
+    { id: 'g_moth_guard', icon: '🦋', name: '墨蝶守护', slot: 'charm', star: 6, cost: 8, desc: '护甲+17、生命+20；词条·墨蝶守护' }
+
+  ];
+  var BRAWL_SLOT_NAMES_CLIENT = { weapon:'武器', helmet:'头盔', armor:'护甲', bracer:'护腕', boots:'战靴', charm:'饰品' };
+  // v34.14 无极限：查询已装配的武器位/装备位（所有非武器槽共享唯一装备位）
+  function brawlCurrentGearSlotClient(me, isWeapon) {
+    if (!me || !me.brawlGear) return null;
+    var keys = Object.keys(me.brawlGear);
+    for (var i = 0; i < keys.length; i++) {
+      if (!me.brawlGear[keys[i]]) continue;
+      if ((keys[i] === 'weapon') === !!isWeapon) return keys[i];
+    }
+    return null;
+  }
   // v32.20：蓄力叠层上限（与 local-server.js CHARGE_MAX_LEVEL 保持一致）
   var CHARGE_MAX_LEVEL_CLIENT = 4;
 
@@ -6618,8 +8258,9 @@
     const btn = $('btn-shop');
     if (!btn || !State.game) return;
     const isEvolution = State.game.mode === 'evolution';
-    btn.style.display = isEvolution ? '' : 'none';
-    if (!isEvolution) return;
+    const isBrawl = State.game.mode === 'brawl';
+    btn.style.display = (isEvolution || isBrawl) ? '' : 'none';
+    if (!isEvolution && !isBrawl) return;
     const me = State.game.players.find(p => p.id === State.game.myId);
     const gold = me ? (me.gold || 0) : 0;
     const label = $('shop-gold-label');
@@ -6630,7 +8271,7 @@
 
   window.openEvolutionShop = function() {
     AudioSystem.play('click');
-    if (!State.game || State.game.mode !== 'evolution') return;
+    if (!State.game || (State.game.mode !== 'evolution' && State.game.mode !== 'brawl')) return;
     const me = State.game.players.find(p => p.id === State.game.myId);
     if (!me || !me.alive) return;
     if (State.game.currentPlayerId !== State.game.myId) {
@@ -6647,6 +8288,9 @@
     const level = me.evolLevel || 0;
     const maxed = level >= EVOLUTION_MAX_LEVEL_CLIENT;
     const bought = me.evolutionBought || []; // v32.19：已购装备（once 类限购一次）
+    const isBrawl = State.game.mode === 'brawl';
+    const shopItems = isBrawl ? BRAWL_GEAR_SHOP_CLIENT : EVOLUTION_SHOP_ITEMS_CLIENT;
+    const gearOwned = me.brawlGear || {};
 
     let old = $('evolution-shop-modal');
     if (old) old.remove();
@@ -6655,37 +8299,94 @@
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.72);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px;';
     modal.addEventListener('click', function(e) { if (e.target === modal) modal.remove(); });
 
-    var html = '<div style="background:linear-gradient(180deg,#2c2416 0%,#1a150c 100%);border:3px solid #8a6d2f;border-radius:12px;max-width:420px;width:100%;max-height:86vh;overflow-y:auto;padding:14px;color:#f0e6c8;">';
+    // v34.14 无极限大改：等级/经验/武器等级/护盾状态
+    const bLevel = me.brawlLevel || 1;
+    const bExp = me.brawlExp || 0;
+    const bExpNext = 15 + bLevel * 4;
+    const bWeaponLv = me.brawlWeaponLevel || bLevel;
+    const bMaxShield = me.brawlMaxShield || 0;
+    var html = '<div style="background:linear-gradient(180deg,#2c2416 0%,#1a150c 100%);border:3px solid #8a6d2f;border-radius:12px;max-width:560px;width:100%;max-height:86vh;overflow-y:auto;padding:14px;color:#f0e6c8;">';
     html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">';
-    html += '<div style="font-size:17px;font-weight:bold;">🛒 终极进化商店</div>';
+    html += '<div style="font-size:17px;font-weight:bold;">🛒 ' + (isBrawl ? '无极限乱斗·古城商店（1武器+1装备）' : '终极进化商店') + '</div>';
     html += '<button id="evo-shop-close" style="background:#5a4620;color:#f0e6c8;border:1px solid #8a6d2f;border-radius:6px;padding:4px 10px;font-size:14px;">✕</button>';
     html += '</div>';
-    html += '<div style="background:rgba(0,0,0,0.3);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:14px;">🪙 金锭：<b style="color:#ffd700;">' + gold + '</b> ｜ 📈 等级：<b style="color:#7fe08a;">' + level + '/' + EVOLUTION_MAX_LEVEL_CLIENT + '</b></div>';
+    if (isBrawl) {
+      html += '<div style="background:rgba(0,0,0,0.3);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:13px;line-height:1.6;">🪙 金锭：<b style="color:#ffd700;">' + gold + '</b> ｜ ⭐ 等级：<b style="color:#7fe08a;">' + bLevel + '/90</b>（经验 ' + bExp + '/' + bExpNext + '）<br>⚔️ 武器等级：<b style="color:#ffd700;">Lv.' + bWeaponLv + '</b> ｜ 🛡️ 护盾上限：<b style="color:#8fd6ff;">' + (me.shield || 0) + '/' + bMaxShield + '</b></div>';
+    } else {
+      html += '<div style="background:rgba(0,0,0,0.3);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:14px;">🪙 金锭：<b style="color:#ffd700;">' + gold + '</b> ｜ 📈 等级：<b style="color:#7fe08a;">' + level + '/' + EVOLUTION_MAX_LEVEL_CLIENT + '</b></div>';
+    }
 
-    html += '<div style="font-size:13px;color:#c8b880;margin-bottom:6px;">— 装备与道具 —</div>';
-    html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">';
-    EVOLUTION_SHOP_ITEMS_CLIENT.forEach(function(item) {
-      const owned = item.once && bought.indexOf(item.id) !== -1;
-      const afford = !owned && gold >= item.cost;
-      html += '<div class="evo-shop-item" data-item="' + item.id + '" style="cursor:' + (afford ? 'pointer' : 'not-allowed') + ';opacity:' + (afford ? 1 : (owned ? 0.65 : 0.5)) + ';background:rgba(255,255,255,0.06);border:1px solid ' + (afford ? '#8a6d2f' : (owned ? '#3a7a3f' : '#555')) + ';border-radius:8px;padding:8px;">';
-      html += '<div style="font-size:14px;font-weight:bold;">' + item.icon + ' ' + item.name + (owned ? ' <span style="font-size:10px;color:#7fe08a;">已购买</span>' : '') + '</div>';
-      html += '<div style="font-size:11px;color:#c8b880;margin:3px 0;">' + item.desc + (item.once && !owned ? '（限购1次）' : '') + '</div>';
-      html += '<div style="font-size:12px;color:#ffd700;">' + (owned ? '✅ 已拥有' : '🪙 ' + item.cost) + '</div>';
+    html += '<div style="font-size:13px;color:#c8b880;margin-bottom:6px;">— ' + (isBrawl ? '武器（限1件）＋ 装备（限1件，卖出后可换）' : '装备与道具') + ' —</div>';
+    // v33.81 紧凑网格：4列，一屏可放下8件以上；卡片字号缩小
+    html += '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">';
+    var _brawlWeaponTaken = isBrawl && brawlCurrentGearSlotClient(me, true);
+    var _brawlArmorTaken = isBrawl && brawlCurrentGearSlotClient(me, false);
+    shopItems.forEach(function(item) {
+      // v33.81 修复「合成后同槽位其他武器误显示已拥有」：只有真正装配的那一件才算 owned
+      const equippedId = isBrawl ? gearOwned[item.slot] : null;
+      const owned = isBrawl ? (equippedId === item.id) : (item.once && bought.indexOf(item.id) !== -1);
+      // v34.14：武器槽共用唯一武器位；所有非武器槽共用唯一装备位
+      const slotBusy = isBrawl && !owned && (item.slot === 'weapon' ? !!_brawlWeaponTaken : !!_brawlArmorTaken);
+      const afford = !owned && !slotBusy && gold >= item.cost;
+      const starTag = isBrawl && item.star ? '<span style="font-size:9px;color:#ffd700;">' + '★'.repeat(item.star) + '</span>' : '';
+      const statusTag = owned ? '<span style="font-size:9px;color:#7fe08a;">已装配</span>' : (slotBusy ? '<span style="font-size:9px;color:#c8a060;">位占用</span>' : '');
+      html += '<div class="evo-shop-item" data-item="' + item.id + '" style="cursor:' + (afford ? 'pointer' : 'not-allowed') + ';opacity:' + (afford ? 1 : (owned ? 0.7 : 0.45)) + ';background:rgba(255,255,255,0.06);border:1px solid ' + (afford ? '#8a6d2f' : (owned ? '#3a7a3f' : '#555')) + ';border-radius:6px;padding:6px 4px;">';
+      html += '<div style="font-size:12px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + item.name + '">' + item.icon + ' ' + item.name + '</div>';
+      html += '<div>' + starTag + statusTag + '</div>';
+      html += '<div style="font-size:10px;color:#c8b880;margin:2px 0;height:26px;overflow:hidden;">' + item.desc + '</div>';
+      html += '<div style="font-size:11px;color:#ffd700;">' + (owned ? '✅ 已拥有' : (slotBusy ? '🔒 ' + (item.slot === 'weapon' ? '武器位占用' : '装备位占用') : '🪙 ' + item.cost)) + '</div>';
       html += '</div>';
     });
     html += '</div>';
 
-    html += '<div style="font-size:13px;color:#c8b880;margin:12px 0 6px;">— 升级（' + EVOLUTION_UPGRADE_COST_CLIENT + '金锭/次' + (maxed ? '，已满级' : '') + '）—</div>';
-    html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">';
-    EVOLUTION_UPGRADES_CLIENT.forEach(function(up) {
-      const afford = !maxed && gold >= EVOLUTION_UPGRADE_COST_CLIENT;
-      html += '<div class="evo-shop-item" data-upgrade="' + up.id + '" style="cursor:' + (afford ? 'pointer' : 'not-allowed') + ';opacity:' + (afford ? 1 : 0.5) + ';background:rgba(127,224,138,0.08);border:1px solid ' + (afford ? '#4a7a4f' : '#555') + ';border-radius:8px;padding:8px;">';
-      html += '<div style="font-size:14px;font-weight:bold;">' + up.icon + ' ' + up.name + '</div>';
-      html += '<div style="font-size:12px;color:#ffd700;">🪙 ' + EVOLUTION_UPGRADE_COST_CLIENT + '</div>';
+    // v34.14 无极限乱斗：已装配装备管理（仅武器+装备各1件，卖出腾栏 / 低星合成6★）
+    if (isBrawl) {
+      var equippedSlots = Object.keys(gearOwned).filter(function(s) { return !!gearOwned[s]; });
+      html += '<div style="font-size:13px;color:#c8b880;margin:12px 0 6px;">— 已装配：武器 1 件 ＋ 装备 1 件 · 卖出/合成 —</div>';
+      if (!equippedSlots.length) {
+        html += '<div style="font-size:12px;color:#8a7a50;padding:6px;">（尚未装配任何装备，购买后可在此卖出或合成）</div>';
+      } else {
+        html += '<div style="display:flex;flex-direction:column;gap:6px;">';
+        equippedSlots.forEach(function(slot) {
+          const item = BRAWL_GEAR_SHOP_CLIENT.find(function(i) { return i.id === gearOwned[slot]; });
+          if (!item) return;
+          const refund = Math.max(1, Math.floor(item.cost / 2));
+          const fuseTarget = item.fuseTo && BRAWL_GEAR_SHOP_CLIENT.find(function(i) { return i.id === item.fuseTo; });
+          const fuseCost = BRAWL_FUSE_COST_CLIENT[item.star] || 3;
+          html += '<div style="background:rgba(255,255,255,0.05);border:1px solid #6b5a2a;border-radius:8px;padding:7px 8px;">';
+          html += '<div style="font-size:13px;font-weight:bold;">' + item.icon + ' ' + item.name + ' <span style="font-size:10px;color:#ffd700;">' + (item.star ? '★'.repeat(item.star) : '') + '</span> <span style="font-size:10px;color:#9a8a60;">[' + (BRAWL_SLOT_NAMES_CLIENT[slot] || slot) + ']</span></div>';
+          html += '<div style="display:flex;gap:6px;margin-top:5px;">';
+          html += '<button class="evo-gear-sell" data-slot="' + slot + '" style="flex:1;background:#7a3a2a;color:#fff;border:1px solid #a0503a;border-radius:6px;padding:5px;font-size:12px;">💰 卖出 +' + refund + '🪙</button>';
+          if (fuseTarget) {
+            const canFuse = gold >= fuseCost;
+            html += '<button class="evo-gear-fuse" data-slot="' + slot + '" style="flex:1;background:' + (canFuse ? '#4a6a8a' : '#444') + ';color:#fff;border:1px solid ' + (canFuse ? '#6080a0' : '#555') + ';border-radius:6px;padding:5px;font-size:12px;">⚗️ 合成6★ ' + fuseTarget.icon + ' ' + fuseCost + '🪙</button>';
+          } else {
+            html += '<span style="flex:1;text-align:center;font-size:11px;color:#c8b880;line-height:26px;">已达6★</span>';
+          }
+          html += '</div></div>';
+        });
+        html += '</div>';
+      }
+    }
+
+    if (isBrawl) {
+      html += '<div style="font-size:13px;color:#c8b880;margin:12px 0 6px;">— 经验升级（最高90级，击杀野怪自动升级）—</div>';
+      html += '<div style="background:rgba(127,224,138,0.08);border:1px solid #4a7a4f;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.6;">升级花费与 PVE 一致（2~20级 1 / 21~40级 3 / 41~60级 7 / 61~80级 10 / 81~90级 50 经验）<br>普通野怪 +10~30 经验 ｜ 精英野怪 +100~160 经验 ｜ 地图中央巨龙 +500~700 经验<br>每升 10 级：基础生命 +70%、基础护盾 +30%；武器等级随经验同步提升（每级武器攻击 +5%）。</div>';
+    } else {
+      html += '<div style="font-size:13px;color:#c8b880;margin:12px 0 6px;">— 升级（' + EVOLUTION_UPGRADE_COST_CLIENT + '金锭/次' + (maxed ? '，已满级' : '') + '）—</div>';
+      html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">';
+      EVOLUTION_UPGRADES_CLIENT.forEach(function(up) {
+        const afford = !maxed && gold >= EVOLUTION_UPGRADE_COST_CLIENT;
+        html += '<div class="evo-shop-item" data-upgrade="' + up.id + '" style="cursor:' + (afford ? 'pointer' : 'not-allowed') + ';opacity:' + (afford ? 1 : 0.5) + ';background:rgba(127,224,138,0.08);border:1px solid ' + (afford ? '#4a7a4f' : '#555') + ';border-radius:8px;padding:8px;">';
+        html += '<div style="font-size:14px;font-weight:bold;">' + up.icon + ' ' + up.name + '</div>';
+        html += '<div style="font-size:12px;color:#ffd700;">🪙 ' + EVOLUTION_UPGRADE_COST_CLIENT + '</div>';
+        html += '</div>';
+      });
       html += '</div>';
-    });
-    html += '</div>';
-    html += '<div style="font-size:11px;color:#8a7a50;margin-top:10px;">※ 购物是免费行动，不消耗移动/普攻/出牌次数；本模式每人有2次复活机会。</div>';
+    }
+    html += '<div style="font-size:11px;color:#8a7a50;margin-top:10px;">※ ' + (isBrawl
+      ? '购物是免费行动；每回合+1金锭、击杀+3、占领祭坛再+1；每人3条命。只能装备 1 把武器 + 1 件装备，卖出返还一半金锭并腾出栏位；3/4/5★装备可花5/4/3金锭合成6★。野怪不会主动攻击，只有受到攻击才会还击！'
+      : '购物是免费行动，不消耗移动/普攻/出牌次数；本模式每人有2次复活机会。') + '</div>';
     html += '</div>';
     modal.innerHTML = html;
     document.body.appendChild(modal);
@@ -6695,8 +8396,13 @@
     modal.querySelectorAll('.evo-shop-item').forEach(function(el) {
       el.onclick = function() {
         if (el.dataset.item) {
-          const item = EVOLUTION_SHOP_ITEMS_CLIENT.find(function(i) { return i.id === el.dataset.item; });
-          if (item && item.once && (me.evolutionBought || []).indexOf(item.id) !== -1) { showToast('该装备每局只能购买一次', 'error'); return; }
+          const item = shopItems.find(function(i) { return i.id === el.dataset.item; });
+          if (item && isBrawl) {
+            if ((me.brawlGear || {})[item.slot]) { showToast('该装备位已装配，不能重复购买', 'error'); return; }
+            var _busySlot = brawlCurrentGearSlotClient(me, item.slot === 'weapon');
+            if (_busySlot) { showToast(item.slot === 'weapon' ? '只能装备1把武器，请先卖出' : '只能装备1件装备，请先卖出', 'error'); return; }
+          }
+          if (item && !isBrawl && item.once && (me.evolutionBought || []).indexOf(item.id) !== -1) { showToast('该装备每局只能购买一次', 'error'); return; }
           if (item && gold < item.cost) { showToast('金锭不足', 'error'); return; }
           send('game_action', { action: 'shop_buy', itemId: el.dataset.item });
         } else if (el.dataset.upgrade) {
@@ -6708,6 +8414,24 @@
         setTimeout(function() {
           if (document.getElementById('evolution-shop-modal')) renderEvolutionShopModal();
         }, 800);
+      };
+    });
+    // v33.80 卖出/合成按钮：单独绑定，避免父级点击冒泡干扰
+    modal.querySelectorAll('.evo-gear-sell').forEach(function(btn) {
+      btn.onclick = function(e) {
+        e.stopPropagation();
+        send('game_action', { action: 'shop_buy', shopAction: 'sell', slot: btn.dataset.slot });
+        setTimeout(function() { if (document.getElementById('evolution-shop-modal')) renderEvolutionShopModal(); }, 800);
+      };
+    });
+    modal.querySelectorAll('.evo-gear-fuse').forEach(function(btn) {
+      btn.onclick = function(e) {
+        e.stopPropagation();
+        const ownedItem = BRAWL_GEAR_SHOP_CLIENT.find(function(i) { return i.id === (me.brawlGear || {})[btn.dataset.slot]; });
+        const fc = ownedItem ? (BRAWL_FUSE_COST_CLIENT[ownedItem.star] || 3) : 0;
+        if (gold < fc) { showToast('金锭不足，无法合成', 'error'); return; }
+        send('game_action', { action: 'shop_buy', shopAction: 'fuse', slot: btn.dataset.slot });
+        setTimeout(function() { if (document.getElementById('evolution-shop-modal')) renderEvolutionShopModal(); }, 800);
       };
     });
   }
@@ -7230,7 +8954,12 @@
     const isMyTurn = State.game.currentPlayerId === State.game.myId;
     // v33.22：MISS 是受击响应技——别人回合攻击你时也必须能点按钮闪避，
     // 故 sans_miss 跳过回合拦截，直接下发到服务端（服务端 case 'sans_miss' 在受击窗口内会立即响应闪避）。
-    if (!isMyTurn && skillId !== 'sans_miss') {
+    // v34.01：李蝶一号【武术格挡】同为无冷却响应技，不在自己回合也能点击摆架势/响应窗口。
+    // v34.03：李蝶一号变身后（烈炎/紫电）不再拥有武术格挡，仅武道形态放行跨回合点击。
+    var _meL1 = (State.game && State.game.players || []).find(function (p) { return p && p.id === State.game.myId; });
+    var _myL1Form = (_meL1 && _meL1.lidie1Form) || 'wudao';
+    var _guardFree = skillId === 'ld1_guard' && _myL1Form === 'wudao';
+    if (!isMyTurn && skillId !== 'sans_miss' && !_guardFree) {
       showToast('不是你的回合', 'error');
       return;
     }
@@ -7299,6 +9028,33 @@
       return;
     }
 
+    // v33.94 李蝶三号大招：反物质核弹——先弹引爆回合数选择（2~5回合），再进入选落点
+    // pendingUltMode 存引爆回合数（数字2~5）；已选过则不重复弹窗
+    if (skillId === 'antimatter_nuke' && !(State.pendingUltMode >= 2 && State.pendingUltMode <= 5)) {
+      requestPauseTurnTimer();
+      showNukeFuseModal();
+      return;
+    }
+
+    // v33.96 李蝶一号大招【极炎震宗典】：满100能量后二选一永久变身（烈炎/紫电）
+    if (skillId === 'ld1_transcend' && State.pendingUltMode !== 'lieyan' && State.pendingUltMode !== 'zidian') {
+      requestPauseTurnTimer();
+      showLidie1TransformModal();
+      return;
+    }
+
+    // v34.18 时间行者：一技能「时间穿梭」先选正午~午夜任意时段，大招「错乱时空」先选过去3回合内任意一回合
+    if (skillId === 'tt_time_jump') {
+      requestPauseTurnTimer();
+      showTimeJumpModal();
+      return;
+    }
+    if (skillId === 'tt_chaos_timeline') {
+      requestPauseTurnTimer();
+      showChaosTimelineModal();
+      return;
+    }
+
     // v33.54 芥末：钢铁之心 / 傀儡召唤需要先选傀儡类型；场上已有傀儡时大招直接变为「傀儡收回」
     if (skillId === 'mustard_summon' || skillId === 'mustard_heart') {
       const myPuppets = (State.game.summons || []).filter(s => s && s.hp > 0 && s.ownerId === myPlayer.id && s.type === 'mustard_puppet');
@@ -7341,9 +9097,22 @@
     if (skillId === 'puffer_wave') showToast('🌊【浪涛】冲击周围2格内随机5个地块，命中敌人5寒冷伤害并中毒，地块化为水域', 'info');
     if (skillId === 'puffer_spike') showToast('☠️【毒刺】免疫下次受到的伤害，并对攻击者施加1层中毒', 'info');
     if (skillId === 'puffer_giant') showToast('💥【巨大化】4回合内减伤85%，受击反弹20%伤害并使周围2格敌人中毒', 'info');
+    // v34.10 NULL 黑暗君主：无需选点的两个技能给出范围提示（与新增角色技能范围提示规范一致）
+    if (skillId === 'null_spread') showToast('💀【湮灭扩散】以自身为中心2格内敌人各受15伤害并附加2层湮灭之息', 'info');
+    if (skillId === 'null_reign') showToast('👑【君临】攻击+75%、移动+1、每层湮灭之息额外+5伤害，小技能CD刷新2回合，持续2大回合', 'info');
+    if (skillId === 'dread_parry') showToast('👁️【死亡弹反】被攻击时0.6秒内点击弹反，成功后发射2发13灼热穿透黑激光', 'info');
+    // v34.18 时间行者：时光倒流无需选目标，直接释放
+    if (skillId === 'tt_rewind_heal') showToast('💠【时光倒流】周围3格友军恢复上回合损失血量，所有技能CD-1', 'info');
 
     // 末影珍珠/赐盾/尖牙/闪现/血袭突刺/A营破防(突刺形态)/凋灵之首/冲撞/303腥风/瞬身刀/火矢/瞬步/爆炸箭/史蒂夫矿车 需要选择目标位置（乱流v30.5改为即时AOE无需选目标）
-    if (skillId === 'ender_pearl' || skillId === 'grant_shield' || skillId === 'fangs' || skillId === 'flash_dash' || skillId === 'blood_assault' || skillId === 'wither_skull' || skillId === 'charge_dash' || skillId === 'gale_dash' || skillId === 'flash_blade' || skillId === 'storm_flight' || skillId === 'fire_arrow' || skillId === 'blink_step' || skillId === 'blink_teleport' || skillId === 'dragon_breath' || skillId === 'illusion_clone' || skillId === 'lightning_rod' || skillId === 'riptide' || skillId === 'ice_chunk_impact' || skillId === 'ice_ult' || skillId === 'poison_arrow' || skillId === 'frost_fall' || skillId === 'creeper_soul_swap' || skillId === 'flame_slash' || skillId === 'fine_snow' || skillId === 'ash_burn' || skillId === 'ender_breath' || skillId === 'dragon_ram' || skillId === 'spit_out' || skillId === 'poke_dash' || skillId === 'blink_strike' || skillId === 'dash_slash' || skillId === 'blade_edge' || skillId === 'minecart' || skillId === 'bone_blaster' || skillId === 'bone_spike' || skillId === 'chara_true_blade' || skillId === 'chara_genocide' || (skillId === 'chara_spin_blade' && (State.charaCastStage || 1) === 2) || (skillId === 'arrow_ult' && State.pendingUltMode === 'explosion') || (skillId === 'form_strike' && (myPlayer.formState || 'break') !== 'smash') || skillId === 'tv_grab' || skillId === 'tv_charged_fist' || skillId === 'tv_suplex' || skillId === 'star_thrust' || skillId === 'midnight_slash' || skillId === 'mustard_slam') {
+    if (skillId === 'ender_pearl' || skillId === 'grant_shield' || skillId === 'fangs' || skillId === 'flash_dash' || skillId === 'blood_assault' || skillId === 'wither_skull' || skillId === 'charge_dash' || skillId === 'gale_dash' || skillId === 'flash_blade' || skillId === 'storm_flight' || skillId === 'fire_arrow' || skillId === 'blink_step' || skillId === 'blink_teleport' || skillId === 'dragon_breath' || skillId === 'illusion_clone' || skillId === 'lightning_rod' || skillId === 'riptide' || skillId === 'ice_chunk_impact' || skillId === 'ice_ult' || skillId === 'poison_arrow' || skillId === 'frost_fall' || skillId === 'creeper_soul_swap' || skillId === 'flame_slash' || skillId === 'fine_snow' || skillId === 'ash_burn' || skillId === 'ender_breath' || skillId === 'dragon_ram' || skillId === 'spit_out' || skillId === 'poke_dash' || skillId === 'blink_strike' || skillId === 'dash_slash' || skillId === 'blade_edge' || skillId === 'minecart' || skillId === 'bone_blaster' || skillId === 'bone_spike' || skillId === 'chara_true_blade' || skillId === 'chara_genocide' || (skillId === 'chara_spin_blade' && (State.charaCastStage || 1) === 2) || (skillId === 'arrow_ult' && State.pendingUltMode === 'explosion') || (skillId === 'form_strike' && (myPlayer.formState || 'break') !== 'smash') || skillId === 'tv_grab' || skillId === 'tv_charged_fist' || skillId === 'tv_suplex' || skillId === 'star_thrust' || skillId === 'midnight_slash' || skillId === 'mustard_slam' || skillId === 'sh_dash' || skillId === 'snot_bullet' || skillId === 'sneeze_cannon' || skillId === 'blackhole_orb' || skillId === 'antimatter_nuke' || skillId === 'wg_whirlwind' || skillId === 'ld1_dash' || skillId === 'ld1_flame_dash' || skillId === 'ld1_edge' || skillId === 'ld1_flower_spear' || skillId === 'ld1_five_thunder' || skillId === 'ld1_fire_ring' || skillId === 'ld1_thunder_thrust' || skillId === 'null_smoke' || skillId === 'dread_orb' || skillId === 'dread_hand' || skillId === 'tt_portal') {
+      // v34.07 自动索敌：仅对"指定敌方位置"的攻击型地块技能自动选敌；位移/方向类不自动
+      var AUTO_CELL_ATTACK = { fire_arrow: 1, frost_fall: 1, ice_ult: 1, ld1_five_thunder: 1,
+        dragon_breath: 1, ender_breath: 1, poison_arrow: 1, ash_burn: 1, fine_snow: 1,
+        flame_slash: 1, ice_chunk_impact: 1, lightning_rod: 1, moonfall: 1,
+        ld1_edge: 1, ld1_flower_spear: 1,
+        dread_orb: 1, dread_hand: 1 };
+      if (AUTO_CELL_ATTACK[skillId] && tryAutoCastSkill(skillId, true)) return;
       requestPauseTurnTimer(); // 选目标期间暂停回合计时
       State.actionMode = 'skill_target';
       State.skillTargetId = skillId;
@@ -7382,6 +9151,21 @@
       else if (skillId === 'illusion_clone') hintText = (State.pendingCloneCopyOf ? '🎭【幻术分身】将复制【' + (State.game.players.find(p => p.alive && p.characterId === State.pendingCloneCopyOf) || {}).name + '】——点击本体纵横3格内的地块召唤' : '🎭【幻术分身】点击本体纵横3格内的地块召唤（长按技能可复制在场角色）');
       else if (skillId === 'arrow_ult') hintText = '💣【爆炸箭】点击棋盘选择落点（4格内，周围2格敌人10伤+点燃5回合）';
       else if (skillId === 'lightning_rod') hintText = '⚡【引雷】点击棋盘选择落点（4格内，7电磁伤害+1层导电，落点留三叉戟；雷雨+30%攻真伤+2层导电）';
+      else if (skillId === 'wg_whirlwind') hintText = '🌀【旋风斩】点击棋盘选择位移落点（3格内，落点周围2格敌人各15电磁伤害）';
+      else if (skillId === 'blackhole_orb') hintText = '🕳️【黑洞能量体】点击棋盘选择落点（4格内）：每回合吸引周围3格敌人移1格，2回合后爆炸25电磁伤（距离衰减）+10%易伤';
+      else if (skillId === 'antimatter_nuke') {
+        var nukeFuse = State.pendingUltMode >= 2 && State.pendingUltMode <= 5 ? State.pendingUltMode : 3;
+        hintText = '☢️【反物质核弹】点击棋盘选择落点（8格内）：' + nukeFuse + '回合后对5格内造成' +
+          (40 * (1 + 0.3 * (nukeFuse - 3))) + '基础伤（距离衰减），每回合吸收周围敌人能量（2×敌人数），遇脉冲+10能量，每层+20%伤害';
+      }
+      // v33.96 李蝶一号分身
+      else if (skillId === 'ld1_dash') hintText = '💨【无畏冲锋】点击棋盘选择冲锋方向（相邻格）：持续3回合每回合前进2格，途中撞敌即停并造成15伤害+强化普攻';
+      else if (skillId === 'ld1_flame_dash') hintText = '🔥【烈焰冲锋】点击棋盘选择冲锋方向：持续2回合每回合前进3格，途中撞敌即停并造成15灼热伤害+强化普攻';
+      else if (skillId === 'ld1_edge') hintText = '⚔️【锋芒】点击3格内的敌人：造成16伤害并附加15%易伤（2回合）';
+      else if (skillId === 'ld1_flower_spear') hintText = '🌸【凤穿花】点击4格内的敌人：造成7电磁伤害并拉回身前，普攻强化为穿刺';
+      else if (skillId === 'ld1_five_thunder') hintText = '⚡【极闪五雷杀】点击3格内的敌人：4次(7电磁+2真伤)+终结15+5%已损真伤';
+      else if (skillId === 'ld1_fire_ring') hintText = '⭕【火圈】点击4格内的地块：火圈只能进不能出，每回合5灼热伤害2回合并点燃';
+      else if (skillId === 'ld1_thunder_thrust') hintText = '⚡【雷光突刺】点击棋盘选择方向：位移4格，前方2格5真伤，普攻强化为大范围横扫';
       else if (skillId === 'riptide') hintText = '🌊【激流】点击棋盘选择冲浪落点（6格内顺流位移，沿途敌人7伤害' + ((myPlayer.drownedForm || 'melee') === 'melee' ? '，近战形态+10%' : '') + '，每回合最多3次，使用后引雷冷却-1）';
       else if (skillId === 'ice_chunk_impact') hintText = '🎯【冰块冲击】点击棋盘选择落点（4格内，命中角色15冰伤+🧊冰冻1回合）';
       else if (skillId === 'ice_ult') hintText = '🌨️【冰冰冰】点击敌人或冰山地形（2格内，弹射冰块每回合弹射最多5次，持续3回合）';
@@ -7397,14 +9181,21 @@
       else if (skillId === 'ash_burn') hintText = '⚔️【焚烬】点击3格内的敌人（突进斩击7+10%已损血量的灼热伤害，随后返回原位）';
       else if (skillId === 'blink_strike') hintText = '⚡【一闪】点击4格内的敌人（闪现到其身前，造成两次完整普攻，可暴击/强普剑气，并使其流血5个小回合，回合结束返回原位）';
       else if (skillId === 'dash_slash') hintText = '🗡️【突刺】点击棋盘选择突刺落点（1~5格，路径上目标受到2次斩击各5伤害并流血）';
-      else if (skillId === 'blade_edge') hintText = '🌪️【刀锋】点击棋盘选择剑气方向（周围1~3格，剑气每小回合前进3格，对该方向宽3格内所有目标造成18伤害）';
+      else if (skillId === 'blade_edge') hintText = '🌪️【刀锋】点击棋盘选择剑气方向（周围1~3格，剑气每小回合前进3格，对该方向宽3格内所有目标造成9伤害）';
       else if (skillId === 'poison_arrow') hintText = '🏹【毒箭】点击敌人（4格内，15自然伤害+中毒每回合1血持续5回合）';
       else if (skillId === 'growth') hintText = '🌱【生长】将周围1格（8格）地块全部变为森林';
-      else if (skillId === 'summon_spirits') hintText = '🧚【协同】在最多2个最近的森林地块召唤精灵射手（攻2血6距4，命中+1层中毒）';
+      else if (skillId === 'summon_spirits') hintText = '🧚【协同】在最多3个最近的森林地块召唤精灵射手（攻2血6距4，命中+1层中毒）';
       else if (skillId === 'nature_blessing') hintText = '🌳【万物有灵】所有精灵+50%攻+1甲，攻击视为自然伤害+自然涌动，持续5回合';
       else if (skillId === 'star_thrust') hintText = '✨【星辰突刺】点击3格内落点向指定方向位移（落点周围1格敌人各2伤，目标每层寂夜追加1次伤害）';
       else if (skillId === 'midnight_slash') hintText = '🌙【午夜斩击】点击3格内的敌人（瞬移到背后20段斩击+击飞+2道剑气）';
       else if (skillId === 'mustard_slam') hintText = '🔨【傀儡重砸】点击3格内的1个地块：令场上傀儡移动到该地块，对周围1格目标造成10伤害';
+      else if (skillId === 'sh_dash') hintText = '💨【冲刺】点击横竖方向3格内的1个空地块：黑刃瞬身冲到该位置';
+      else if (skillId === 'snot_bullet') hintText = '💦【鼻涕弹】点击5格内的1个地块：消耗1张鼻涕纸，对命中敌人造成9点伤害（视为普攻）；自身在水中/森林/岩浆分别造成寒冷/自然/灼热伤害，其余地形随机属性';
+      else if (skillId === 'sneeze_cannon') hintText = '💨【喷嚏炮】点击横竖方向上任意1格选择发射方向：蓄力1大回合，期间吸引方向单位并吸收远程攻击（每发+10点伤害），随后轰出20伤害+3格击退并获得3张鼻涕纸';
+      else if (skillId === 'null_smoke') hintText = '🌫️【黑雾】点击1~3格内的落点（无视地形）：位移并获得无法选中1大回合，期间不能被普攻或技能指定';
+      else if (skillId === 'dread_orb') hintText = '🔮【凋灵法球】点击5格内1块地块：中心15灼热伤害，周围2格地块10灼热伤害';
+      else if (skillId === 'dread_hand') hintText = '✋【死亡之手】点击3格内1块地块：造成4灼热伤害并点燃，附加禁锢1大回合（禁锢期间每受1次伤害CD-1）';
+      else if (skillId === 'tt_portal') hintText = '🌀【传送门】点击5格内1块地块：原地与该地块各开一座配对传送门，队友踏入即可传送，存在2个大回合';
       else if (skillId === 'blood_assault') {
         const chg = myPlayer.bloodAssaultCharges || 0;
         hintText = '点击棋盘选择血袭突刺的落点（3格内，沿途' + (3 + chg * 2) + '段伤害）';
@@ -7430,7 +9221,7 @@
     }
 
     // 飞刀/三叉戟/烟花火箭/血袭/魔眼/剑锋/303回刀/冲击/闪光箭/幻术之箭/回魂 需要选择目标敌人棋子
-    if (skillId === 'flying_knife' || skillId === 'trident' || skillId === 'firework_rocket' || skillId === 'blood_strike' || skillId === 'demon_eye' || skillId === 'blade_mark' || skillId === 'reel_blade' || skillId === 'impact_shot' || skillId === 'dragon_charge' || skillId === 'illusion_arrow' || skillId === 'soul_recoil' || skillId === 'alloy_blade' || skillId === 'round_kick' || skillId === 'alloy_dagger' || skillId === 'devour' || skillId === 'judgement' || (skillId === 'arrow_ult' && State.pendingUltMode === 'flash') || skillId === 'yamato_thrust' || skillId === 'yamato_lift' || skillId === 'void_blade' || skillId === 'samidare' || skillId === 'dimensional_slash' || skillId === 'puffer_bounce' || skillId === 'mustard_arm') {
+    if (skillId === 'flying_knife' || skillId === 'trident' || skillId === 'firework_rocket' || skillId === 'blood_strike' || skillId === 'demon_eye' || skillId === 'blade_mark' || skillId === 'reel_blade' || skillId === 'impact_shot' || skillId === 'dragon_charge' || skillId === 'illusion_arrow' || skillId === 'soul_recoil' || skillId === 'alloy_blade' || skillId === 'round_kick' || skillId === 'alloy_dagger' || skillId === 'devour' || skillId === 'judgement' || (skillId === 'arrow_ult' && State.pendingUltMode === 'flash') || skillId === 'yamato_thrust' || skillId === 'yamato_lift' || skillId === 'void_blade' || skillId === 'samidare' || skillId === 'dimensional_slash' || skillId === 'puffer_bounce' || skillId === 'mustard_arm' || skillId === 'sh_heavy' || skillId === 'wg_heavy_chop' || skillId === 'null_annihilate' || skillId === 'dread_eye') {
       // v32.65 吞噬：3格内没有可吞目标时直接提示并保持原状态，不进入空选目标态
       if (skillId === 'devour') {
         const dvAny = State.game.players.some(t => t.alive && t.id !== myPlayer.id && !feSameTeam(t, myPlayer) && !t.devouredBy && !t.isBoss
@@ -7447,12 +9238,14 @@
           return;
         }
       }
+      // v34.07 自动索敌：锁定类技能点击即自动选敌释放
+      if (tryAutoCastSkill(skillId, false)) return;
       requestPauseTurnTimer(); // 选目标期间暂停回合计时
       State.actionMode = 'skill_target_piece';
       State.skillTargetId = skillId;
       State.pendingSkillTarget = null;
       State.selectedCard = null;
-      var rangeHint = skillId === 'ash_burn' ? '3格内' : skillId === 'fine_snow' ? '4格内' : skillId === 'flying_knife' ? '3格内' : (skillId === 'trident' || skillId === 'firework_rocket') ? '4格内' : skillId === 'blood_strike' ? '4格内' : skillId === 'reel_blade' ? '3格内(同行/列)' : skillId === 'dragon_charge' ? '5格内' : (skillId === 'impact_shot' || (skillId === 'arrow_ult' && State.pendingUltMode === 'flash')) ? '5格内' : skillId === 'alloy_dagger' ? '4格内(同行/列)' : '3格内';
+      var rangeHint = skillId === 'ash_burn' ? '3格内' : skillId === 'fine_snow' ? '4格内' : skillId === 'flying_knife' ? '3格内' : (skillId === 'trident' || skillId === 'firework_rocket') ? '4格内' : skillId === 'blood_strike' ? '4格内' : skillId === 'reel_blade' ? '3格内(同行/列)' : skillId === 'dragon_charge' ? '5格内' : (skillId === 'impact_shot' || (skillId === 'arrow_ult' && State.pendingUltMode === 'flash')) ? '5格内' : skillId === 'alloy_dagger' ? '4格内(同行/列)' : skillId === 'sh_heavy' ? '2格内' : skillId === 'null_annihilate' ? '2格内' : '3格内';
       var nameHint = skillId === 'ash_burn' ? '焚烬' : skillId === 'fine_snow' ? '细雪' : skillId === 'flying_knife' ? '飞刀' : (skillId === 'trident' ? '三叉戟' : (skillId === 'firework_rocket' ? '烟花火箭' : (skillId === 'blood_strike' ? '血袭' : (skillId === 'blade_mark' ? '剑锋' : (skillId === 'reel_blade' ? '回刀' : (skillId === 'dragon_charge' ? '冲撞' : (skillId === 'impact_shot' ? '冲击' : (skillId === 'illusion_arrow' ? '幻术之箭' : (skillId === 'soul_recoil' ? '回魂' : skillId === 'alloy_blade' ? '合金弯刀' : skillId === 'round_kick' ? '横踢打击' : skillId === 'alloy_dagger' ? '合金匕首' : skillId === 'devour' ? '吞噬' : (skillId === 'arrow_ult' ? '闪光箭' : '魔眼'))))))))));
       // v32.95 阎魔刀单体技能专用提示（标注快捷键）
       const yamatoHint = { yamato_thrust: '【3·刺】造成普攻伤害并流血（回复1技力）', yamato_lift: '【2·挑】普攻伤害并击飞（回复1技力）',
@@ -7460,6 +9253,10 @@
       if (skillId === 'judgement') setHint('👁️【审判】点击场上一个目标发射能量团——3层以上骨刺标记者将被击晕并召来六发龙骨炮');
       else if (skillId === 'puffer_bounce') setHint('🐡【弹跳】点击3格内的敌人：5寒冷伤害+2层中毒，随后弹跳至目标身后地块');
       else if (skillId === 'mustard_arm') setHint('💪【傀儡之臂】点击3格内的敌人：15伤害并击晕（火傀儡联系时25伤害）');
+      else if (skillId === 'sh_heavy') setHint('🗡️【重劈】点击2格内的1个敌人：造成15点伤害');
+      else if (skillId === 'null_annihilate') setHint('🌑【湮灭之力】点击2格内的1个敌人：5伤害并附加5层湮灭之息（每层受击引爆4真伤+6%易伤）');
+      else if (skillId === 'dread_eye') setHint('👁️【恐惧之眼】凝视1个目标：其每次受伤叠加1层恐惧，5层后带入6×6岩浆地狱空间单挑');
+      else if (skillId === 'wg_heavy_chop') setHint('🪓【重劈】点击3格内的1个敌人：造成10伤害并击晕2回合（霸体免疫）');
       else if (yamatoHint[skillId]) setHint('点击敌人棋子使用' + yamatoHint[skillId] + '（射程3格）');
       else setHint('点击敌人棋子选择' + nameHint + '目标（' + rangeHint + '）');
       highlightSkillTargets(skillId);
@@ -7493,6 +9290,10 @@
     // v33.28 Chara 旋刀一段（身边2格AOE，无需选点）直接释放时同样带段数，避免服务端回退误判
     if (skillId === 'chara_spin_blade' && State.charaCastStage) {
       send('game_action', { action: 'use_skill', skillId: skillId, stage: State.charaCastStage });
+    } else if (skillId === 'ld1_transcend' && State.pendingUltMode) {
+      // v33.98 李蝶一号【极炎震宗典】无目标直接释放：必须把弹窗选择的形态作为 mode 下发，
+      // 否则服务端 ld1_transcend 收到空 mode → 回「请选择烈炎或紫电形态」，选了形态也不变身。
+      send('game_action', { action: 'use_skill', skillId: skillId, mode: State.pendingUltMode });
     } else {
       send('game_action', { action: 'use_skill', skillId: skillId });
     }
@@ -7603,6 +9404,205 @@
       requestResumeTurnTimer();
     };
   }
+
+  // ============ v33.94 李蝶三号大招：反物质核弹·引爆回合数选择 ============
+  // 每回合基础伤害±30%（3回合40伤基准），冷却=引爆回合+2；蓄力越久爆发越高但冷却越长
+  function showNukeFuseModal() {
+    const existing = $('nuke-fuse-modal');
+    if (existing) existing.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'nuke-fuse-modal';
+    modal.className = 'modal-overlay-v2';
+    var opts = [
+      { f: 2, dmg: 28, cd: 4 }, { f: 3, dmg: 40, cd: 5 },
+      { f: 4, dmg: 52, cd: 6 }, { f: 5, dmg: 64, cd: 7 }
+    ];
+    var btns = opts.map(function (o) {
+      return '<button class="secondary-btn" id="nuke-fuse-' + o.f + '" style="text-align:left;padding:10px 12px;">' +
+        '☢️ <b>' + o.f + ' 回合引爆</b><br><span style="font-size:11px;opacity:.8;">基础伤害 ' + o.dmg +
+        '（5格衰减+每层能量20%）· 冷却 ' + o.cd + ' 回合</span></button>';
+    }).join('');
+    modal.innerHTML = `
+      <div class="modal-box-v2" onclick="event.stopPropagation()">
+        <div class="modal-title-v2">☢️ 反物质核弹</div>
+        <div class="modal-desc-v2">选择引爆倒计时——蓄力越久爆发越高，冷却也越长</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">${btns}</div>
+        <button class="secondary-btn" style="width:100%;margin-top:10px;" id="nuke-fuse-cancel">取消</button>
+      </div>
+    `;
+    modal.addEventListener('click', () => {
+      modal.remove();
+      State.pendingUltMode = null;
+      requestResumeTurnTimer();
+    });
+    document.body.appendChild(modal);
+
+    const close = () => { modal.remove(); };
+    opts.forEach(function (o) {
+      $('nuke-fuse-' + o.f).onclick = function (e) {
+        e.stopPropagation();
+        close();
+        AudioSystem.play('magic1');
+        State.pendingUltMode = o.f; // 数字，releaseSkillNow 通过 mode 字段下发
+        useSkill('antimatter_nuke');
+      };
+    });
+    $('nuke-fuse-cancel').onclick = function (e) {
+      e.stopPropagation();
+      close();
+      State.pendingUltMode = null;
+      requestResumeTurnTimer();
+    };
+  }
+
+  // v33.96 李蝶一号【极炎震宗典】变身二选一弹窗
+  function showLidie1TransformModal() {
+    const existing = $('ld1-transform-modal');
+    if (existing) existing.remove();
+    const modal = document.createElement('div');
+    modal.id = 'ld1-transform-modal';
+    modal.className = 'modal-overlay-v2';
+    var myP = (State.game && State.game.players || []).find(function (p) { return p.id === State.game.myId; });
+    var energy = myP ? (myP.lidie1Energy || 0) : 0;
+    if (energy < 100) {
+      showToast('能量不足：每次造成伤害获得20能量，满100才能变身（当前' + energy + '/100）', 'error');
+      requestResumeTurnTimer();
+      return;
+    }
+    modal.innerHTML = `
+      <div class="modal-box-v2" onclick="event.stopPropagation()">
+        <div class="modal-title-v2">🔥 极炎震宗典</div>
+        <div class="modal-desc-v2">能量已满！选择一种形态永久变身（本局不可再切换）</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
+          <button class="secondary-btn" id="ld1-form-lieyan" style="text-align:left;padding:10px 12px;">
+            🔥 <b>烈炎形态</b><br><span style="font-size:11px;opacity:.8;">攻7 甲4 血69 距2 · 烈焰冲锋/火圈/极炎霸体 · 大招烈炎空明斩（熔火横扫）</span>
+          </button>
+          <button class="secondary-btn" id="ld1-form-zidian" style="text-align:left;padding:10px 12px;">
+            ⚡ <b>紫电形态</b><br><span style="font-size:11px;opacity:.8;">攻9 甲2 血40 距3 · 雷光突刺/凤穿花/雷影乱枪 · 大招极闪五雷杀（雷击+真伤）</span>
+          </button>
+        </div>
+        <button class="secondary-btn" style="width:100%;margin-top:10px;" id="ld1-transform-cancel">取消</button>
+      </div>
+    `;
+    modal.addEventListener('click', () => {
+      modal.remove();
+      State.pendingUltMode = null;
+      requestResumeTurnTimer();
+    });
+    document.body.appendChild(modal);
+    const close = () => { modal.remove(); };
+    $('ld1-form-lieyan').onclick = function (e) {
+      e.stopPropagation(); close(); AudioSystem.play('magic1');
+      State.pendingUltMode = 'lieyan';
+      useSkill('ld1_transcend');
+    };
+    $('ld1-form-zidian').onclick = function (e) {
+      e.stopPropagation(); close(); AudioSystem.play('magic1');
+      State.pendingUltMode = 'zidian';
+      useSkill('ld1_transcend');
+    };
+    $('ld1-transform-cancel').onclick = function (e) {
+      e.stopPropagation(); close(); State.pendingUltMode = null; requestResumeTurnTimer();
+    };
+  }
+
+  // ============ v34.18 时间行者：时间穿梭·时段选择弹窗（正午~午夜） ============
+  // 选择后立即施放并带 phase，服务端 ttSetTimePhase 广播 day_night_change → 同步左上角圆形时钟
+  function showTimeJumpModal() {
+    var existing = $('tt-time-jump-modal');
+    if (existing) existing.remove();
+    var opts = [
+      { id: 'noon',      name: '中午（正午）', icon: '☀️', img: 'images/time/sun_noon.svg',      dot: 0 },
+      { id: 'afternoon', name: '下午',        icon: '🌇', img: 'images/time/sun_afternoon.svg', dot: 1 },
+      { id: 'dusk',      name: '黄昏',        icon: '🌆', img: 'images/time/sun_dusk.svg',      dot: 3 },
+      { id: 'ziye',      name: '子夜',        icon: '🌃', img: 'images/time/moon_ziye.svg',     dot: 5 },
+      { id: 'midnight',  name: '午夜',        icon: '🌙', img: 'images/time/moon_midnight.svg', dot: 6 }
+    ];
+    var btns = opts.map(function (o) {
+      return '<button class="secondary-btn tt-time-opt" data-phase="' + o.id + '" style="text-align:left;padding:8px 12px;display:flex;align-items:center;gap:10px;">' +
+        '<img src="' + o.img + '" alt="" style="width:26px;height:26px;object-fit:contain;">' +
+        '<span><b>' + o.icon + ' ' + o.name + '</b><br><span style="font-size:11px;opacity:.8;">时钟 ' + o.dot + ' 点位 · 周围2格敌人各15伤害</span></span></button>';
+    }).join('');
+    var modal = document.createElement('div');
+    modal.id = 'tt-time-jump-modal';
+    modal.className = 'modal-overlay-v2';
+    modal.innerHTML = `
+      <div class="modal-box-v2" onclick="event.stopPropagation()">
+        <div class="modal-title-v2">⏳ 时间穿梭</div>
+        <div class="modal-desc-v2">选择正午到午夜的任意时间：对周围2格敌人造成15伤害，并同步左上角日相月相时钟</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:50vh;overflow-y:auto;">${btns}</div>
+        <button class="secondary-btn" style="width:100%;margin-top:10px;" id="tt-time-jump-cancel">取消</button>
+      </div>
+    `;
+    modal.addEventListener('click', function () {
+      modal.remove();
+      requestResumeTurnTimer();
+    });
+    document.body.appendChild(modal);
+    var close = function () { modal.remove(); };
+    modal.querySelectorAll('.tt-time-opt').forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        var phase = b.getAttribute('data-phase');
+        close();
+        AudioSystem.play('magic1');
+        send('game_action', { action: 'use_skill', skillId: 'tt_time_jump', phase: phase });
+        requestResumeTurnTimer();
+      };
+    });
+    $('tt-time-jump-cancel').onclick = function (e) {
+      e.stopPropagation(); close(); requestResumeTurnTimer();
+    };
+  }
+  window.showTimeJumpModal = showTimeJumpModal;
+
+  // ============ v34.18 时间行者：错乱时空·过去3回合选择弹窗 ============
+  function showChaosTimelineModal() {
+    var snaps = (State.game && State.game.timeSnapshots) || [];
+    if (!snaps.length) {
+      showToast('暂无可倒流的已结束回合', 'error');
+      requestResumeTurnTimer();
+      return;
+    }
+    var existing = $('tt-chaos-timeline-modal');
+    if (existing) existing.remove();
+    var btns = snaps.slice(-3).map(function (s) {
+      return '<button class="secondary-btn tt-snapshot-opt" data-index="' + s.index + '" style="text-align:left;padding:10px 12px;">' +
+        '🕰️ <b>第 ' + s.round + ' 回合</b><br><span style="font-size:11px;opacity:.8;">恢复该回合所有角色状态与位置 · 刷新队友大招 · 恢复队友30%生命</span></button>';
+    }).join('');
+    var modal = document.createElement('div');
+    modal.id = 'tt-chaos-timeline-modal';
+    modal.className = 'modal-overlay-v2';
+    modal.innerHTML = `
+      <div class="modal-box-v2" onclick="event.stopPropagation()">
+        <div class="modal-title-v2">🕰️ 错乱时空</div>
+        <div class="modal-desc-v2">回到过去3回合内任意一回合：恢复所有角色状态与位置，友方额外刷新大招并恢复30%生命</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:50vh;overflow-y:auto;">${btns}</div>
+        <button class="secondary-btn" style="width:100%;margin-top:10px;" id="tt-chaos-timeline-cancel">取消</button>
+      </div>
+    `;
+    modal.addEventListener('click', function () {
+      modal.remove();
+      requestResumeTurnTimer();
+    });
+    document.body.appendChild(modal);
+    var close = function () { modal.remove(); };
+    modal.querySelectorAll('.tt-snapshot-opt').forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        var idx = Number(b.getAttribute('data-index'));
+        close();
+        AudioSystem.play('magic1');
+        send('game_action', { action: 'use_skill', skillId: 'tt_chaos_timeline', snapshotIndex: idx });
+        requestResumeTurnTimer();
+      };
+    });
+    $('tt-chaos-timeline-cancel').onclick = function (e) {
+      e.stopPropagation(); close(); requestResumeTurnTimer();
+    };
+  }
+  window.showChaosTimelineModal = showChaosTimelineModal;
 
   // ============ v33.54 芥末：傀儡类型选择弹窗（大招召唤 / 钢铁之心联系） ============
   function showMustardPuppetModal(purpose, availableKinds) {
@@ -7734,6 +9734,17 @@
         }
       });
     }
+    // v34.18 时间行者：传送门落点高亮 5 格内空地块
+    if (skillId === 'tt_portal') {
+      for (var tpX = 0; tpX < boardCols(); tpX++) {
+        for (var tpY = 0; tpY < boardRows(); tpY++) {
+          var tpD = Math.abs(tpX - px) + Math.abs(tpY - py);
+          if (tpD < 1 || tpD > 5 || !State.game.board[tpY] || !State.game.board[tpY][tpX]) continue;
+          if (isBuildingAtFE(tpX, tpY)) continue;
+          highlightCell(tpX, tpY, 'move');
+        }
+      }
+    }
     if (skillId === 'puffer_wave') {
       for (let wx = 0; wx < boardCols(); wx++) {
         for (let wy = 0; wy < boardRows(); wy++) {
@@ -7815,6 +9826,27 @@
       }
     }
 
+    // v33.85 战神之刃形态：旋风斩(3格位移落点) / 重劈(3格敌人标红)
+    if (skillId === 'wg_whirlwind' || skillId === 'wg_heavy_chop') {
+      const wgRange = 3;
+      for (let x = 0; x < boardCols(); x++) {
+        for (let y = 0; y < boardRows(); y++) {
+          const dist = Math.abs(x - px) + Math.abs(y - py);
+          if (dist < 1 || dist > wgRange) continue;
+          if (!(State.game.board[y] && State.game.board[y][x])) continue;
+          if (skillId === 'wg_whirlwind') {
+            if (State.game.board[y][x].passable === false || isBuildingAtFE(x, y)) continue;
+            if (State.game.players.some(p => p.alive && p.position.x === x && p.position.y === y)) continue;
+            if ((State.game.summons || []).some(s => s.hp > 0 && s.position.x === x && s.position.y === y)) continue;
+            highlightCell(x, y, 'move');
+          } else {
+            const foe = State.game.players.some(p => p.alive && p.id !== myPlayer.id && !feSameTeam(p, myPlayer) && p.position.x === x && p.position.y === y);
+            if (foe) highlightCell(x, y, 'danger');
+          }
+        }
+      }
+    }
+
     // v32.31 溺尸王：引雷(4格落点，有敌人标红) / 激流(6格冲浪落点，地形可通行且落点无人)
     if (skillId === 'lightning_rod' || skillId === 'riptide') {
       const dkRange = skillId === 'lightning_rod' ? 4 : 6;
@@ -7827,6 +9859,21 @@
           if (skillId === 'riptide' && State.game.players.some(p => p.alive && p.id !== myPlayer.id && p.position.x === x && p.position.y === y)) continue;
           const enemyHere = State.game.players.some(p => p.alive && p.id !== myPlayer.id && !feSameTeam(p, myPlayer) && p.position.x === x && p.position.y === y);
           highlightCell(x, y, enemyHere && skillId === 'lightning_rod' ? 'danger' : 'move');
+        }
+      }
+    }
+
+    // v33.78 李蝶三号分身：黑洞能量体(4格落点) / 反物质核弹(8格落点)
+    if (skillId === 'blackhole_orb' || skillId === 'antimatter_nuke') {
+      const ld3Range = skillId === 'blackhole_orb' ? 4 : 8;
+      const occupiedByField = (x, y) => (State.game.ld3Fields || []).some(f => f.x === x && f.y === y);
+      for (let x = 0; x < boardCols(); x++) {
+        for (let y = 0; y < boardRows(); y++) {
+          const dist = Math.abs(x - px) + Math.abs(y - py);
+          if (dist < 1 || dist > ld3Range) continue;
+          if (!(State.game.board[y] && State.game.board[y][x]) || isBuildingAtFE(x, y)) continue;
+          if (occupiedByField(x, y)) continue;
+          highlightCell(x, y, 'move');
         }
       }
     }
@@ -8430,6 +10477,156 @@
         if (panel) { panel.classList.add('targetable'); panel.classList.add('ally-target'); }
       });
     }
+
+    // v34.07 后加角色技能范围提示（李蝶一号三形态 / 猪灵祭司）——统一走既有高亮 class，
+    // 保持与旧角色一致的视觉与点击语义（棋子层 pointer-events:none，必须补 targetable）。
+    // 1) 李蝶一号·武道：锋芒（3格敌人标红）
+    if (skillId === 'ld1_edge') {
+      (State.game.players || []).forEach(function (t) {
+        if (!t || !t.alive || !t.position || t.id === myPlayer.id || feSameTeam(t, myPlayer)) return;
+        if (Math.abs(t.position.x - px) + Math.abs(t.position.y - py) <= 3) {
+          var cellEl = document.querySelector('.board-cell[data-x="' + t.position.x + '"][data-y="' + t.position.y + '"]');
+          if (cellEl) cellEl.classList.add('skill-range-danger');
+          var piece = $('piece-' + t.id), panel = $('panel-' + t.id);
+          if (piece) piece.classList.add('targetable');
+          if (panel) panel.classList.add('targetable');
+        }
+      });
+      (State.game.summons || []).forEach(function (s) {
+        if (!s || s.hp <= 0 || !s.position || s.ghost) return;
+        var so = (State.game.players || []).find(function (p) { return p.id === s.ownerId; });
+        if (!so || feSameTeam(so, myPlayer)) return;
+        if (Math.abs(s.position.x - px) + Math.abs(s.position.y - py) <= 3) {
+          highlightCell(s.position.x, s.position.y, 'danger');
+          var sEl = $('summon-' + s.id);
+          if (sEl) sEl.classList.add('targetable');
+        }
+      });
+    }
+    // 2) 李蝶一号·紫电：凤穿花（4格敌人标红）/ 五雷杀（3格敌人标红，自动索敌已覆盖）
+    if (skillId === 'ld1_flower_spear' || skillId === 'ld1_five_thunder') {
+      var ld1TRange = skillId === 'ld1_flower_spear' ? 4 : 3;
+      (State.game.players || []).forEach(function (t) {
+        if (!t || !t.alive || !t.position || t.id === myPlayer.id || feSameTeam(t, myPlayer)) return;
+        if (Math.abs(t.position.x - px) + Math.abs(t.position.y - py) <= ld1TRange) {
+          var cellEl = document.querySelector('.board-cell[data-x="' + t.position.x + '"][data-y="' + t.position.y + '"]');
+          if (cellEl) cellEl.classList.add('skill-range-danger');
+          var piece = $('piece-' + t.id), panel = $('panel-' + t.id);
+          if (piece) piece.classList.add('targetable');
+          if (panel) panel.classList.add('targetable');
+        }
+      });
+    }
+    // 3) 李蝶一号·烈炎：空明斩（4格内所有目标横扫，标红提示命中范围）
+    if (skillId === 'ld1_flame_slash') {
+      (State.game.players || []).forEach(function (t) {
+        if (!t || !t.alive || !t.position || t.id === myPlayer.id || feSameTeam(t, myPlayer)) return;
+        if (Math.abs(t.position.x - px) + Math.abs(t.position.y - py) <= 4) highlightCell(t.position.x, t.position.y, 'danger');
+      });
+      (State.game.summons || []).forEach(function (s) {
+        if (!s || s.hp <= 0 || !s.position || s.ghost) return;
+        var so = (State.game.players || []).find(function (p) { return p.id === s.ownerId; });
+        if (!so || feSameTeam(so, myPlayer)) return;
+        if (Math.abs(s.position.x - px) + Math.abs(s.position.y - py) <= 4) highlightCell(s.position.x, s.position.y, 'danger');
+      });
+    }
+    // 4) 李蝶一号·方向/落点类：无畏冲锋、烈焰冲锋、雷光突刺（八方向落点）、火圈（4格落点）
+    if (skillId === 'ld1_dash' || skillId === 'ld1_flame_dash' || skillId === 'ld1_thunder_thrust' || skillId === 'ld1_fire_ring') {
+      for (let x = 0; x < boardCols(); x++) {
+        for (let y = 0; y < boardRows(); y++) {
+          const dist = Math.abs(x - px) + Math.abs(y - py);
+          if (skillId === 'ld1_fire_ring') {
+            // 火圈：4格内任意地块落点
+            if (dist < 1 || dist > 4) continue;
+            if (!(State.game.board[y] && State.game.board[y][x]) || isBuildingAtFE(x, y)) continue;
+            highlightCell(x, y, 'move');
+          } else {
+            // 冲锋/突刺：八方向射线落点（主轴方向），不含自身
+            if (dist < 1) continue;
+            const dx = x - px, dy = y - py;
+            const mainAxisX = Math.abs(dx) >= Math.abs(dy);
+            if (mainAxisX && dy !== 0) continue;
+            if (!mainAxisX && dx !== 0) continue;
+            highlightCell(x, y, 'move');
+          }
+        }
+      }
+    }
+    // 5) 猪灵祭司：光灵箭（3格内敌人标红）/ 光环（3格内友军高亮，直接释放无需点选，仅范围提示）
+    if (skillId === 'light_arrow') {
+      (State.game.players || []).forEach(function (t) {
+        if (!t || !t.alive || !t.position || t.id === myPlayer.id || feSameTeam(t, myPlayer)) return;
+        if (Math.abs(t.position.x - px) + Math.abs(t.position.y - py) <= 3) highlightCell(t.position.x, t.position.y, 'danger');
+      });
+      (State.game.summons || []).forEach(function (s) {
+        if (!s || s.hp <= 0 || !s.position || s.ghost) return;
+        var so = (State.game.players || []).find(function (p) { return p.id === s.ownerId; });
+        if (!so || feSameTeam(so, myPlayer)) return;
+        if (Math.abs(s.position.x - px) + Math.abs(s.position.y - py) <= 3) highlightCell(s.position.x, s.position.y, 'danger');
+      });
+    }
+    if (skillId === 'halo') {
+      (State.game.players || []).forEach(function (ally) {
+        if (!ally || !ally.alive || !ally.position) return;
+        if (ally.id !== myPlayer.id && !feSameTeam(ally, myPlayer)) return;
+        if (Math.abs(ally.position.x - px) + Math.abs(ally.position.y - py) <= 3) {
+          var cellEl = document.querySelector('.board-cell[data-x="' + ally.position.x + '"][data-y="' + ally.position.y + '"]');
+          if (cellEl) cellEl.classList.add('skill-range-ally');
+        }
+      });
+    }
+
+    // v34.10 NULL 黑暗君主：湮灭之力（2格敌人标红）/ 黑雾（1~3格落点，无视地形）
+    if (skillId === 'null_annihilate') {
+      (State.game.players || []).forEach(function (t) {
+        if (!t || !t.alive || !t.position || t.id === myPlayer.id || feSameTeam(t, myPlayer)) return;
+        if (Math.abs(t.position.x - px) + Math.abs(t.position.y - py) <= 2) {
+          var cellEl = document.querySelector('.board-cell[data-x="' + t.position.x + '"][data-y="' + t.position.y + '"]');
+          if (cellEl) cellEl.classList.add('skill-range-danger');
+          var piece = $('piece-' + t.id), panel = $('panel-' + t.id);
+          if (piece) piece.classList.add('targetable');
+          if (panel) panel.classList.add('targetable');
+        }
+      });
+    }
+    if (skillId === 'null_smoke') {
+      for (var nx = 0; nx < boardCols(); nx++) {
+        for (var ny = 0; ny < boardRows(); ny++) {
+          var nd = Math.abs(nx - px) + Math.abs(ny - py);
+          if (nd < 1 || nd > 3) continue;
+          if (!(State.game.board[ny] && State.game.board[ny][nx])) continue;
+          if ((State.game.players || []).some(function (q) { return q && q.alive && q.position && q.position.x === nx && q.position.y === ny; })) continue;
+          if ((State.game.summons || []).some(function (s) { return s && s.hp > 0 && !s.ghost && s.position && s.position.x === nx && s.position.y === ny; })) continue;
+          highlightCell(nx, ny, 'move');
+        }
+      }
+    }
+    // v34.11 恐惧魔王：凋灵法球(5格)/死亡之手(3格)高亮可选地块；恐惧之眼(6格)高亮敌人
+    if (skillId === 'dread_orb' || skillId === 'dread_hand') {
+      var drRange = skillId === 'dread_orb' ? 5 : 3;
+      for (var drx = 0; drx < boardCols(); drx++) {
+        for (var dry = 0; dry < boardRows(); dry++) {
+          var drd = Math.abs(drx - px) + Math.abs(dry - py);
+          if (drd < 1 || drd > drRange || !(State.game.board[dry] && State.game.board[dry][drx])) continue;
+          var enemyAt = (State.game.players || []).some(function (q) {
+            return q && q.alive && q.position && q.position.x === drx && q.position.y === dry && !feSameTeam(q, myPlayer);
+          });
+          highlightCell(drx, dry, enemyAt ? 'danger' : 'move');
+        }
+      }
+    }
+    if (skillId === 'dread_eye') {
+      (State.game.players || []).forEach(function (t) {
+        if (!t || !t.alive || !t.position || t.id === myPlayer.id || feSameTeam(t, myPlayer)) return;
+        if (Math.abs(t.position.x - px) + Math.abs(t.position.y - py) <= 6) {
+          var cellEl = document.querySelector('.board-cell[data-x="' + t.position.x + '"][data-y="' + t.position.y + '"]');
+          if (cellEl) cellEl.classList.add('skill-range-danger');
+          var piece = $('piece-' + t.id), panel = $('panel-' + t.id);
+          if (piece) piece.classList.add('targetable');
+          if (panel) panel.classList.add('targetable');
+        }
+      });
+    }
   }
   
   // ============ 大招全屏视频（BloodAbyss 血袭突刺 / A营 心流） ============
@@ -8445,6 +10642,8 @@
     var video = document.createElement('video');
     video.src = src;
     video.autoplay = true;
+    // v33.69 大招动画提速：视频 1.35 倍速播放（保留音画同步），缩短观战等待
+    video.playbackRate = 1.35;
     video.playsInline = true;
     video.setAttribute('playsinline', '');
     video.preload = 'auto';
@@ -8456,7 +10655,8 @@
       closed = true;
       clearTimeout(closeTimer);
       overlay.classList.add('ult-video-closing'); // 整体淡出
-      setTimeout(function() { if (overlay.parentNode) overlay.remove(); }, 480);
+      // v33.69 大招提速：收尾淡出 480ms→320ms
+      setTimeout(function() { if (overlay.parentNode) overlay.remove(); }, 320);
       if (typeof onEnd === 'function') { try { onEnd(); } catch(e) {} }
     }
     // 视频就绪后才开始暗屏过渡（黑幕渐入与视频淡入同步，加载不卡白屏）
@@ -8478,8 +10678,230 @@
     document.body.appendChild(overlay);
     // 保险1：1.2秒内无论是否加载完成都开始过渡（防止个别机型不触发canplay）
     setTimeout(startTransition, 1200);
-    // 保险2：最多8.5秒自动关闭（含过渡时间）
-    closeTimer = setTimeout(closeUltVideo, 8500);
+    // v33.69 大招提速：最长自动关闭 8.5s→6.2s（视频已 1.35 倍速，仍留足兜底）
+    closeTimer = setTimeout(closeUltVideo, 6200);
+  }
+
+  // ============ v34.06 李蝶一号神话皮肤「水墨破阵」============
+  // 大招/变身视频按施法者皮肤切换；技能/普攻/棋盘/击杀/死亡特效统一水墨化。
+  var INK_SKIN_ID = 'skin-lidie1-inkbreak';
+  var INK_VIDEO = {
+    shopBg: 'videos/lidie1_ink_shop_bg.mp4',
+    flame: 'videos/lidie1_ink_flame_ult.mp4',
+    thunder: 'videos/lidie1_ink_thunder_ult.mp4',
+    transcend: 'videos/lidie1_ink_transcend.mp4'
+  };
+  var INK_FORM_IMAGE = {
+    wudao: 'images/lidie1_ink_wudao.jpg',
+    lieyan: 'images/lidie1_ink_lieyan.jpg',
+    zidian: 'images/lidie1_ink_zidian.jpg'
+  };
+  function isInkSkin(skinId) { return skinId === INK_SKIN_ID; }
+  function casterHasInkSkin(playerId) { return isInkSkin(casterSkinOf(playerId)); }
+  // 大招视频：水墨皮肤用专属动画，视频结束回传确认后由服务端结算伤害+局内特效
+  function playLidie1UltVideo(kind, d, onDone) {
+    if (!casterHasInkSkin(d.playerId)) {
+      // 默认动画（保留原精确播放调用，兼容历史断言）
+      if (kind === 'flame_slash') playUltimateVideo('videos/lidie1_flame_ult.mp4', onDone);
+      else playUltimateVideo('videos/lidie1_thunder_ult.mp4', onDone);
+      return;
+    }
+    playUltimateVideo(kind === 'flame_slash' ? INK_VIDEO.flame : INK_VIDEO.thunder, onDone);
+  }
+  // 极炎震宗典（变身）：水墨皮肤播放专属视频，播完展示玩家选择的对应形态头像
+  function playInkTranscendVideo(form, onDone) {
+    var srcImg = INK_FORM_IMAGE[form] || INK_FORM_IMAGE.wudao;
+    var formName = form === 'lieyan' ? '烈炎' : (form === 'zidian' ? '紫电' : '武道');
+    playUltimateVideo(INK_VIDEO.transcend, function () {
+      showInkFormReveal(srcImg, formName, onDone);
+    });
+  }
+  // 视频播完后的形态头像展示：淡入水墨贴图 + 形态名，1.5s 后自然淡出
+  function showInkFormReveal(imgSrc, formName, onDone) {
+    var old = document.getElementById('ink-form-reveal');
+    if (old) old.remove();
+    var overlay = document.createElement('div');
+    overlay.id = 'ink-form-reveal';
+    overlay.className = 'ink-form-reveal';
+    overlay.innerHTML = '<div class="ink-form-reveal-card">' +
+      '<div class="ink-form-reveal-img piece-img" style="background-image:url(\'' + imgSrc + '\')"></div>' +
+      '<div class="ink-form-reveal-name">' + (formName || '武道') + '形态</div></div>';
+    document.body.appendChild(overlay);
+    requestAnimationFrame(function () { overlay.classList.add('ink-form-reveal-in'); });
+    setTimeout(function () {
+      overlay.classList.add('ink-form-reveal-out');
+      setTimeout(function () { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }, 420);
+    }, 1500);
+    if (typeof onDone === 'function') { try { onDone(); } catch (e) {} }
+  }
+  // 水墨棋子/棋盘状态：我方装备皮肤时给棋盘加标记，CSS 切换水墨棋盘背景
+  function syncInkBoardTheme() {
+    var bc = $('board-container');
+    if (!bc) return;
+    var inkOn = false;
+    if (State.game && State.game.players) {
+      var me = State.game.players.find(function (p) { return p.id === State.game.myId; });
+      inkOn = !!(me && isInkSkin(me.equippedSkin));
+    }
+    bc.classList.toggle('inkbreak-board', inkOn);
+  }
+  // 水墨命中特效：墨色飞溅 + 一笔淡墨扫过（轻量，仅蝶一水墨皮肤触发）
+  function spawnInkHitFx(targetId, big) {
+    var c = pieceCenterInLayer(targetId);
+    var layer = $('effects-layer');
+    if (!c || !layer) return;
+    var el = document.createElement('div');
+    el.className = 'ink-hit-fx' + (big ? ' ink-hit-big' : '');
+    el.style.left = c.x + 'px'; el.style.top = c.y + 'px';
+    var ps = Math.max(28, Math.min(80, c.size || 48));
+    el.style.setProperty('--piece-size', Math.round(ps) + 'px');
+    var drops = '';
+    var n = big ? 16 : 10;
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var d = (0.35 + Math.random() * 0.75) * ps;
+      drops += '<i style="--ix:' + Math.round(Math.cos(a) * d) + 'px;--iy:' + Math.round(Math.sin(a) * d) +
+        'px;--isz:' + (2 + Math.round(Math.random() * 5)) + 'px;--id:' + Math.round(Math.random() * 90) + 'ms"></i>';
+    }
+    el.innerHTML = drops + '<b class="ink-splash"></b><b class="ink-stroke"></b>';
+    layer.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 900);
+  }
+  // 水墨击杀特效：一道墨水写出的撇盖住击杀目标头像（挂 #game-screen 顶层）
+  function playInkKillSlash(victimId) {
+    var c = pieceCenterInLayer(victimId);
+    var layer = $('game-screen') || $('effects-layer');
+    if (!c || !layer) return false;
+    var el = document.createElement('div');
+    el.className = 'kill-skin-fx kill-ink-slash';
+    el.style.left = c.x + 'px'; el.style.top = c.y + 'px';
+    var ps = Math.max(28, Math.min(80, c.size || 48));
+    el.style.setProperty('--piece-size', Math.round(ps) + 'px');
+    el.innerHTML = '<b class="ink-stroke-main"></b><b class="ink-stroke-tail"></b><b class="ink-blot"></b>';
+    layer.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1900);
+    return true;
+  }
+  // 水墨死亡特效（挥墨）：角色化作墨水散开——大量墨点向外扩散 + 淡墨晕染
+  function playInkDeathFx(victimId) {
+    var c = pieceCenterInLayer(victimId);
+    var layer = $('game-screen') || $('effects-layer');
+    if (!c || !layer) return false;
+    var el = document.createElement('div');
+    el.className = 'kill-skin-fx kill-ink-dissolve';
+    el.style.left = c.x + 'px'; el.style.top = c.y + 'px';
+    var ps = Math.max(28, Math.min(80, c.size || 48));
+    el.style.setProperty('--piece-size', Math.round(ps) + 'px');
+    var motes = '';
+    var n = 30;
+    for (var j = 0; j < n; j++) {
+      var a = (Math.PI * 2 * j) / n + Math.random() * 0.4;
+      var d = (0.6 + Math.random() * 1.5) * ps;
+      var rise = (Math.random() * 0.7) * ps;
+      motes += '<i style="--dx:' + Math.round(Math.cos(a) * d) + 'px;--dy:' + Math.round(Math.sin(a) * d - rise) +
+        'px;--ms:' + (2 + Math.round(Math.random() * 6)) + 'px;--md:' + Math.round(Math.random() * 260) + 'ms"></i>';
+    }
+    el.innerHTML = motes + '<b class="ink-dissolve-core"></b><b class="ink-dissolve-wash"></b>';
+    layer.appendChild(el);
+    State._deathSkinVictims = State._deathSkinVictims || {};
+    State._deathSkinVictims[String(victimId)] = true;
+    setTimeout(function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+      if (State._deathSkinVictims) delete State._deathSkinVictims[String(victimId)];
+    }, 2900);
+    return true;
+  }
+  // v34.06 水墨破阵：获胜专属水墨结算画面 + 6句随机江湖台词
+  var INK_VICTORY_LINES = [
+    '酣战一场，痛快！',
+    '此战得胜，好一场交手！',
+    '险胜一招，多谢赐教',
+    '胜负已定，尘埃落定。',
+    '一招定局，不必多言。',
+    '此战已了，江湖再会。'
+  ];
+  // 我方是否装备水墨破阵（结算时从当前对局玩家快照读取，避免引用已清空的 State.game）
+  function myInkSkinEquipped(snapshot) {
+    if (isInkSkin(State.equippedSkins && State.equippedSkins.lidie1)) return true;
+    if (isInkSkin(State.equippedSkin)) return true;
+    var me = snapshot && Array.isArray(snapshot) && snapshot.find(function (p) { return p.id === (snapshot.myId || State.game && State.game.myId); });
+    return !!(me && isInkSkin(me.equippedSkin));
+  }
+  function showInkVictorySettlement() {
+    var old = document.getElementById('ink-victory-settlement');
+    if (old) old.remove();
+    var line = INK_VICTORY_LINES[Math.floor(Math.random() * INK_VICTORY_LINES.length)];
+    var overlay = document.createElement('div');
+    overlay.id = 'ink-victory-settlement';
+    overlay.className = 'ink-victory-settlement';
+    overlay.innerHTML =
+      '<div class="ink-vs-wash"></div>' +
+      '<div class="ink-vs-inner">' +
+        '<div class="ink-vs-stamp">胜</div>' +
+        '<div class="ink-vs-line">' + line + '</div>' +
+        '<button class="ink-vs-continue" id="ink-vs-continue">收卷 · 继续</button>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    requestAnimationFrame(function () { overlay.classList.add('ink-vs-in'); });
+    try { AudioSystem.play('victory'); } catch (e) {}
+    var close = function () {
+      overlay.classList.add('ink-vs-out');
+      setTimeout(function () { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }, 420);
+    };
+    var btn = document.getElementById('ink-vs-continue');
+    if (btn) btn.onclick = close;
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
+    // 8秒无操作自动收卷，避免卡住结算
+    setTimeout(close, 8000);
+    return line;
+  }
+  // 暴露测试钩子
+  try {
+    window.__v3406 = window.__v3406 || {};
+    window.__v3406.INK_SKIN_ID = INK_SKIN_ID;
+    window.__v3406.INK_VIDEO = INK_VIDEO;
+    window.__v3406.INK_FORM_IMAGE = INK_FORM_IMAGE;
+    window.__v3406.isInkSkin = isInkSkin;
+    window.__v3406.syncInkBoardTheme = syncInkBoardTheme;
+    window.__v3406.showInkFormReveal = showInkFormReveal;
+    window.__v3406.playInkKillSlash = playInkKillSlash;
+    window.__v3406.playInkDeathFx = playInkDeathFx;
+    window.__v3406.INK_VICTORY_LINES = INK_VICTORY_LINES;
+    window.__v3406.showInkVictorySettlement = showInkVictorySettlement;
+  } catch (e) {}
+
+  // v33.58 角色语音：技能 ID → 台词槽位；大招优先，普通技能按技能表顺序映射 s1/s2/s3。
+  function voiceKindForSkill(charId, skillId) {
+    var defs = (typeof window !== 'undefined' && window.CHARACTER_DEFINITIONS) || {};
+    var def = defs[charId];
+    if (!def) return null;
+    if (def.ultimate && def.ultimate.id === skillId) return 'ult';
+    var abilities = def.abilities || [];
+    for (var i = 0; i < abilities.length; i++) {
+      if (abilities[i].id === skillId) return ['s1', 's2', 's3'][i] || null;
+    }
+    return null;
+  }
+  // v33.64 语音少量出现：技能 20%、场景（卡牌/普攻/移动）8%。
+  // 用户要求不要频繁开口；低概率 + audio.js 全局冷却，台词只在关键时刻偶尔出现。
+  var VOICE_CHANCE = { skill: 0.20, scene: 0.08 };
+  function playCharacterVoice(caster, skillId) {
+    try {
+      if (!caster || !caster.characterId || !AudioSystem || !AudioSystem.playVoice) return;
+      if (Math.random() >= VOICE_CHANCE.skill) return;
+      var kind = voiceKindForSkill(caster.characterId, skillId);
+      if (kind) AudioSystem.playVoice(caster.characterId, kind);
+    } catch (e) {}
+  }
+  // v33.60 场景语音：卡牌/普攻/移动。按 playerId 从快照取 characterId；
+  // 蝶二/蝶四/无语音角色在 VOICE_LIB 中无对应条目，playVoice 会自动跳过。
+  function playSceneVoice(playerId, kind) {
+    try {
+      if (!playerId || !State.game || !AudioSystem || !AudioSystem.playVoice) return;
+      if (Math.random() >= VOICE_CHANCE.scene) return;
+      var p = (State.game.players || []).find(function (q) { return q.id === playerId; });
+      if (p && p.characterId) AudioSystem.playVoice(p.characterId, kind, { volume: 0.9, throttle: 1600 });
+    } catch (e) {}
   }
 
   function handleSkillUsedEvent(d) {
@@ -8489,6 +10911,8 @@
     const bonusDamage = d.bonusDamage;
     // v33.02 角色专属特效：设置施法者角色上下文，技能演出期间粒子/光环按角色风格染色
     setFxCharId(caster && caster.characterId, 1800);
+    // v33.58 技能语音（蝶二/蝶四走视频原声，其余走 AI 合成）
+    playCharacterVoice(caster, skillId);
 
     // v32.98 每日任务：仅本人释放技能计入进度（PVE/PVP 按当前战斗模式分流）
     try {
@@ -8532,8 +10956,16 @@
       'alloy_blade': '🔪', 'round_kick': '🦵', 'blade_dance': '⚔️', 'awaken': '💜',
       'alloy_dagger': '🗡️', 'fishing_rod': '🎣', 'slash_strike': '⚔️', 'time_stop': '⏱️',
       'lightning_rod': '⚡', 'riptide': '🌊', 'drowned_form_switch': '🔄', 'trident_carnival': '🎊',
+      // v33.85 溺尸王·战神之刃形态专属技能
+      'wg_whirlwind': '🌀', 'wg_heavy_chop': '🪓', 'wg_current': '⚡', 'wg_induction': '🔱',
       'ice_wall': '🧊', 'ice_chunk_impact': '🎯', 'ice_shield': '🛡️', 'ice_ult': '🌨️', 'slow_arrow': '🏹', 'wanderer_cloak': '🧥', 'fine_snow': '🌨️', 'frost_fall': '❄️', 'creeper_copy': '👥', 'creeper_vanish': '👻', 'creeper_blast': '💥', 'creeper_soul_swap': '🌀', 'flame_slash': '🔥', 'ash_burn': '⚔️', 'ember_ghost': '👻', 'jun_yan_armor': '🗡️',
       'poke_dash': '🗡️', 'sword_shield': '🛡️', 'heavy_slam': '🔨', 'empower_blade': '⚡',
+      // v33.96 李蝶一号分身（三形态）
+      'ld1_dash': '💨', 'ld1_edge': '⚔️', 'ld1_guard': '🛡️', 'ld1_transcend': '🔥',
+      'ld1_flame_dash': '🔥', 'ld1_fire_ring': '⭕', 'ld1_flame_body': '🛡️', 'ld1_flame_slash': '🔥',
+      'ld1_thunder_thrust': '⚡', 'ld1_flower_spear': '🌸', 'ld1_shadow_spear': '🌀', 'ld1_five_thunder': '⚡',
+      // v33.78 李蝶三号分身
+      'blackhole_orb': '🕳️', 'pulse_shock': '〰️', 'dark_orb': '🔮', 'antimatter_nuke': '☢️',
       // v32.83 李蝶二号分身
       'blink_strike': '⚡', 'dash_slash': '🗡️', 'blade_edge': '🌪️', 'shadow_twin': '👥',
       'ender_breath': '🟣', 'dragon_ram': '💥', 'wing_flap': '🌪️', 'roar': '🐲', 'devour': '👄', 'spit_out': '👅',
@@ -8554,7 +10986,19 @@
       // v33.54 河豚乔 / 芥末
       'puffer_bounce': '🐡', 'puffer_wave': '🌊', 'puffer_spike': '☠️', 'puffer_giant': '💥',
       'puffer_giant_reflect': '💥', 'mustard_arm': '💪', 'mustard_slam': '🔨',
-      'mustard_heart': '❤️', 'mustard_summon': '🤖', 'mustard_recall': '🤖', 'ruby_blade': '💎'
+      'mustard_heart': '❤️', 'mustard_summon': '🤖', 'mustard_recall': '🤖', 'ruby_blade': '💎',
+      // v33.61 蛇刃Him
+      'sh_dash': '💨', 'sh_sweep': '🌀', 'sh_heavy': '🗡️', 'sh_charge': '⚡', 'sh_bind': '🌀',
+      'sh_extend': '🐍', 'sh_coil': '🌀', 'sh_hook': '⛓️', 'sh_storm': '🌪️',
+      // v33.73 SSR
+      'snot_bullet': '💦', 'snot_make': '🧻', 'thigh_slap': '🦵', 'sneeze_cannon': '💨',
+      'ssr_snot_bullet': '💦', 'ssr_snot_make': '🧻', 'ssr_thigh_slap': '🦵',
+      // v34.10 NULL 黑暗君主
+      'null_annihilate': '🌑', 'null_smoke': '🌫️', 'null_spread': '💀', 'null_reign': '👑',
+      // v34.11 恐惧魔王
+      'dread_orb': '🔮', 'dread_hand': '✋', 'dread_parry': '⚡', 'dread_eye': '👁️',
+      // v34.18 时间行者
+      'tt_time_jump': '⏳', 'tt_portal': '🌀', 'tt_rewind_heal': '💠', 'tt_chaos_timeline': '🕰️'
     };
     const skillNames = {
 'door_shield': '门板', 'ender_pearl': '末影珍珠', 'minecart': '矿车',
@@ -8573,11 +11017,19 @@
     'alloy_blade': '合金弯刀', 'round_kick': '横踢打击', 'blade_dance': '连斩', 'awaken': '觉醒',
     'alloy_dagger': '合金匕首', 'fishing_rod': '鱼竿', 'slash_strike': '斩击', 'time_stop': '时停',
     'lightning_rod': '引雷', 'riptide': '激流', 'drowned_form_switch': '转换', 'trident_carnival': '三叉戟狂欢',
+    // v33.85 溺尸王·战神之刃形态专属技能
+    'wg_whirlwind': '旋风斩', 'wg_heavy_chop': '重劈', 'wg_current': '电磁', 'wg_induction': '引电',
     'ice_wall': '冰墙', 'ice_chunk_impact': '冰块冲击', 'ice_shield': '冰盾', 'ice_ult': '冰冰冰', 'slow_arrow': '缓慢之箭', 'wanderer_cloak': '流浪斗篷', 'fine_snow': '细雪', 'frost_fall': '落霜', 'creeper_copy': '复制', 'creeper_vanish': '隐匿', 'creeper_blast': '自爆', 'creeper_soul_swap': '魂移', 'flame_slash': '炎斩', 'ash_burn': '焚烬', 'ember_ghost': '余火', 'jun_yan_armor': '崅炎',
     'poke_dash': '戳刺', 'sword_shield': '剑盾', 'heavy_slam': '重击', 'empower_blade': '赋能盾剑',
     'ender_breath': '龙息', 'dragon_ram': '冲撞', 'wing_flap': '振翼', 'roar': '咆哮', 'devour': '吞噬', 'spit_out': '吐出',
     'poison_arrow': '毒箭', 'growth': '生长', 'summon_spirits': '协同', 'nature_blessing': '万物有灵',
     'royal_scepter': '权杖', 'emerald_splash': '绿宝石水花', 'heritage': '传承', 'kingdom': '王国',
+    // v33.96 李蝶一号分身（三形态）
+    'ld1_dash': '无畏冲锋', 'ld1_edge': '锋芒', 'ld1_guard': '武术格挡', 'ld1_transcend': '极炎震宗典',
+    'ld1_flame_dash': '烈焰冲锋', 'ld1_fire_ring': '火圈', 'ld1_flame_body': '极炎霸体', 'ld1_flame_slash': '烈炎空明斩',
+    'ld1_thunder_thrust': '雷光突刺', 'ld1_flower_spear': '凤穿花', 'ld1_shadow_spear': '雷影乱枪', 'ld1_five_thunder': '极闪五雷杀',
+    // v33.78 李蝶三号分身
+    'blackhole_orb': '黑洞能量体', 'pulse_shock': '脉冲震荡', 'dark_orb': '暗能法球', 'antimatter_nuke': '反物质核弹',
     // v32.83 李蝶二号分身
     'blink_strike': '一闪', 'dash_slash': '突刺', 'blade_edge': '刀锋', 'shadow_twin': '魂影双生',
     // v32.94 阎魔刀装备技能 + 连招特殊技
@@ -8595,7 +11047,18 @@
     // v33.54 河豚乔 / 芥末
     'puffer_bounce': '弹跳', 'puffer_wave': '浪涛', 'puffer_spike': '毒刺', 'puffer_giant': '巨大化',
     'puffer_giant_reflect': '巨大化·反伤', 'mustard_arm': '傀儡之臂', 'mustard_slam': '傀儡重砸',
-    'mustard_heart': '钢铁之心', 'mustard_summon': '傀儡召唤', 'mustard_recall': '傀儡收回', 'ruby_blade': '红宝石剑'
+    'mustard_heart': '钢铁之心', 'mustard_summon': '傀儡召唤', 'mustard_recall': '傀儡收回', 'ruby_blade': '红宝石剑',
+    // v33.61 蛇刃Him
+    'sh_dash': '冲刺', 'sh_sweep': '横扫', 'sh_heavy': '重劈', 'sh_charge': '蓄力', 'sh_bind': '缠绕',
+    'sh_extend': '伸展', 'sh_coil': '盘旋', 'sh_hook': '突钩', 'sh_storm': '蛇刃风暴',
+    // v33.73 SSR
+    'snot_bullet': '鼻涕弹', 'snot_make': '制造', 'thigh_slap': '拍腿', 'sneeze_cannon': '喷嚏炮',
+    'ssr_snot_bullet': '鼻涕弹', 'ssr_snot_make': '制造', 'ssr_thigh_slap': '拍腿',
+    'null_annihilate': '湮灭之力', 'null_smoke': '黑雾', 'null_spread': '湮灭扩散', 'null_reign': '君临',
+    'dread_orb': '凋灵法球', 'dread_hand': '死亡之手', 'dread_parry': '死亡弹反', 'dread_eye': '恐惧之眼',
+    // v34.18 时间行者
+    'tt_time_jump': '时间穿梭', 'tt_portal': '传送门', 'tt_rewind_heal': '时光倒流', 'tt_chaos_timeline': '错乱时空',
+    'ssr_cannon_fire': '喷嚏炮·轰出'
     };
 
     const skillIcon = skillIcons[skillId] || '⚡';
@@ -8608,10 +11071,10 @@
     }
 
     // 判定技能类型
-    const isAOE = ['door_shield', 'netherite_sword', 'stomp', 'clock_of_time', 'minecart', 'scatter_shot', 'firework_rocket', 'fangs', 'vexes', 'glorious_days', 'light_arrow', 'blood_assault', 'form_strike', 'sweep', 'wither_skull', 'wither_storm', 'blood_scythe', 'code_space', 'zombie_staff', 'sword_oath', 'blade_dance', 'yamato_slash', 'samidare', 'dimensional_slash_max', 'tv_grab', 'tv_charged_fist', 'tv_suplex', 'puffer_wave', 'puffer_giant', 'mustard_slam', 'mustard_recall'].includes(skillId);
-    const isUltimate = ['netherite_sword', 'clock_of_time', 'firework_rocket', 'totem', 'glorious_days', 'blood_assault', 'heart_flow', 'wither_storm', 'sword_oath', 'awaken', 'dimensional_slash_max', 'judgement', 'chara_genocide', 'tv_suplex', 'puffer_giant', 'mustard_summon', 'mustard_recall'].includes(skillId);
-    const isTeleport = ['ender_pearl', 'grant_shield', 'flash_dash', 'blood_assault', 'blood_strike', 'form_strike', 'charge_dash', 'gale_dash', 'flash_blade', 'blink_teleport', 'round_kick', 'phantom_blade', 'tv_suplex', 'puffer_bounce', 'mustard_slam'].includes(skillId);
-    const isShield = skillId === 'grant_shield' || skillId === 'shield_bash' || skillId === 'totem' || skillId === 'halo' || skillId === 'wither_power' || skillId === 'shield_staff' || skillId === 'sword_oath' || skillId === 'tv_charged_fist' || skillId === 'tv_suplex' || skillId === 'puffer_spike' || skillId === 'puffer_giant' || skillId === 'mustard_heart';
+    const isAOE = ['door_shield', 'netherite_sword', 'stomp', 'clock_of_time', 'minecart', 'scatter_shot', 'firework_rocket', 'fangs', 'vexes', 'glorious_days', 'light_arrow', 'blood_assault', 'form_strike', 'sweep', 'wither_skull', 'wither_storm', 'blood_scythe', 'code_space', 'zombie_staff', 'sword_oath', 'blade_dance', 'yamato_slash', 'samidare', 'dimensional_slash_max', 'tv_grab', 'tv_charged_fist', 'tv_suplex', 'puffer_wave', 'puffer_giant', 'mustard_slam', 'mustard_recall', 'sh_sweep', 'sh_extend', 'sh_hook', 'sh_storm', 'tt_time_jump', 'tt_rewind_heal', 'tt_chaos_timeline'].includes(skillId);
+    const isUltimate = ['netherite_sword', 'clock_of_time', 'firework_rocket', 'totem', 'glorious_days', 'blood_assault', 'heart_flow', 'wither_storm', 'sword_oath', 'awaken', 'dimensional_slash_max', 'judgement', 'chara_genocide', 'tv_suplex', 'puffer_giant', 'mustard_summon', 'mustard_recall', 'sh_storm', 'tt_chaos_timeline'].includes(skillId);
+    const isTeleport = ['ender_pearl', 'grant_shield', 'flash_dash', 'blood_assault', 'blood_strike', 'form_strike', 'charge_dash', 'gale_dash', 'flash_blade', 'blink_teleport', 'round_kick', 'phantom_blade', 'tv_suplex', 'puffer_bounce', 'mustard_slam', 'sh_dash', 'sh_hook', 'tt_portal'].includes(skillId);
+    const isShield = skillId === 'grant_shield' || skillId === 'shield_bash' || skillId === 'totem' || skillId === 'halo' || skillId === 'wither_power' || skillId === 'shield_staff' || skillId === 'sword_oath' || skillId === 'tv_charged_fist' || skillId === 'tv_suplex' || skillId === 'puffer_spike' || skillId === 'puffer_giant' || skillId === 'mustard_heart' || skillId === 'sh_bind' || skillId === 'sh_coil';
     
     // === 播放音效（每个技能尽量使用不同音效：Mixkit 免费采样 + 合成音） ===
     switch (skillId) {
@@ -8663,6 +11126,11 @@
       case 'riptide': AudioSystem.play('magic3'); break;
       case 'drowned_form_switch': AudioSystem.play('magic3'); break;
       case 'trident_carnival': AudioSystem.play('lightning'); setTimeout(function(){ AudioSystem.play('explosionBig'); }, 120); break;
+      // —— v33.85 溺尸王·战神之刃形态 ——
+      case 'wg_whirlwind': AudioSystem.play('slashHeavy'); AudioSystem.play('whooshFast'); break;
+      case 'wg_heavy_chop': AudioSystem.play('slashHeavy'); setTimeout(function(){ AudioSystem.play('impactBig'); }, 100); break;
+      case 'wg_current': AudioSystem.play('lightning'); break;
+      case 'wg_induction': AudioSystem.play('lightning'); setTimeout(function(){ AudioSystem.play('explosionEpic'); }, 140); break;
       // —— v32.32 冰术师 ——
       case 'ice_wall': AudioSystem.play('magic3'); AudioSystem.play('freeze'); break;
       case 'poison_arrow': AudioSystem.play('arrowShot'); AudioSystem.play('hit2'); break;
@@ -8772,6 +11240,25 @@
       case 'mustard_heart': AudioSystem.play('halo'); break;
       case 'mustard_summon': AudioSystem.play('magicCast'); AudioSystem.play('halo'); break;
       case 'mustard_recall': AudioSystem.play('magic3'); AudioSystem.play('impactBig'); break;
+      // —— v33.73 SSR ——
+      case 'ssr_snot_bullet': AudioSystem.play('magic2'); break;
+      case 'ssr_snot_make': AudioSystem.play('magicCast'); break;
+      case 'ssr_thigh_slap': AudioSystem.play('punch'); AudioSystem.play('impactBig'); break;
+      case 'ssr_cannon_charge': AudioSystem.play('magicCast'); break;
+      case 'ssr_cannon_absorb': AudioSystem.play('block'); break;
+      case 'ssr_cannon_fire': AudioSystem.play('explosionEpic'); AudioSystem.play('whooshFast'); break;
+      case 'ssr_hiccup': AudioSystem.play('magic2'); break;
+      case 'ssr_no_stress': AudioSystem.play('hurt'); break;
+      // —— v34.10 NULL 黑暗君主：黑雾/湮灭低沉音色 ——
+      case 'null_annihilate': AudioSystem.play('magic2'); AudioSystem.play('hit2'); break;
+      case 'null_smoke': AudioSystem.play('magic2'); AudioSystem.play('whooshFast'); break;
+      case 'null_spread': AudioSystem.play('magic3'); AudioSystem.play('impactBig'); break;
+      case 'null_reign': AudioSystem.play('magicCast'); AudioSystem.play('explosionBig'); break;
+      // —— v34.18 时间行者：时空音色 ——
+      case 'tt_time_jump': AudioSystem.play('magic3'); AudioSystem.play('whooshFast'); break;
+      case 'tt_portal': AudioSystem.play('magicCast'); AudioSystem.play('halo'); break;
+      case 'tt_rewind_heal': AudioSystem.play('heal'); AudioSystem.play('halo'); break;
+      case 'tt_chaos_timeline': AudioSystem.play('explosionEpic'); AudioSystem.play('magic3'); break;
       // —— 爆炸类 ——
       case 'firework_rocket': AudioSystem.play('explosionEpic'); break;
       default: AudioSystem.play('skillHit');
@@ -9150,6 +11637,76 @@
         createSkillAOE(d.playerId, 200, 'ultimate');
         showSkillFloatText(d.playerId, '🤖傀儡收回·击晕', 'skill-ultimate');
         break;
+      // —— v33.73 SSR ——
+      case 'ssr_snot_bullet':
+        if (d.to) createSkillAOEAtCell(d.to.x, d.to.y, 120, 'water');
+        showSkillFloatText(d.ownerId || d.playerId, '💦鼻涕弹·' + (d.element || ''), 'skill-damage');
+        break;
+      case 'ssr_snot_make':
+        showSkillFloatText(d.ownerId || d.playerId, '🧻+' + (d.gain || 0) + '鼻涕纸', 'skill-shield');
+        break;
+      case 'ssr_thigh_slap':
+        createSkillAOE(d.ownerId || d.playerId, 160, 'punch');
+        showSkillFloatText(d.ownerId || d.playerId, '🦵拍腿·攻+吸血', 'skill-ultimate');
+        break;
+      case 'ssr_cannon_charge':
+        createSkillAOE(d.ownerId || d.playerId, 180, 'ultimate');
+        showSkillFloatText(d.ownerId || d.playerId, '💨喷嚏炮·蓄力', 'skill-ultimate');
+        break;
+      case 'ssr_cannon_absorb':
+        showSkillFloatText(d.ownerId || d.playerId, '🌬️吸收+10点', 'skill-shield');
+        break;
+      case 'ssr_cannon_fire':
+        createSkillAOE(d.ownerId || d.playerId, 240, 'ultimate');
+        showSkillFloatText(d.ownerId || d.playerId, '🤧喷嚏炮·轰出！', 'skill-ultimate');
+        break;
+      case 'ssr_hiccup':
+        showSkillFloatText(d.playerId || d.ownerId, '🫧打嗝·清负面', 'skill-heal');
+        break;
+      case 'ssr_no_stress':
+        showSkillFloatText(d.playerId || d.ownerId, '😤不吃压力', 'skill-shield');
+        break;
+      // —— v34.10 NULL 黑暗君主：湮灭之息 / 黑雾 / 湮灭扩散 / 君临 ——
+      case 'null_annihilate':
+        targets.forEach(function (t) {
+          if (!t || !t.id) return;
+          createSkillBeam(d.playerId, t.id, 'void');
+          createParticlesById(t.id, 'ice', 8);
+        });
+        showSkillFloatText(d.playerId, '🌑湮灭之力·5层', 'skill-damage');
+        break;
+      case 'null_smoke':
+        createTeleportEffect(d.playerId);
+        if (d.to) spawnNullMistCell(d.to.x, d.to.y, 150, 1100);
+        spawnNullMistOn(d.playerId, 130, 1000);
+        showSkillFloatText(d.playerId, '🌫️黑雾·无法选中', 'skill-shield');
+        break;
+      case 'null_spread':
+        spawnNullMistCell(d.x, d.y, 240, 1000);
+        showSkillFloatText(d.playerId, '💀湮灭扩散·2格', 'skill-damage');
+        break;
+      case 'null_reign':
+        spawnNullMistOn(d.playerId, 260, 1500);
+        createSkillAOE(d.playerId, 240, 'ultimate');
+        showSkillFloatText(d.playerId, '👑君临·攻+75%', 'skill-ultimate');
+        break;
+      // v34.18 时间行者：时间穿梭 / 传送门 / 时光倒流 / 错乱时空
+      case 'tt_time_jump':
+        createSkillAOE(d.playerId, 200, 'magic');
+        showSkillFloatText(d.playerId, '⏳时间穿梭·15伤', 'skill-damage');
+        break;
+      case 'tt_portal':
+        createTeleportEffect(d.playerId);
+        showSkillFloatText(d.playerId, '🌀传送门·2大回合', 'skill-movement');
+        break;
+      case 'tt_rewind_heal':
+        createSkillAOE(d.playerId, 210, 'shield');
+        showSkillFloatText(d.playerId, '💠时光倒流·回血/CD-1', 'skill-heal');
+        break;
+      case 'tt_chaos_timeline':
+        createSkillAOE(d.playerId, 280, 'ultimate');
+        showSkillFloatText(d.playerId, '🕰️错乱时空', 'skill-ultimate');
+        break;
 
       case 'blood_strike':
         // 血袭 - 突进至目标身边：血色光束 + 传送粒子 + 回血跳字
@@ -9207,18 +11764,18 @@
       }
 
       case 'alloy_blade': {
-        // v32.17 刹·合金弯刀：紫色斩击 + 破盾跳字
+        // v33.68 刹·合金弯刀：紫色斩击 + 电磁粒子 + 破盾跳字（伤害已改为电磁属性）
         targets.forEach(function(t) {
           createSkillBeam(d.playerId, t.id, 'damage');
           playSpriteFx(t.id, 'slash_purple');
-          createParticlesById(t.id, 'ice', 8);
+          createParticlesById(t.id, 'lightning', 10); // v33.68：电磁伤害粒子
           if (t.parried) {
             showSkillFloatText(t.id, '⚔️弹反!', 'heal');
           } else if (t.damage > 0) {
-            showSkillFloatText(t.id, '-' + t.damage + (t.shieldBroken ? ' 🛡️破' + t.shieldBroken : ''), 'skill-damage');
+            showSkillFloatText(t.id, '-' + t.damage + '⚡' + (t.shieldBroken ? ' 🛡️破' + t.shieldBroken : ''), 'skill-damage');
           }
         });
-        showSkillFloatText(d.playerId, '🔪合金弯刀', 'skill-ultimate-purple');
+        showSkillFloatText(d.playerId, '🔪⚡合金弯刀', 'skill-ultimate-purple');
         break;
       }
 
@@ -9285,18 +11842,18 @@
       }
 
       case 'fishing_rod': {
-        // 鱼竿：拉拽位移 + 伤害跳字 + 剑气
+        // v33.68 鱼竿：拉拽位移 + 火属性粒子 + 伤害跳字 + 剑气（伤害已改为火属性）
         AudioSystem.play('whooshFast');
         targets.forEach(function(t) {
           createSkillBeam(t.id, d.playerId, 'stun');
-          createParticlesById(t.id, 'physical', 8);
+          createParticlesById(t.id, 'fire', 10); // v33.68：火属性伤害粒子
           if (t.parried) {
             showSkillFloatText(t.id, '⚔️弹反!', 'heal');
           } else if (t.damage > 0) {
-            showSkillFloatText(t.id, '-' + t.damage + (t.pulled ? ' 🎣被拉扯 ⚡剑气x' + (t.swordQi || 1) : ' ⚡剑气x' + (t.swordQi || 1)), 'skill-damage');
+            showSkillFloatText(t.id, '-' + t.damage + '🔥' + (t.pulled ? ' 🎣被拉扯 ⚡剑气x' + (t.swordQi || 1) : ' ⚡剑气x' + (t.swordQi || 1)), 'skill-damage');
           }
         });
-        showSkillFloatText(d.playerId, '🎣鱼竿', 'skill-movement');
+        showSkillFloatText(d.playerId, '🎣🔥鱼竿', 'skill-movement');
         break;
       }
 
@@ -9515,6 +12072,56 @@
         setTimeout(function() {
           showSkillFloatText(d.playerId, d.targets && d.targets[0] && d.targets[0].newForm === 'ranged' ? '🔱切换远程形态' : '🔱切换近战形态', 'skill-movement');
         }, 200);
+        break;
+
+      // v33.96 李蝶一号分身特效（轻量表现）
+      case 'ld1_transform':
+        // v34.06 水墨破阵：变身播放专属视频，播完展示玩家选择的对应形态头像
+        if (isInkSkin(d.skinId) || casterHasInkSkin(d.playerId)) {
+          requestPauseTurnTimer();
+          playInkTranscendVideo(d.form, function () { requestResumeTurnTimer(); });
+        } else {
+          createParticlesById(d.playerId, d.form === 'zidian' ? 'lightning' : 'fire', 18);
+          setTimeout(function() {
+            showSkillFloatText(d.playerId, '🔥' + (d.name || '变身') + '形态', 'skill-movement');
+          }, 180);
+        }
+        break;
+      case 'ld1_charge_step':
+        if (d.path && d.path.length) {
+          var lastStep = d.path[d.path.length - 1];
+          try { createSkillIconPopup(lastStep.x, lastStep.y, d.dirX || d.dirY ? '💨' : '💨'); } catch (e) {}
+        }
+        break;
+      case 'ld1_charge_hit':
+        // v34.06 水墨破阵：冲锋命中改墨点飞溅
+        if (casterHasInkSkin(d.playerId)) spawnInkHitFx(d.targetId, true);
+        else createParticlesById(d.targetId, 'physical', 12);
+        break;
+      case 'ld1_enhanced_sweep':
+      case 'ld1_enhanced_pierce':
+      case 'ld1_enhanced_normal':
+        // v34.06 水墨破阵：强化普攻起手改淡墨晕染
+        if (casterHasInkSkin(d.playerId)) spawnInkHitFx(d.playerId, false);
+        else if (d.playerId) createParticlesById(d.playerId, 'spark', 10);
+        break;
+      case 'ld1_flame_slash':
+        // v33.97 烈炎大招·烈炎空明斩：先播全屏动画，动画结束后回传确认，伤害+局内特效由服务端结算
+        // v34.06 水墨破阵：装备皮肤时播放水墨专属大招动画
+        requestPauseTurnTimer();
+        playLidie1UltVideo('flame_slash', d, function () {
+          send('ult_video_done', { token: d.ultVideoToken, kind: 'flame_slash' });
+          requestResumeTurnTimer();
+        });
+        break;
+      case 'ld1_five_thunder':
+        // v33.97 紫电大招·极闪五雷杀：先播全屏动画，动画结束后回传确认，伤害+局内特效由服务端结算
+        // v34.06 水墨破阵：装备皮肤时播放水墨专属大招动画
+        requestPauseTurnTimer();
+        playLidie1UltVideo('five_thunder', d, function () {
+          send('ult_video_done', { token: d.ultVideoToken, kind: 'five_thunder' });
+          requestResumeTurnTimer();
+        });
         break;
 
       case 'trident_carnival': {
@@ -10114,8 +12721,9 @@
     }
 
     // 非视频技能：动画结束后恢复回合计时（视频技能在 playUltimateVideo 结束回调中恢复）
+    // v33.69 大招提速：通用演出等待 1600ms→1100ms（关键帧演出仍在 1s 内完成）
     if (skillId !== 'blood_assault' && skillId !== 'heart_flow') {
-      setTimeout(function() { requestResumeTurnTimer(); }, 1600);
+      setTimeout(function() { requestResumeTurnTimer(); }, 1100);
     }
 
     // 辅助函数：获取targets的bonus信息
@@ -10184,6 +12792,8 @@
     if (d.pveAllyAuto !== undefined) State.game.pveAllyAuto = d.pveAllyAuto;
     // v33.53 危机合约波次同步
     if (d.pveContract !== undefined) { State.game.pveContract = d.pveContract; renderContractHud(); }
+    // v33.77 第十三章炮台实体状态同步（血量/占领方/存活）→ 供格子耐久条渲染
+    if (d.islandBattle !== undefined) State.game.islandBattle = d.islandBattle;
     if (d.actionUsed !== undefined) State.game.actionUsed = d.actionUsed;
     if (d.log) State.game.log = d.log;
     if (d.summons !== undefined) State.game.summons = d.summons;
@@ -10191,6 +12801,11 @@
     if (d.defenderSpawnX !== undefined) State.game.defenderSpawnX = d.defenderSpawnX;
     // V26 小地刺：同步地面陷阱数据（{"x,y": {ownerId, team, damage, duration}}）
     if (d.groundTraps !== undefined) State.game.groundTraps = d.groundTraps;
+    // v33.78 李蝶三号分身：暗能场地实体同步与渲染
+    if (d.ld3Fields !== undefined) {
+      State.game.ld3Fields = d.ld3Fields;
+      renderLd3Fields();
+    }
     // 实体303：乱流特效 / 代码空间区域
     if (d.turbulences !== undefined) State.game.turbulences = d.turbulences;
     if (d.codeSpace !== undefined) State.game.codeSpace = d.codeSpace;
@@ -10220,6 +12835,35 @@
       State.game.enderBreathZones = d.enderBreathZones;
       renderEnderBreathZones();
     }
+    // v34.18 时间行者：传送门与可倒流回合快照同步
+    if (d.portals !== undefined) {
+      State.game.portals = d.portals;
+      renderPortals();
+    }
+    // v34.25 TNT 放置标记与引爆演出
+    if (d.plantedTnts !== undefined) {
+      State.game.plantedTnts = d.plantedTnts;
+      renderPlantedTnts();
+    }
+    if (event === 'tnt_explode' && typeof d.x === 'number' && typeof d.y === 'number') {
+      try { AudioSystem.play('explosionSfx'); } catch (e) {}
+      spawnTntExplosionFx(d.x, d.y, d.radius || 3);
+    }
+    if (d.timeSnapshots !== undefined) State.game.timeSnapshots = d.timeSnapshots;
+    // v34.19 恐惧之眼·地狱空间状态同步：服务端经 broadcastGameState 下发 hellDuel（进入/回合/结束）
+    if (d.hellDuel !== undefined) State.game.hellDuel = d.hellDuel;
+    // v34.21 火/电磁属性攻击击中地图块 → 点亮该地块周围1格视野（仅我方攻击点亮；即时刷新棋子/地块/面板）
+    if (event === 'vision_reveal' && typeof d.x === 'number' && typeof d.y === 'number') {
+      var _vp = (State.game && State.game.players) || [];
+      var _meV = _vp.find(function (p) { return p.id === State.game.myId; });
+      var _srcV = _vp.find(function (p) { return p.id === d.ownerId; });
+      var _mineV = (d.ownerId == null) || !!(_meV && _srcV &&
+        (_meV.id === _srcV.id || (_meV.team !== undefined && _meV.team === _srcV.team)));
+      if (_mineV && revealVisionAround(d.x, d.y, d.r || 1)) {
+        renderBoard();
+        renderPlayers();
+      }
+    }
     // v32.26 天候 + 祭坛同步
     if (d.weather !== undefined && d.weather !== null) {
       const prevId = State.game.weather ? State.game.weather.id : null;
@@ -10228,6 +12872,11 @@
     }
     if (d.altar !== undefined) {
       State.game.altar = d.altar;
+      renderAltarCells();
+    }
+    // v33.79 古城多祭坛：同步占领者高亮
+    if (d.altars !== undefined) {
+      State.game.altars = d.altars;
       renderAltarCells();
     }
     // v33.49 昼夜时间系统同步
@@ -10245,6 +12894,8 @@
     // v32.59 PVE 关卡 BOSS 血条 / 怪物受击同步
     if (State.game && State.game.mode === 'pve' && window.PVE && typeof window.PVE.syncBossBar === 'function') {
       try { window.PVE.syncBossBar(State.game.players); } catch (e) {}
+      // v34.29 BOSS 血条出现/消失后重算顶部占用高度，棋盘与左右栏自动避让
+      invalidateBoardLayout(); scheduleUIRender();
     }
 
     // S5：村庄建筑/小地刺数据变化时增量重渲染（renderBuildings/renderGroundTraps 内部有hash幂等保护）
@@ -10267,10 +12918,112 @@
 
     // 处理不同事件
     switch (event) {
+      // v34.19 地狱空间视角切换即时生效：不依赖 rAF 合帧，避免节流导致视角滞留主地图
+      case 'dread_hell_enter':
+      case 'dread_hell_end':
+      case 'hell_turn':
+      case 'hell_move':
+      case 'hell_attack':
+      case 'hell_skill':
+        renderHellDuel();
+        break;
       case 'fire_arrow_hit':
         // 李蝶4号分身：火矢命中跳字（含自瞄自动射击）
         showFloatText(d.targetId, '-' + (d.damage || 5) + ' 🔥', 'damage');
         createParticlesById(d.targetId, 'fire', 8);
+        break;
+      // ===== v33.78 李蝶三号分身 · 暗能/反物质体系 =====
+      case 'ld3_blackhole_spawn':
+        if (d.x !== undefined && d.y !== undefined) {
+          try { createSkillIconPopup(d.x, d.y, '🕳️'); spawnTerrainParticles(d.x, d.y, 'shadow'); } catch (e) {}
+        }
+        break;
+      case 'ld3_blackhole_explode':
+        if (d.x !== undefined && d.y !== undefined) {
+          try { createSkillIconPopup(d.x, d.y, '💥'); spawnTerrainParticles(d.x, d.y, 'spark'); } catch (e) {}
+        }
+        try { AudioSystem.play('explosion_sfx'); } catch (e) {}
+        break;
+      case 'ld3_pulse_blast':
+        if (d.x !== undefined && d.y !== undefined) {
+          try { createSkillIconPopup(d.x, d.y, '〰️'); spawnTerrainParticles(d.x, d.y, 'spark'); } catch (e) {}
+        }
+        try { AudioSystem.play('ability'); } catch (e) {}
+        break;
+      case 'ld3_attract':
+        if (d.to) {
+          try { spawnTerrainParticles(d.to.x, d.to.y, 'shadow'); } catch (e) {}
+        }
+        break;
+      // v33.96 李蝶一号分身：变身/能量/冲锋/火圈/雷影乱枪/强化普攻反馈
+      case 'ld1_transform_state':
+        if (d.form) {
+          var l1FormName = d.form === 'lieyan' ? '烈炎' : (d.form === 'zidian' ? '紫电' : '武道');
+          showToast('🔥 李蝶一号永久化身为【' + l1FormName + '形态】！', 'warning');
+          try { AudioSystem.play('magic3'); } catch (e) {}
+          var lp = (State.game.players || []).find(function (p) { return p.id === d.playerId; });
+          if (lp) lp.lidie1Form = d.form;
+        }
+        break;
+      case 'ld1_guard_success':
+        showToast('🛡️ 武术格挡成功！免疫本次攻击', 'success');
+        break;
+      case 'ld1_charge_start':
+        if (d.playerId === State.game.myId) showToast('💨 冲锋开始：每回合沿方向推进，撞敌即停', 'info');
+        break;
+      case 'ld1_fire_ring_spawn':
+        if (d.x !== undefined && d.y !== undefined) {
+          try { createSkillIconPopup(d.x, d.y, '⭕'); spawnTerrainParticles(d.x, d.y, 'fire'); } catch (e) {}
+        }
+        break;
+      case 'ld3_nuke_spawn':
+        if (d.x !== undefined && d.y !== undefined) {
+          try { createSkillIconPopup(d.x, d.y, '☢️'); spawnTerrainParticles(d.x, d.y, 'shadow'); } catch (e) {}
+        }
+        // v33.94：提示自定义引爆回合
+        if (d.fuse) showToast('☢️ 反物质核弹部署：' + d.fuse + ' 回合后引爆（冷却 ' + (d.fuse + 2) + ' 回合）', 'info');
+        break;
+      case 'ld3_nuke_explode':
+        if (d.x !== undefined && d.y !== undefined) {
+          try { createSkillIconPopup(d.x, d.y, '☢️'); spawnTerrainParticles(d.x, d.y, 'spark'); } catch (e) {}
+        }
+        showToast('☢️ 反物质核弹引爆！' + (d.energy || 0) + '层能量，' + (d.damage || 40) + '点基础伤害', 'warning');
+        try { AudioSystem.play('explosion_sfx'); } catch (e) {}
+        break;
+      case 'ld3_orb_shield':
+        if (d.targetId) showFloatText(d.targetId, '+' + (d.shield || 0) + ' 🛡️', 'shield');
+        break;
+      case 'ld3_orb_spawn':
+        if (d.playerId) showFloatText(d.playerId, '🔮 暗能法球', 'buff');
+        break;
+      case 'ld3_nuke_energy':
+        if (d.x !== undefined && d.y !== undefined) {
+          try { createSkillIconPopup(d.x, d.y, '⚡+' + (d.amount || 0)); } catch (e) {}
+        }
+        break;
+      // ===== v33.77 铁壁提督关 · 炮台占领/齐射/耐久 =====
+      case 'fort_turret_captured':
+        if (d.x !== undefined && d.y !== undefined) {
+          createSkillIconPopup(d.x, d.y, '🎖️');
+          try { spawnTerrainParticles(d.x, d.y, 'spark'); } catch (e) {}
+        }
+        showToast('🎖️ 炮台已占领——炮口调转，开始轰击敌军！', 'success');
+        try { AudioSystem.play('block'); } catch (e) {}
+        break;
+      case 'fort_turret_fire':
+        if (d.x !== undefined && d.y !== undefined) {
+          try { createSkillIconPopup(d.x, d.y, '💥'); } catch (e) {}
+        }
+        if (d.targetId) {
+          showFloatText(d.targetId, '-' + (d.damage || 0) + ' 💥', 'crit');
+          createParticlesById(d.targetId, 'fire', 10);
+        }
+        try { AudioSystem.play('cannonShot'); } catch (e) {}
+        break;
+      case 'fort_turret_damaged':
+        if (d.x !== undefined && d.y !== undefined) {
+          try { createSkillIconPopup(d.x, d.y, '🧨'); } catch (e) {}
+        }
         break;
       case 'dot_tick':
         // 燃烧/持续伤害每回合跳字
@@ -10291,6 +13044,11 @@
           renderDayNightIndicator(true);
           AudioSystem.play('turnChange');
         }
+        break;
+      // v34.18 时间行者：传送门跃迁提示
+      case 'tt_portal_teleport':
+        showToast('🌀 踏入传送门，空间跃迁完成', 'info');
+        AudioSystem.play('magic3');
         break;
       case 'weather_strike':
         showFloatText(d.targetId, '-' + (d.damage || 0) + (d.reason === 'storm' ? ' ⚡雷击' : ' 🌡️酷暑'), 'damage');
@@ -10317,6 +13075,22 @@
             _capCell.classList.add('altar-pulse');
           }
         }
+        break;
+      // v33.79 无极限乱斗：古城多祭坛占领 / 增益 / 淘汰
+      case 'brawl_altar_captured':
+        if (State.game && Array.isArray(State.game.altars)) {
+          var capA = State.game.altars.find(function(a) { return a.x === d.x && a.y === d.y; });
+          if (capA) { capA.holderId = d.playerId; capA.holderName = d.holderName; }
+        }
+        renderAltarCells();
+        showToast('🪬 ' + (d.holderName || '有人') + ' 占领了古城祭坛！', 'info');
+        AudioSystem.play('coin');
+        break;
+      case 'brawl_altar_buff':
+        showFloatText(d.playerId, '+1🪙 / +' + (d.shield || 0) + '🛡️', 'heal');
+        break;
+      case 'brawl_eliminated':
+        showToast('💀 ' + (State.game.players.find(function(p){ return p.id === d.playerId; }) || {}).name + ' 的3条命已耗尽，被淘汰！', 'error');
         break;
       case 'altar_buff':
         if (d.shield) showFloatText(d.playerId, '+' + d.shield + '🛡️', 'shield');
@@ -10520,6 +13294,19 @@
         createParticlesById(d.targetId, 'poison', 8);
         AudioSystem.play('hurt');
         break;
+      case 'wpn_snake_bite':
+        // v33.62 蛇刃·撕咬：五段蛇刃咬击 + 削甲提示
+        (function () {
+          var hits = d.hits || [];
+          createParticlesById(d.targetId, 'blood', Math.min(30, 6 + hits.length * 4));
+          hits.forEach(function (h, i) {
+            if (h && h.id) showFloatText(h.id, '🐍-' + (h.damage || 0), 'float-elem-blood');
+          });
+          if (hits.length) showFloatText(d.targetId, '🟩护甲-' + hits.length, 'float-elem-poison');
+        })();
+        shakeBoard();
+        AudioSystem.play('hurt');
+        break;
       // ===== v32.94 新装备词条 + 阎魔刀连招演出 =====
       case 'wpn_universe_ready':
         showToast('🌌 寰宇·破甲：下3次普攻必定暴击！', 'info');
@@ -10721,11 +13508,22 @@
           var myKillSkin = State.equippedSkin;
           var isKillSkin = myKillSkin === 'skin-kill-shatter' || myKillSkin === 'skin-kill-breach' || myKillSkin === 'skin-kill-erase';
           var deathSkin = (isKillSkin ? myKillSkin : null) || d.victimSkinId || casterSkinOf(d.victimId);
-          playKillSkinFx(d.victimId, deathSkin);
-          createParticlesById(d.victimId, 'blood', 26);
-          createParticlesById(d.victimId, 'fire', 14);
-          createImpactBurst(d.victimId);
-          createFireworkBurst(d.victimId, true);
+          // v34.06 水墨破阵：击杀者装备皮肤→墨撇盖住击杀目标头像；死亡者装备皮肤→挥墨散开
+          var killerInk = isInkSkin(d.killerSkinId) || casterHasInkSkin(d.killerId);
+          var victimInk = isInkSkin(deathSkin) || isInkSkin(d.victimSkinId) || casterHasInkSkin(d.victimId);
+          if (victimInk) {
+            playInkDeathFx(d.victimId);
+          } else {
+            playKillSkinFx(d.victimId, deathSkin);
+          }
+          if (killerInk) playInkKillSlash(d.victimId);
+          // 水墨击杀不叠彩色血爆/烟花，避免破坏墨色统一
+          if (!killerInk && !victimInk) {
+            createParticlesById(d.victimId, 'blood', 26);
+            createParticlesById(d.victimId, 'fire', 14);
+            createImpactBurst(d.victimId);
+            createFireworkBurst(d.victimId, true);
+          }
           // v32.90：文字类反馈只在玩家本人击杀时出现；队友/敌人击杀保留粒子/震屏等
           // 打击感，但不再弹「击杀」跳字与字幕，避免误以为是自己击杀。
           if (isPlayerKill(d)) showSkillFloatText(d.victimId, '💀击杀!', 'skill-ultimate-golden');
@@ -10755,6 +13553,13 @@
           if (_kfOk) {
             var _kc = (window.__killFeed && window.__killFeed.state().count) || 1;
             AudioSystem.play(_kc >= 5 ? 'kill5' : 'kill1to4');
+            // v33.63 蝶四击杀语音：本人击杀时按击杀者角色播放 kill 语音（视频原声）
+            if (d.killerId && State.game && State.game.players) {
+              var _kvP = State.game.players.find(function (p) { return String(p.id) === String(d.killerId); });
+              if (_kvP && _kvP.characterId) {
+                try { AudioSystem.playVoice(_kvP.characterId, 'kill', { volume: 0.9 }); } catch (e) {}
+              }
+            }
           } else {
             AudioSystem.play('explosionBig');
           }
@@ -10797,6 +13602,19 @@
         }
         AudioSystem.play('explosion_sfx');
         break;
+      // ===== v33.85 溺尸王·战神之刃形态专属技能（精致特效） =====
+      case 'wg_whirlwind':
+        playWargodWhirlwindFx(d);
+        break;
+      case 'wg_heavy_chop':
+        playWargodHeavyChopFx(d);
+        break;
+      case 'wg_current':
+        playWargodCurrentFx(d);
+        break;
+      case 'wg_induction':
+        playWargodInductionFx(d);
+        break;
       case 'fog_dispelled':
         // v32.32 驱散迷雾UI变化：迷雾消散动画 + 明显的半透明状态
         (function() {
@@ -10813,6 +13631,16 @@
         break;
       case 'terrain_changed':
         applyTerrainChange(d);
+        if (d.reason === 'water_bucket_flood') {
+          AudioSystem.play('shield');
+          try { createParticlesAtCell(d.x, d.y, 'blue', 12); } catch (e) {}
+        }
+        break;
+      case 'water_extinguish':
+        try {
+          showFloatText(d.targetId, '💧灭火', 'shield');
+          createParticles(d.targetId, 'blue', 10);
+        } catch (e) {}
         break;
       case 'knockback_move':
         // 冲击击退位移跳字
@@ -10840,8 +13668,52 @@
           }
         }
         break;
+      case 'shop_sold':
+        // v33.80 无极限乱斗：卖出装备反馈
+        if (d.playerId === State.game.myId) {
+          showToast('💰 已卖出装备，返还 ' + (d.refund || 0) + '🪙，剩余 ' + (d.gold || 0) + '🪙', 'info');
+        }
+        break;
+      case 'shop_fused':
+        // v33.80 无极限乱斗：合成6★装备反馈
+        if (d.playerId === State.game.myId) {
+          showToast('⚗️ 合成成功！获得6★装备，剩余 ' + (d.gold || 0) + '🪙', 'info');
+        }
+        break;
       case 'gold_gained':
-        if (d.playerId === State.game.myId) showToast('🪙 +1金锭（当前' + (d.gold || 0) + '）', 'info');
+        if (d.playerId === State.game.myId) {
+          var gain = (typeof d.amount === 'number' ? d.amount : 1);
+          var reasonTxt = d.reason === 'kill' ? '（击败对手）' : (d.reason === 'altar' ? '（祭坛）' : '（回合）');
+          if (State.game.mode === 'brawl' || reasonTxt.indexOf('回合') < 0) {
+            showToast('🪙 +' + gain + '金锭' + reasonTxt + '（当前' + (d.gold || 0) + '）', 'info');
+          } else {
+            showToast('🪙 +1金锭（当前' + (d.gold || 0) + '）', 'info');
+          }
+        }
+        break;
+      // v34.14 无极限大改：经验/等级/野怪事件半透明纯文字字幕
+      case 'brawl_exp_gained':
+        if (d.playerId === State.game.myId) {
+          pushBattleSubtitle('⭐ +' + (d.amount || 0) + ' 经验（Lv.' + (d.level || 1) + ' · ' + (d.exp || 0) + '/' + (d.expNext || 0) + '）｜⚔️ 武器 Lv.' + (d.weaponLevel || 1), 'system', 2600);
+        }
+        break;
+      case 'brawl_level_up':
+        if (d.playerId === State.game.myId) {
+          pushBattleSubtitle('🎉 升级！当前 Lv.' + (d.level || 1) + '/90（每10级基础生命+70%、基础护盾+30%）', 'system', 3400);
+        }
+        break;
+      case 'brawl_monster_killed':
+        pushBattleSubtitle('👾 ' + (d.killerId === State.game.myId ? '你' : '对手') + ' 击败 ' + (d.monsterName || '野怪') + '，获得 ' + (d.exp || 0) + ' 经验', 'system', 2600);
+        break;
+      case 'brawl_wild_counter':
+        if (d.attackerId === State.game.myId) {
+          pushBattleSubtitle('👾 ' + (d.monsterName || '野怪') + ' 受击还击，对你造成 ' + (d.damage || 0) + ' 点伤害', 'system', 2200);
+        }
+        break;
+      case 'brawl_wild_spawn':
+        if (d.wildKind === 'dragon') {
+          pushBattleSubtitle('🐉 地图中央的巨龙苏醒了！击败可获得 500~700 经验', 'system', 3400);
+        }
         break;
       case 'blade_dance_wave':
         // v32.17 刹·连斩波次：对施放者周围2格敌人播紫斩特效与跳字
@@ -11038,6 +13910,10 @@
       case 'boss_phase_change':
         handleBossPhaseChangeEvent(d);
         break;
+      // v33.71 十三章 13-8：岛主觉醒二阶段——红色大脸突脸 + 全军剧情杀演出
+      case 'island_phase2':
+        handleIslandPhase2Event(d);
+        break;
       case 'symbiote_summoned':
         handleSymbioteSummonedEvent(d);
         break;
@@ -11136,12 +14012,135 @@
     blockedTiles: 1, groundTraps: 1, iceShards: 1, witherStorm: 1,
     turbulences: 1, codeSpace: 1, villageBuildings: 1, defenderSpawnX: 1,
     weather: 1, altar: 1, pveAllyAuto: 1, pveContract: 1,
+    islandBattle: 1, // v33.77 炮台耐久/占领态变化需刷新格子
+    hellDuel: 1,     // v34.11 恐惧之眼·地狱空间独立回合/血量/位置
+    portals: 1, timeSnapshots: 1, // v34.18 时间行者：传送门与可倒流回合快照
+    plantedTnts: 1, // v34.25 已放置 TNT 标记
     summonId: 1, from: 1, to: 1   // 召唤物移动需要更新棋子位置
   };
   var UI_FORCE_RENDER_EVENTS = {
     turn_change: 1, game_over: 1, pve_takeover: 1,
-    pve_ally_manual: 1, pve_ally_auto: 1, player_respawn: 1
+    pve_ally_manual: 1, pve_ally_auto: 1, player_respawn: 1,
+    dread_hell_enter: 1, dread_hell_end: 1, hell_turn: 1,
+    vision_reveal: 1, // v34.21 火/电磁点亮视野后刷新显示
+    tnt_placed: 1, tnt_explode: 1 // v34.25 TNT 放置/引爆刷新格子与特效
   };
+
+  // ============ v34.11 恐惧之眼·独立地狱空间 UI（6×6 岩浆单挑）============
+  var _lastHellSig = '';
+  var _hellUiMode = 'move';
+  var _hellUiBound = false;
+  function renderHellDuel() {
+    var container = $('board-container');
+    if (!container) return;
+    var hell = State.game && State.game.hellDuel;
+    var root = document.getElementById('hell-duel-overlay');
+    var screen = $('game-screen');
+    var myId = State.game && State.game.myId;
+    // v34.19 只有地狱决斗的两名参与者切换视角；旁观者留在主地图（主地图已移除双方棋子/面板）
+    var inHell = !!(hell && hell.active && (hell.dreadId === myId || hell.targetId === myId));
+    if (!inHell) {
+      if (root) root.remove();
+      if (screen) screen.classList.remove('in-hell-duel');
+      _lastHellSig = '';
+      _hellUiMode = 'move';
+      // v34.22 修复「无法行动」：overlay 被 remove() 后其 click 监听一并销毁，
+      // 必须复位绑定标记，否则下一次进入地狱空间时新建的 overlay 没有事件监听、按钮全部失效。
+      _hellUiBound = false;
+      return;
+    }
+    // v34.17 视角整体带入地狱空间：主地图/血条/技能栏让位给地狱单挑界面
+    if (screen) screen.classList.add('in-hell-duel');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'hell-duel-overlay';
+      container.appendChild(root);
+      _hellUiBound = false;
+    }
+    var units = hell.players || [];
+    var meHell = units.find(function(u) { return u.id === myId; });
+    var foeHell = units.find(function(u) { return u.id !== myId; });
+    var myTurn = hell.currentPlayerId === myId && !!meHell;
+    var sig = JSON.stringify([
+      hell.turn, hell.currentPlayerId, _hellUiMode,
+      units.map(function(u) { return [u.id, u.hp, u.image, u.position && u.position.x, u.position && u.position.y, u.moved, u.acted, u.cooldowns]; })
+    ]);
+    if (sig === _lastHellSig && root.childNodes.length) return;
+    _lastHellSig = sig;
+
+    var cells = '';
+    for (var yy = 0; yy < 6; yy++) {
+      for (var xx = 0; xx < 6; xx++) {
+        var u = units.find(function(uu) { return uu.position && uu.position.x === xx && uu.position.y === yy; });
+        var dist = (meHell && meHell.position) ? (Math.abs(xx - meHell.position.x) + Math.abs(yy - meHell.position.y)) : 99;
+        var cls = 'hell-duel-cell';
+        if (myTurn && ((_hellUiMode === 'move' && !u && dist <= (meHell.moveRange || 2)) ||
+                       (_hellUiMode === 'orb' && dist <= 5))) cls += ' hell-active-target';
+        var inner = '';
+        if (u) {
+          var avatar = u.image
+            ? '<div class="hell-duel-avatar piece-img" style="background-image:url(\'' + u.image + '\')"></div>'
+            : '<div class="hell-duel-avatar">' + (u.icon || '👁️') + '</div>';
+          inner = '<div class="hell-duel-unit' + (hell.currentPlayerId === u.id ? ' hell-current' : '') + '">' +
+            avatar + '<span class="hell-duel-unit-hp">' + u.hp + '</span></div>';
+        }
+        cells += '<div class="' + cls + '" data-hx="' + xx + '" data-hy="' + yy + '">' + inner + '</div>';
+      }
+    }
+    var hpLine = units.map(function(u) {
+      var av = u.image ? '<span class="hell-duel-hp-avatar piece-img" style="background-image:url(\'' + u.image + '\')"></span>' : (u.icon || '👁️');
+      return '<span class="hell-duel-hp-item">' + av + (u.name || u.id) + ' ' + u.hp + '/' + u.maxHp + '</span>';
+    }).join('');
+    var distFoe = (meHell && foeHell && meHell.position && foeHell.position)
+      ? (Math.abs(meHell.position.x - foeHell.position.x) + Math.abs(meHell.position.y - foeHell.position.y)) : 99;
+    var canAttack = myTurn && !meHell.acted && distFoe <= (meHell.attackRange || 1);
+    var isDread = meHell && meHell.id === hell.dreadId;
+    var btns = '';
+    btns += '<button data-hact="move" ' + (myTurn && !meHell.moved ? '' : 'disabled') + '>' + (_hellUiMode === 'move' ? '▶' : '') + '移动</button>';
+    if (isDread) {
+      btns += '<button data-hact="orb" ' + (myTurn && !meHell.acted && !(meHell.cooldowns && meHell.cooldowns.dread_orb > 0) ? '' : 'disabled') + '>凋灵法球</button>';
+      btns += '<button data-hact="hand" ' + (myTurn && !meHell.acted && !(meHell.cooldowns && meHell.cooldowns.dread_hand > 0) ? '' : 'disabled') + '>死亡之手</button>';
+    }
+    btns += '<button data-hact="attack" ' + (canAttack ? '' : 'disabled') + '>普攻</button>';
+    btns += '<button data-hact="end" ' + (myTurn ? '' : 'disabled') + '>结束回合</button>';
+    root.innerHTML =
+      '<div class="hell-duel-title">👁️ 恐惧之眼 · 地狱空间</div>' +
+      '<div class="hell-duel-sub">6×6 岩浆单挑 · 独立回合 ' + (hell.turn || 1) + ' · ' + (myTurn ? '你的回合' : '对方回合') + '</div>' +
+      '<div class="hell-duel-grid">' + cells + '</div>' +
+      '<div class="hell-duel-hp">' + hpLine + '</div>' +
+      '<div class="hell-duel-actions">' + btns + '</div>';
+
+    if (!_hellUiBound) {
+      _hellUiBound = true;
+      root.addEventListener('click', function(ev) {
+        var t = ev.target;
+        while (t && t !== root && !t.getAttribute('data-hx') && !t.getAttribute('data-hact')) t = t.parentNode;
+        if (!t || t === root) return;
+        var hx = t.getAttribute('data-hx');
+        var hy = t.getAttribute('data-hy');
+        var act = t.getAttribute('data-hact');
+        if (hx !== null && hy !== null) {
+          var x = parseInt(hx, 10), y = parseInt(hy, 10);
+          if (_hellUiMode === 'orb') {
+            send('game_action', { action: 'hell_skill', skillId: 'dread_orb', x: x, y: y });
+            _hellUiMode = 'move';
+          } else {
+            send('game_action', { action: 'hell_move', x: x, y: y });
+          }
+          return;
+        }
+        if (act === 'move') { _hellUiMode = 'move'; _lastHellSig = ''; renderHellDuel(); }
+        else if (act === 'orb') { _hellUiMode = 'orb'; _lastHellSig = ''; renderHellDuel(); }
+        else if (act === 'hand') { send('game_action', { action: 'hell_skill', skillId: 'dread_hand' }); }
+        else if (act === 'attack') {
+          var foe = (State.game.hellDuel && State.game.hellDuel.players || []).find(function(u) { return u.id !== State.game.myId; });
+          if (foe) send('game_action', { action: 'hell_attack', targetId: foe.id });
+        }
+        else if (act === 'end') { send('game_action', { action: 'hell_end_turn' }); }
+      });
+    }
+  }
+  window.renderHellDuel = renderHellDuel;
 
   // UI刷新调度器：合并同一帧内的多次刷新请求
   var _uiRenderPending = false;
@@ -11158,8 +14157,11 @@
       updateActionButtons();
       updateSkillBar();
       updateLog();
+      renderHellDuel();
       // v32.89 大招按钮防遮挡：右栏底部对齐底栏实际高度
       syncUltSlotSafeArea();
+      // v34.12 局内字幕贴合底栏上方
+      syncSubtitleBottom();
       // v32.3：执行之龙二阶段紫色环绕粒子（幂等）
       updateDragonAura();
     });
@@ -11188,10 +14190,20 @@
       if (right && right.style.top !== topVal) right.style.top = topVal;
       if (left && left.style.top !== topVal) left.style.top = topVal;
     }
+    // v34.29：向全局暴露纯顶栏高度与 BOSS 血条高度，供血条贴顶栏下缘、竖屏提示避让
+    var pureTopH = (dims.topH > 0 ? dims.topH : dims.th) + 'px';
+    if (document.documentElement.style.getPropertyValue('--hud-top-h') !== pureTopH) {
+      document.documentElement.style.setProperty('--hud-top-h', pureTopH);
+    }
+    var bossH = Math.max(0, dims.th - (dims.topH > 0 ? dims.topH : dims.th)) + 'px';
+    if (document.documentElement.style.getPropertyValue('--boss-h') !== bossH) {
+      document.documentElement.style.setProperty('--boss-h', bossH);
+    }
   }
 
   function handleMoveEvent(d) {
     AudioSystem.play('move');
+    playSceneVoice(d.playerId, 'move'); // v33.60 移动语音（概率触发）
     if (d.terrainEffect) {
       if (d.terrainEffect.type === 'burn') {
         showFloatText(d.playerId, `-${d.terrainEffect.damage}`, 'damage');
@@ -11262,6 +14274,9 @@
   }
 
   function handleAttackEvent(d) {
+    // v33.91 记录本次攻击者，供重击强化层取角色主题色（并发下以最近一次普攻为准）
+    window._lastAttackerId = d.attackerId;
+    playSceneVoice(d.attackerId, 'attack'); // v33.60 普攻语音（概率触发）
     // v33.41 TV-壹：拳法角色普攻一律使用拳头击打音，不播刀剑挥砍
     var _tvPuncher = !!(State.game && State.game.players && State.game.players.some(function (p) {
       return p.id === d.attackerId && p.characterId === 'tv_yi';
@@ -11318,22 +14333,40 @@
       createParticles(d.targetId, 'physical', 5);
     }
 
-    // 刀光特效
-    createSwordSlash(d.attackerId, d.targetId);
+    // v34.06 水墨破阵：蝶一普攻改水墨墨点飞溅（替换原刀光/粒子，避免颜色冲突）
+    var _inkAtk = casterHasInkSkin(d.attackerId) &&
+      State.game.players.some(function (p) { return p.id === d.attackerId && p.characterId === 'lidie1'; });
+    if (_inkAtk) {
+      spawnInkHitFx(d.targetId, d.isCritical || (d.damage || 0) >= 15);
+    } else {
+      // 刀光特效
+      createSwordSlash(d.attackerId, d.targetId);
+    }
 
-    // 受击爆发特效
-    createImpactBurst(d.targetId);
+    // v33.91 角色专属普攻特效：柔和弧形刀光 + 角色 sigil 命中钉（贴合场景，不叠过亮）
+    var _heavyHit = d.isCritical || (d.damage || 0) >= 15;
+    if (!d.parried) spawnSignatureAttack(d.attackerId, d.targetId, _heavyHit);
 
-    // 流血特效
-    createBloodEffect(d.targetId);
+    // v33.91 重击专属冲击层：仅暴击/高伤触发，收束的漫画冲击（不盖飘字/UI）
+    if (!d.parried && _heavyHit) spawnHeavyImpact(d.targetId, !!d.isCritical);
+
+    // 受击爆发特效（水墨皮肤用墨点替代彩色爆发）
+    if (!_inkAtk) createImpactBurst(d.targetId);
+
+    // 流血特效（水墨皮肤不叠红色血溅，保持墨色统一）
+    if (!_inkAtk) createBloodEffect(d.targetId);
 
     // v29.5：血溅受击雪碧图（OGA CC0，非弹反命中时播放）
-    if (!d.parried) {
+    if (!d.parried && !_inkAtk) {
       playSpriteFx(d.targetId, 'blood_hit');
     }
 
-    // 攻击线特效
-    createAttackBeam(d.attackerId, d.targetId);
+    // 攻击线特效（水墨皮肤改淡墨笔锋连线）
+    if (_inkAtk) {
+      try { createInkAttackBeam(d.attackerId, d.targetId); } catch (e) {}
+    } else {
+      createAttackBeam(d.attackerId, d.targetId);
+    }
 
     // 受击闪烁（延迟到renderBoard之后执行）——v32.27：暴击/重击用更重的红闪
     setTimeout(function() {
@@ -11475,11 +14508,18 @@
     // v33.20 窗口改为普通0.5s / 审判1s，文案随服务端下发的 windowMs 动态显示
     var winMs = (data && data.windowMs) || 500;
     var judgement = !!(data && data.judgement);
+    // v33.96 李蝶一号【武术格挡】复用同一窗口，仅文案不同
+    var isL1Guard = !!(data && data.missType === 'ld1_guard');
+    var isDreadParry = !!(data && data.missType === 'dread_parry');
+    var missTitle = isDreadParry ? '弹反' : (isL1Guard ? '格挡' : 'MISS');
+    var missSub = isDreadParry ? ((winMs / 1000).toFixed(1) + 's 死亡弹反窗口')
+      : (isL1Guard ? ((winMs / 1000).toFixed(1) + 's 格挡窗口')
+      : ((judgement ? '审判 · ' : '') + (winMs / 1000).toFixed(1) + 's 闪避窗口'));
     root.innerHTML =
       '<div class="sans-miss-ring"></div>' +
-      '<button class="sans-miss-btn' + (judgement ? ' judgement' : '') + '" id="sans-miss-btn">' +
-        '<span class="sans-miss-title">MISS</span>' +
-        '<span class="sans-miss-sub">' + (judgement ? '审判 · ' : '') + (winMs / 1000).toFixed(1) + 's 闪避窗口' + '</span>' +
+      '<button class="sans-miss-btn' + (judgement || isL1Guard || isDreadParry ? ' judgement' : '') + (isDreadParry ? ' dread-parry' : '') + '" id="sans-miss-btn">' +
+        '<span class="sans-miss-title">' + missTitle + '</span>' +
+        '<span class="sans-miss-sub">' + missSub + '</span>' +
         '<span class="sans-miss-bar"><i></i></span>' +
       '</button>';
     (document.body || document.documentElement).appendChild(root);
@@ -11588,7 +14628,8 @@
 
   function handleCardEvent(d) {
     AudioSystem.play('cardPlay');
-    
+    playSceneVoice(d.playerId, 'card'); // v33.60 卡牌语音（概率触发）
+
     const card = d.card;
     const effect = d.effect || {};
     
@@ -11612,7 +14653,7 @@
     }
     
     // 根据卡牌ID和类型播放特定效果
-    const damageCards = ['tnt', 'tnt_minecart', 'arrow', 'wind_charge', 'pointed_dripstone', 'anvil', 'fire_charge', 'volley', 'firework_crossbow'];
+    const damageCards = ['tnt_minecart', 'arrow', 'wind_charge', 'pointed_dripstone', 'anvil', 'fire_charge', 'volley', 'firework_crossbow', 'guardian_eye'];
     const healCards = ['golden_apple', 'heal_potion_1', 'heal_potion_2'];
     const controlCards = ['obsidian', 'boat', 'cobweb', 'minecart', 'shulker_bullet'];
     const dotCards = ['lava_bucket', 'sand_gravel', 'flint_and_steel'];
@@ -11789,13 +14830,15 @@
     }
     
     else if (card.id === 'tianji_dragon_cannon') {
-      // 天机屠龙炮：炮击发射 → 蓄能光束 → 命中轰击
+      // v33.93 天机屠龙炮：专属特效（炮口蓄能 → 贯穿光束 → 龙形星爆）+ 双闪避（卡牌【闪】/Sans MISS）
       AudioSystem.play('cannonShot');
       setTimeout(function() { AudioSystem.play('cannonBeam'); }, 160);
       setTimeout(function() { AudioSystem.play('cannonImpact'); AudioSystem.play('explosionEpic', 0.9); }, 420);
-      showFloatText(d.targetId, '秒杀!', 'crit');
-      createParticles(d.targetId, 'fire', 35);
-      shakeBoard();
+      playDragonCannonFx(d.playerId, d.targetId);
+      setTimeout(function() {
+        showFloatText(d.targetId, '秒杀!', 'crit');
+        shakeBoard();
+      }, 380);
     }
     
     else if (card.id === 'strength_potion') {
@@ -11881,8 +14924,20 @@
     createParticles(d.targetId, 'physical', 8);
   }
 
+  var _lastDrownedVoiceKey = '';
   function handleTurnChangeEvent(d) {
     AudioSystem.play('turnChange');
+    // v33.64 溺尸王开场语音降到 10% 概率，且不再 force 绕过冷却（少量出现）
+    try {
+      var dkKey = (d && d.turn !== undefined ? d.turn : '') + '|' + (d && d.currentPlayerId ? d.currentPlayerId : '');
+      if (dkKey && dkKey !== _lastDrownedVoiceKey) {
+        _lastDrownedVoiceKey = dkKey;
+        var dkAlive = (State.game.players || []).some(function (p) { return p && p.alive && p.characterId === 'drowned_king'; });
+        if (dkAlive && Math.random() < 0.1 && AudioSystem.playVoice) {
+          AudioSystem.playVoice('drowned_king', 'idle', { volume: 0.72 });
+        }
+      }
+    } catch (e) {}
     showTurnTransition();
     cancelCardSelection();
     cancelSkillTargeting();
@@ -11947,6 +15002,14 @@
       return { x: r.left - bc.left + r.width / 2, y: r.top - bc.top + r.height / 2 };
     }
     var cs = State.cellSize || 50;
+    // v34.31 回退坐标也按棋盘真实屏幕 rect 换算（含视角位移/缩放），避免落到左上角
+    var gb = $('game-board');
+    if (gb) {
+      var gr = gb.getBoundingClientRect();
+      var baseW = boardCols() * (cs + 1) - 1;
+      var s = baseW > 0 ? gr.width / baseW : 1;
+      return { x: gr.left - bc.left + (x * (cs + 1) + cs / 2) * s, y: gr.top - bc.top + (y * (cs + 1) + cs / 2) * s };
+    }
     return { x: x * (cs + 1) + cs / 2, y: y * (cs + 1) + cs / 2 };
   }
 
@@ -12088,8 +15151,8 @@
     _fxTimers.length = 0;
     for (var s = 0; s < _spriteTimers.length; s++) clearInterval(_spriteTimers[s]);
     _spriteTimers.length = 0;
-    // 立即清空所有特效层，移除可能正在动画的残留节点
-    ['effects-layer', 'float-text-layer'].forEach(function (id) {
+    // 立即清空所有特效层，移除可能正在动画的残留节点（v33.91 纳入 sans-ult-layer 大招层）
+    ['effects-layer', 'float-text-layer', 'sans-ult-layer'].forEach(function (id) {
       var layer = $(id);
       if (layer) {
         while (layer.firstChild) {
@@ -12159,6 +15222,8 @@
     }
     _fxPools = Object.create(null);
     _fxActiveCount = 0;
+    // v34.23 角色 3D 特效节点池与节流记录一并清场
+    if (window.Role3DFX && window.Role3DFX.clear) window.Role3DFX.clear();
   }
 
   // ============ v33.39 统一战斗表现层清场 ============
@@ -12181,6 +15246,7 @@
     } catch (e) {}
 
     // 3) 字幕 / 击杀 UI / 头顶浮层数据
+    try { clearBattleSubtitles(); } catch (e) {}
     try { hideKillSubtitle(); } catch (e) {}
     try { hideCritSubtitle(); } catch (e) {}
     try { resetKillFeed(); } catch (e) {}
@@ -12219,10 +15285,29 @@
       if (ctHud && ctHud.parentNode) ctHud.parentNode.removeChild(ctHud);
     } catch (e) {}
     if (State.game) State.game.pveContract = null;
+    // v34.25 TNT 放置标记跨局清场（幂等）
+    _tntHash = '';
+    if (State.game) State.game.plantedTnts = [];
+    try {
+      document.querySelectorAll('.board-cell.tnt-planted-cell').forEach(function (el) {
+        el.classList.remove('tnt-planted-cell');
+        el.removeAttribute('data-tnt-turns');
+      });
+    } catch (e) {}
   }
   window.__resetBattlePresentation = resetBattlePresentation;
+  // v33.85 测试钩子：直接驱动夺刃 / 战神形态技能演出，供浏览器 e2e 验证 DOM 与脚本错误
+  window.__v3385Fx = {
+    bladeStolen: function (d) { playBladeStolenFx(d || {}); },
+    steveWarGod: function (d) { playSteveWarGodFx(d || {}); },
+    whirlwind: function (d) { playWargodWhirlwindFx(d || {}); },
+    heavyChop: function (d) { playWargodHeavyChopFx(d || {}); },
+    current: function (d) { playWargodCurrentFx(d || {}); },
+    induction: function (d) { playWargodInductionFx(d || {}); }
+  };
 
   function showFloatText(targetId, text, type) {
+    if (!fxUnitInVision(targetId)) return; // v34.15 视野外单位不显示跳字
     // v32.74 说明文字进右侧面板，棋盘上只显示数字 / 异常状态
     var _rawFloat = String(text == null ? '' : text);
     var _coreFloat = sanitizeFloatText(_rawFloat);
@@ -12233,19 +15318,11 @@
     const panel = $(`panel-${targetId}`);
     
     let x, y;
-    if (piece) {
-      const rect = piece.getBoundingClientRect();
-      const boardRect = getBoardRect();
-      x = rect.left - boardRect.left + rect.width / 2;
-      y = rect.top - boardRect.top;
-    } else if (panel) {
-      const rect = panel.getBoundingClientRect();
-      const boardRect = $('board-container').getBoundingClientRect();
-      x = rect.left - boardRect.left + rect.width / 2;
-      y = rect.top - boardRect.top;
-    } else {
-      return;
-    }
+    var rect = fxPieceRect(piece) || fxPieceRect(panel);
+    if (!rect) return;
+    const boardRect = getBoardRect();
+    x = rect.left - boardRect.left + rect.width / 2;
+    y = rect.top - boardRect.top;
     
     const el = fxTake($('float-text-layer'));
     el.className = `float-text ${type}`;
@@ -12255,7 +15332,8 @@
     
     const layer = $('float-text-layer');
     // v32.89：池里隐藏的空闲节点不能按 childElementCount 删，改用活跃计数回收
-    fxTrimLayer(layer, 40);
+    // v33.95 轻量化：同屏跳字上限 40→24，减少 DOM 节点与遮挡
+    fxTrimLayer(layer, 24);
     // v32.96：fxTake 已把 el 挂到 layer，无需重复 appendChild（重复挂载会触发额外 reflow）
     parkLater(el, 1500);
   }
@@ -12299,9 +15377,9 @@
   function playSpriteFx(targetId, fxName, opts) {
     if (!window.FX) return;
     var piece = $(`piece-${targetId}`) || $(`summon-${targetId}`) || $(`building-${targetId}`);
-    if (!piece) return;
+    var rect = fxPieceRect(piece);
+    if (!rect) return;
     opts = opts || {};
-    var rect = piece.getBoundingClientRect();
     var boardRect = getBoardRect();
     var cx = rect.left - boardRect.left + rect.width / 2;
     var cy = rect.top - boardRect.top + rect.height / 2;
@@ -12530,6 +15608,7 @@
   }
 
   function createParticlesAtCell(x, y, type, count) {
+    if (!isCellInMyVision(Math.round(x), Math.round(y))) return; // v34.15 视野外不显示粒子
     var cellEl = document.querySelector('.board-cell[data-x="' + x + '"][data-y="' + y + '"]');
     if (!cellEl || !window.FX) return;
     count = Math.max(1, Math.round(count * fxFarPenalty(x, y, null))); // v32.89 远处休眠
@@ -12565,10 +15644,10 @@
   }
 
   function createParticles(targetId, type, count) {
-    const piece = $(`piece-${targetId}`) || $(`summon-${targetId}`) || $(`building-${targetId}`);
-    if (!piece || !window.FX) return;
+    if (!fxUnitInVision(targetId)) return; // v34.15 视野外不显示粒子
+    const rect = fxPieceRect($(`piece-${targetId}`) || $(`summon-${targetId}`) || $(`building-${targetId}`));
+    if (!rect || !window.FX) return;
     count = Math.max(1, Math.round(count * fxFarPenalty(undefined, undefined, targetId))); // v32.89 远处休眠
-    const rect = piece.getBoundingClientRect();
     const boardRect = getBoardRect();
     const cx = rect.left - boardRect.left + rect.width / 2;
     const cy = rect.top - boardRect.top + rect.height / 2;
@@ -12579,12 +15658,10 @@
   }
 
   function createAttackBeam(attackerId, targetId) {
-    const attacker = $(`piece-${attackerId}`);
-    const target = $(`piece-${targetId}`) || $(`summon-${targetId}`);
-    if (!attacker || !target) return;
-    
-    const aRect = attacker.getBoundingClientRect();
-    const tRect = target.getBoundingClientRect();
+    const aRect = fxPieceRect($(`piece-${attackerId}`));
+    const tRect = fxPieceRect($(`piece-${targetId}`) || $(`summon-${targetId}`));
+    if (!aRect || !tRect) return;
+
     const boardRect = getBoardRect();
     
     const x1 = aRect.left - boardRect.left + aRect.width / 2;
@@ -12606,6 +15683,28 @@
     
     $('effects-layer').appendChild(beam);
     parkLater(beam, 500);
+  }
+
+  // v34.06 水墨破阵：普攻攻击线改为淡墨笔锋（细、毛边、快消，贴合水墨质感）
+  function createInkAttackBeam(attackerId, targetId) {
+    var aRect = fxPieceRect($('piece-' + attackerId));
+    var tRect = fxPieceRect($('piece-' + targetId) || $('summon-' + targetId));
+    if (!aRect || !tRect) return;
+    var boardRect = getBoardRect();
+    var x1 = aRect.left - boardRect.left + aRect.width / 2;
+    var y1 = aRect.top - boardRect.top + aRect.height / 2;
+    var x2 = tRect.left - boardRect.left + tRect.width / 2;
+    var y2 = tRect.top - boardRect.top + tRect.height / 2;
+    var dx = x2 - x1, dy = y2 - y1;
+    var len = Math.sqrt(dx * dx + dy * dy);
+    var angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    var beam = document.createElement('div');
+    beam.className = 'ink-attack-beam';
+    beam.style.left = x1 + 'px'; beam.style.top = y1 + 'px';
+    beam.style.width = len + 'px';
+    beam.style.setProperty('--fxang', angle + 'deg');
+    $('effects-layer').appendChild(beam);
+    setTimeout(function () { if (beam.parentNode) beam.parentNode.removeChild(beam); }, 500);
   }
 
   // ============ 普攻刀光特效 ============
@@ -12640,12 +15739,10 @@
   }
 
   function createSwordSlash(attackerId, targetId) {
-    var attacker = $('piece-' + attackerId);
-    var target = $('piece-' + targetId) || $('summon-' + targetId);
-    if (!attacker || !target) return;
+    var aRect = fxPieceRect($('piece-' + attackerId));
+    var tRect = fxPieceRect($('piece-' + targetId) || $('summon-' + targetId));
+    if (!aRect || !tRect) return;
 
-    var aRect = attacker.getBoundingClientRect();
-    var tRect = target.getBoundingClientRect();
     var boardRect = getBoardRect();
 
     var x1 = aRect.left - boardRect.left + aRect.width / 2;
@@ -12669,10 +15766,9 @@
 
   // ============ 受击爆发特效 ============
   function createImpactBurst(targetId) {
-    var target = $('piece-' + targetId) || $('summon-' + targetId);
-    if (!target) return;
+    var rect = fxPieceRect($('piece-' + targetId) || $('summon-' + targetId));
+    if (!rect) return;
 
-    var rect = target.getBoundingClientRect();
     var boardRect = getBoardRect();
     var cx = rect.left - boardRect.left + rect.width / 2;
     var cy = rect.top - boardRect.top + rect.height / 2;
@@ -12689,9 +15785,9 @@
   // ============ 流血特效 ============
   function createBloodEffect(targetId) {
     var target = $('piece-' + targetId) || $('summon-' + targetId);
-    if (!target) return;
+    var rect = fxPieceRect(target);
+    if (!rect || !target) return;
 
-    var rect = target.getBoundingClientRect();
     var boardRect = getBoardRect();
     var cx = rect.left - boardRect.left + rect.width / 2;
     var cy = rect.top - boardRect.top + rect.height / 2;
@@ -12968,16 +16064,298 @@
     var y = Math.max(0, Math.min(maxY, Math.round(pos.y)));
     return l2CellCenter(x, y);
   }
+  // v34.15 精确格坐标：保留服务端下发的半格坐标（如 7.5），在相邻格中心间线性插值，
+  // 不再靠 Math.round 取整到越界格导致激光/粒子偏移一格；结果夹到棋盘容器内。
+  function l2CellCenterPrecise(pos) {
+    if (!pos || typeof pos.x !== 'number' || typeof pos.y !== 'number') return null;
+    var board = State.game && State.game.board;
+    var maxX = (board && board[0] && board[0].length) ? board[0].length - 1 : 7;
+    var maxY = (board && board.length) ? board.length - 1 : 7;
+    var x = Math.max(0, Math.min(maxX, pos.x));
+    var y = Math.max(0, Math.min(maxY, pos.y));
+    var x0 = Math.floor(x), y0 = Math.floor(y);
+    var x1 = Math.min(maxX, x0 + 1), y1 = Math.min(maxY, y0 + 1);
+    var fx = x - x0, fy = y - y0;
+    var c00 = l2CellCenter(x0, y0);
+    if (!c00) return null;
+    var c10 = fx ? l2CellCenter(x1, y0) : null;
+    var c01 = fy ? l2CellCenter(x0, y1) : null;
+    var topX = c10 ? c00.x + (c10.x - c00.x) * fx : c00.x;
+    var topY = c10 ? c00.y + (c10.y - c00.y) * fx : c00.y;
+    var botX = c01 ? c00.x + (c01.x - c00.x) * fx : topX;
+    var botY = c01 ? c00.y + (c01.y - c00.y) * fx : topY;
+    return fxClampBoardPoint({
+      x: topX + (botX - topX) * fy,
+      y: topY + (botY - topY) * fy
+    });
+  }
   // 取棋子中心坐标（相对 effects-layer）
   function l2PieceCenter(id) {
     var piece = $('piece-' + id);
     if (!piece) return null;
     var rect = piece.getBoundingClientRect();
     var boardRect = getBoardRect();
-    return { x: rect.left - boardRect.left + rect.width / 2, y: rect.top - boardRect.top + rect.height / 2 };
+    if (getComputedStyle(piece).display === 'none') return null;
+    return fxClampBoardPoint({ x: rect.left - boardRect.left + rect.width / 2, y: rect.top - boardRect.top + rect.height / 2 });
   }
 
+  // ============ v34.08 极简线条+粒子统一演出 ============
+  // 所有角色特效在极简模式下收敛到这一条路径：一条极简划痕线 + 一簇粒子，
+  // 零新增 DOM 节点、零新增定时器，彻底消除多角色连招时的 DOM 堆积卡顿。
+  function playMinimalFx(d) {
+    if (!d || !d.event || !window.FX || !window.FX.minimal) return;
+    if (!fxEventInVision(d)) return;
+    var ev = d.event;
+    // 事件类型 → 粒子颜色（复用 fx-engine 既有调色）
+    var type = 'classic';
+    if (/fire|flame|burn|meteor/.test(ev)) type = 'fire';
+    else if (/ice|frost|snow|chill/.test(ev)) type = 'ice';
+    else if (/thunder|lightning|bolt|thunder/.test(ev)) type = 'thunder';
+    else if (/nature|heal|leaf|poison/.test(ev)) type = 'nature';
+    else if (/wither|dark|void|black/.test(ev)) type = 'wither';
+    else if (/blood|chara|blade/.test(ev)) type = 'blood';
+    else if (/gold|holy|light/.test(ev)) type = 'gold';
+    // v34.15 视野裁剪 + 精确落点：只保留视野内的端点，半格坐标线性插值，再夹进棋盘
+    var hasCoords = fxEventVisPoints(d).length > 0;
+    var a = null, b = null;
+    if (d.from && fxPosInVision(d.from)) a = l2CellCenterPrecise(d.from);
+    if (d.to && fxPosInVision(d.to)) b = l2CellCenterPrecise(d.to);
+    if (!a && d.ownerId && fxUnitInVision(d.ownerId)) a = l2PieceCenter(d.ownerId);
+    if (!b && d.targetId && fxUnitInVision(d.targetId)) b = l2PieceCenter(d.targetId);
+    if (!a && d.playerId && fxUnitInVision(d.playerId)) a = l2PieceCenter(d.playerId);
+    // v34.16：仅下发 x/y 的特效（光球/落点类）也要有落点，不能因缺 from/to 而丢失
+    if (!a && !b && typeof d.x === 'number' && typeof d.y === 'number' && fxPosInVision({ x: d.x, y: d.y })) {
+      a = l2CellCenterPrecise({ x: d.x, y: d.y });
+    }
+    a = fxClampBoardPoint(a); b = fxClampBoardPoint(b);
+    if (!a && !b) {
+      if (hasCoords) return; // 所有落点都在视野外 → 完全不显示
+      var br = getBoardRect();
+      a = fxClampBoardPoint({ x: br.width / 2, y: br.height / 2 });
+      if (!a) return;
+    }
+    var cx = b ? b.x : a.x;
+    var cy = b ? b.y : a.y;
+    if (a && b && (a.x !== b.x || a.y !== b.y)) {
+      window.FX.minimal({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, cx: b.x, cy: b.y, type: type });
+    } else {
+      window.FX.minimal({ cx: cx, cy: cy, type: type });
+    }
+  }
+  window.playMinimalFx = playMinimalFx;
+
+  // ============ v34.10 NULL 黑暗君主：黑色雾气（轻量粒子 + 单个池化 DOM） ============
+  // 雾气节点走对象池，整局清场由 clearAllFxTimers → fxClearPools 统一处理，不留孤儿节点。
+  function spawnNullMistAt(p, size, ms) {
+    if (!p) return;
+    var layer = $('effects-layer');
+    if (!layer) return;
+    var el = fxTake(layer);
+    if (!el) return;
+    el.className = 'null-mist-fx';
+    el.style.left = (p.x - size / 2) + 'px';
+    el.style.top = (p.y - size / 2) + 'px';
+    el.style.width = size + 'px';
+    el.style.height = size + 'px';
+    parkLater(el, ms || 1000);
+  }
+  function spawnNullMistCell(x, y, size, ms) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (!isCellInMyVision(Math.round(x), Math.round(y))) return; // v34.15 视野外黑雾不显示
+    spawnNullMistAt(l2CellCenterClamped({ x: x, y: y }), size || 160, ms);
+    try { createParticlesAtCell(x, y, 'wither', 8); } catch (e) {}
+  }
+  function spawnNullMistOn(playerId, size, ms) {
+    if (!playerId || !fxUnitInVision(playerId)) return;
+    spawnNullMistAt(pieceCenterInLayer(playerId), size || 160, ms);
+    try { createParticlesById(playerId, 'wither', 8); } catch (e) {}
+  }
+  window.spawnNullMistCell = spawnNullMistCell;
+  window.spawnNullMistOn = spawnNullMistOn;
+
+  // fx_event 轻量演出：湮灭层数变化 / 引爆 / 减CD / 位移 / 君临
+  function playNullFx(d) {
+    if (!d || !d.event || !fxEventInVision(d)) return;
+    var ev = d.event;
+    if (ev === 'null_smoke') {
+      if (d.from) spawnNullMistCell(d.from.x, d.from.y, 140, 900);
+      if (d.to) spawnNullMistCell(d.to.x, d.to.y, 170, 1100);
+      if (d.playerId) spawnNullMistOn(d.playerId, 130, 900);
+    } else if (ev === 'null_spread') {
+      spawnNullMistCell(d.x, d.y, 240, 1000);
+    } else if (ev === 'null_reign') {
+      spawnNullMistOn(d.playerId, 260, 1500);
+    } else if (ev === 'null_nihil_apply') {
+      spawnNullMistOn(d.targetId, 110, 700);
+      showSkillFloatText(d.targetId, '🌑湮灭×' + (d.stacks || 0), 'skill-damage');
+    } else if (ev === 'null_nihil_burst') {
+      spawnNullMistOn(d.targetId, 150, 800);
+      if (d.damage > 0) showSkillFloatText(d.targetId, '💥' + d.damage + '真伤', 'skill-damage');
+    } else if (ev === 'null_cd_reduce') {
+      showSkillFloatText(d.playerId, '⏱️CD-1', 'skill-shield');
+    }
+  }
+  window.playNullFx = playNullFx;
+
+  // ============ v34.11 恐惧魔王：红紫特效（池化 DOM + 极简粒子） ============
+  function spawnDreadOrbAt(p, size, cls, ms) {
+    if (!p) return;
+    var layer = $('effects-layer');
+    if (!layer) return;
+    var el = fxTake(layer);
+    if (!el) return;
+    el.className = cls || 'dread-orb-fx';
+    el.style.left = (p.x - size / 2) + 'px';
+    el.style.top = (p.y - size / 2) + 'px';
+    el.style.width = size + 'px';
+    el.style.height = size + 'px';
+    parkLater(el, ms || 800);
+  }
+  function spawnDreadLaser(a, b, ms, delay) {
+    a = fxClampBoardPoint(a); b = fxClampBoardPoint(b); // v34.15 落点夹进棋盘
+    if (!a || !b) return;
+    var layer = $('effects-layer');
+    if (!layer) return;
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 2) return;
+    var el = fxTake(layer);
+    if (!el) return;
+    el.className = 'dread-laser-fx';
+    el.style.left = a.x + 'px';
+    el.style.top = a.y + 'px';
+    el.style.width = len + 'px';
+    el.style.setProperty('--fxang', Math.atan2(dy, dx) * 180 / Math.PI + 'deg');
+    el.style.setProperty('--fxdelay', (delay || 0) + 'ms');
+    parkLater(el, (ms || 520) + (delay || 0));
+  }
+  // v34.22 恐惧魔王【死亡弹反】专属演出（极简模式下也保留；全部走 fxTake/parkLater 对象池）
+  // ① 弹反成功：暗影爆环 + 瞳孔印记 + 跳字；② 双发黑色穿透激光：两侧发射点暗焰 + 错峰黑激光 + 命中粒子
+  function playDreadParryFx(d) {
+    if (!d || !d.event) return false;
+    var ev = d.event;
+    if (ev !== 'dread_parry_success' && ev !== 'dread_laser') return false;
+    if (!fxEventInVision(d)) return true;
+    try {
+      if (ev === 'dread_parry_success') {
+        if (d.playerId && fxUnitInVision(d.playerId)) {
+          var p = pieceCenterInLayer(d.playerId);
+          if (p) {
+            spawnDreadParryBurst(p);
+            try { createParticles(d.playerId, 'wither', 10); } catch (e) {}
+            showSkillFloatText(d.playerId, '🖤 死亡弹反!', 'skill-damage');
+          }
+        }
+        try { AudioSystem.play('deflect'); } catch (e) {}
+        return true;
+      }
+      // dread_laser：与 playDreadFx 相同的视野裁剪，保留双发错峰的黑色穿透激光
+      var a = (d.from && fxPosInVision(d.from)) ? l2CellCenterClamped(d.from) : null;
+      var b = (d.to && fxPosInVision(d.to)) ? l2CellCenterClamped(d.to) : null;
+      if (!a && d.playerId && fxUnitInVision(d.playerId)) a = pieceCenterInLayer(d.playerId);
+      if (!a && d.targetId && fxUnitInVision(d.targetId)) a = pieceCenterInLayer(d.targetId);
+      if (!b && d.targetId && fxUnitInVision(d.targetId)) b = pieceCenterInLayer(d.targetId);
+      a = fxClampBoardPoint(a); b = fxClampBoardPoint(b);
+      if (a) spawnDreadOrbAt(a, 88, 'dread-parry-origin-fx', 420);
+      if (a && b) {
+        spawnDreadLaser(a, b, 620, d.shot === 1 ? 110 : 0);
+        if (d.to && fxPosInVision(d.to)) createParticlesAtCell(d.to.x, d.to.y, 'wither', 8);
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  function spawnDreadParryBurst(p) {
+    var layer = $('effects-layer');
+    if (!layer || !p) return;
+    var ring = fxTake(layer);
+    if (ring) {
+      ring.className = 'dread-parry-ring-fx';
+      ring.style.left = p.x + 'px';
+      ring.style.top = p.y + 'px';
+      parkLater(ring, 560);
+    }
+    var core = fxTake(layer);
+    if (core) {
+      core.className = 'dread-parry-burst-fx';
+      core.style.left = p.x + 'px';
+      core.style.top = p.y + 'px';
+      parkLater(core, 640);
+    }
+  }
+  window.playDreadParryFx = playDreadParryFx;
+
+  function playDreadFx(d) {
+    if (!d || !d.event || !fxEventInVision(d)) return;
+    var ev = d.event;
+    try {
+      if (ev === 'dread_orb') {
+        if (fxPosInVision({ x: d.x, y: d.y })) spawnDreadOrbAt(l2CellCenterClamped({ x: d.x, y: d.y }), 220, 'dread-orb-fx', 850);
+        createParticlesAtCell(d.x, d.y, 'blood', 12);
+      } else if (ev === 'dread_hand') {
+        if (fxPosInVision({ x: d.x, y: d.y })) spawnDreadOrbAt(l2CellCenterClamped({ x: d.x, y: d.y }), 150, 'dread-hand-fx', 750);
+        createParticlesAtCell(d.x, d.y, 'wither', 10);
+      } else if (ev === 'dread_gaze') {
+        if (fxUnitInVision(d.targetId)) spawnDreadOrbAt(pieceCenterInLayer(d.targetId), 180, 'dread-eye-fx', 1100);
+        showSkillFloatText(d.targetId, '👁️恐惧凝视', 'skill-damage');
+      } else if (ev === 'dread_fear_stack') {
+        if (fxUnitInVision(d.targetId)) spawnDreadOrbAt(pieceCenterInLayer(d.targetId), 110, 'dread-eye-fx', 600);
+        showSkillFloatText(d.targetId, '👁️恐惧×' + (d.stacks || 0), 'skill-damage');
+      } else if (ev === 'dread_laser') {
+        // v34.13 激光从两侧垂直地块发射，优先使用服务端下发的 from 坐标
+        var a = l2CellCenterClamped(d.from) || pieceCenterInLayer(d.playerId);
+        var b = l2CellCenterClamped(d.to);
+        // v34.15 视野裁剪：发射点/终点若在视野外则裁剪到另一端，避免激光穿出暗区
+        if (d.from && !fxPosInVision(d.from)) a = b ? b : null;
+        if (d.to && !fxPosInVision(d.to)) b = a ? a : null;
+        spawnDreadLaser(a, b, 520);
+      } else if (ev === 'dread_hell_enter') {
+        spawnDreadOrbAt(pieceCenterInLayer(d.targetId), 260, 'dread-eye-fx', 1400);
+        showToast('👁️ 恐惧之眼：进入地狱空间单挑！', 'error');
+      } else if (ev === 'dread_hell_end') {
+        showToast('👁️ 地狱决斗结束，胜者返回主战场', 'info');
+      } else if (ev === 'hell_attack') {
+        createParticles(d.targetId, 'blood', 8);
+      }
+    } catch (e) {}
+  }
+  window.playDreadFx = playDreadFx;
+
+  // ============ v34.18 时间行者：极简时空演出（视野外过滤） ============
+  function playTimeTravelerFx(d) {
+    if (!d || !d.event || !fxEventInVision(d)) return;
+    var ev = d.event;
+    try {
+      if (ev === 'tt_time_jump') {
+        createSkillAOE(d.playerId, 200, 'magic');
+        showSkillFloatText(d.playerId, '⏳时间穿梭', 'skill-damage');
+      } else if (ev === 'tt_portal_open') {
+        if (fxPosInVision({ x: d.x, y: d.y })) {
+          spawnDreadOrbAt(l2CellCenterClamped({ x: d.x, y: d.y }), 120, 'dread-eye-fx', 1100);
+          createParticlesAtCell(d.x, d.y, 'ice', 10);
+        }
+        showSkillFloatText(d.playerId, '🌀传送门开启', 'skill-movement');
+      } else if (ev === 'tt_portal_use') {
+        if (d.to && fxPosInVision(d.to)) spawnDreadOrbAt(l2CellCenterClamped(d.to), 130, 'dread-eye-fx', 900);
+        if (d.from && fxPosInVision(d.from)) createParticlesAtCell(d.from.x, d.from.y, 'ice', 8);
+        showSkillFloatText(d.playerId, '🌀空间跃迁', 'skill-movement');
+      } else if (ev === 'tt_rewind_heal') {
+        createSkillAOE(d.playerId, 200, 'shield');
+        showSkillFloatText(d.playerId, '💠时光倒流', 'skill-heal');
+      } else if (ev === 'tt_chaos_timeline') {
+        createSkillAOE(d.playerId, 280, 'ultimate');
+        showSkillFloatText(d.playerId, '🕰️错乱时空', 'skill-ultimate');
+        showToast('🕰️ 错乱时空：倒流至第 ' + (d.round || 0) + ' 回合，友军刷新大招并恢复30%生命', 'info');
+      }
+    } catch (e) {}
+  }
+  window.playTimeTravelerFx = playTimeTravelerFx;
+
   // ============ v33.17 传说之下联动·Sans 轻量演出事件 ============
+  // v33.91 Sans 大招专用演出层：优先挂 #sans-ult-layer（粒子之上/飘字之下），
+  // 无该层时回落 effects-layer，兼容老测试夹具。
+  function sansUltLayer() {
+    return $('sans-ult-layer') || $('effects-layer');
+  }
   // 参考用户视频：中心蓝色能量球向四周放射多道冰蓝光束（Gaster Blaster），外加白色骨刺。
   function playSansFx(d) {
     if (!d || !d.event) return;
@@ -12998,7 +16376,7 @@
         if (!a || !b) return;
         // v33.20 两段式：先召唤/蓄能（骷髅张口 + 目标点蓝色能量漩涡），再射出粗蓝白激光
         clearSansBlasterRing(d.to);
-        var fxLayer = $('effects-layer');
+        var fxLayer = sansUltLayer(); // v33.91 大招挂专用演出层，图层不再被粒子/飘字切碎
         var dx = b.x - a.x, dy = b.y - a.y;
         var len = Math.sqrt(dx * dx + dy * dy) || 1;
         var ang = Math.atan2(dy, dx) * 180 / Math.PI;
@@ -13086,7 +16464,7 @@
     // v33.25 大招命中：目标周围召唤一圈白色骷髅炮台（炮口朝内），蓄力一个大回合后齐射
     if (ev === 'sans_blaster_summon') {
       (function () {
-        var fxLayer = $('effects-layer');
+        var fxLayer = sansUltLayer(); // v33.91 审判炮阵挂专用演出层
         if (!fxLayer || !d.blasters || !d.blasters.length) return;
         // v33.23 审判龙骨炮：旋转圆状特效，围绕目标棋子（屏幕坐标），不再绑定地图格子
         var center = (d.targetId && l2PieceCenter(d.targetId))
@@ -13175,7 +16553,7 @@
             window.FX.burst(pc.x, pc.y, 'ice', 18);
           }
           // v33.23 进入审判形态：Sans 周身淡蓝色能量包裹（一次性爆发 + 持续光环由 CSS .judgement-aura 承担）
-          var fxLayer = $('effects-layer');
+          var fxLayer = sansUltLayer(); // v33.91 形态爆发挂专用演出层
           if (fxLayer && pc) {
             var wrap = document.createElement('div');
             wrap.className = 'sans-judge-wrap';
@@ -13461,10 +16839,10 @@
           if (delay) el.style.animationDelay = delay + 'ms';
           if (life !== 600) el.style.animationDuration = (life / 1000) + 's';
           fxLayer.appendChild(el);
-          // v33.40：默认斩击特效 0.5s 内完整展示；节点清理多留 260ms 覆盖 --seq 错峰(最长120ms)
-          // 与淡出尾帧，避免末段被截断。delay 是批次出现时间需保留。
-          var cleanupMs = 760 + (delay || 0);
-          // v33.40：二技能红刀斩击同样是 0.5s 演出，不再单独保留 1 秒。
+          // v33.69 大招提速：大招斩击 0.22s 演出，清理多留 260ms 覆盖错峰与淡出尾帧。
+          // delay 是批次出现时间需保留。
+          var cleanupMs = 480 + (delay || 0);
+          // spin1 是普通二技能（0.5s 演出），保持原 760ms 收尾，不受大招提速影响。
           if (d.source === 'spin1') cleanupMs = 760 + (delay || 0);
           setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, cleanupMs);
           return el;
@@ -13523,8 +16901,8 @@
         var overlay = document.createElement('div');
         overlay.className = 'chara-ult-overlay';
         (document.body || document.documentElement).appendChild(overlay);
-        // v33.42：红幕要等12道斩击全部放完再消失（与服务端 4500ms 演出锁一致）
-        setTimeout(function () { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }, 4500);
+        // v33.69 大招提速：红幕 4.5s→3s（与服务端 3000ms 演出锁一致，12道斩击已放完）
+        setTimeout(function () { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }, 3000);
         showToast(d.hit ? '🩸 屠杀降临——12段斩击！' : '🩸 屠杀落空……', d.hit ? 'error' : 'info');
         break;
       }
@@ -13646,6 +17024,514 @@
       if (ap && typeof showFloatText === 'function') showFloatText(d.targetId, '✨闪避', 'shield');
       return;
     }
+  }
+
+  // ============ v33.58 史蒂夫【战神之刃】：蓝色横扫 + 金色击晕粒子 ============
+  // 坐标来自 pieceCenterInLayer（屏幕空间已含 zoom），长度缩放只走 --fxm。
+  function playSteveWarGodFx(d) {
+    if (!d || d.event !== 'war_god_blade') return;
+    var layer = $('effects-layer');
+    if (!layer) return;
+    var caster = pieceCenterInLayer(d.ownerId);
+    if (!caster) return;
+
+    var sweep = fxTake(layer);
+    if (sweep) {
+      sweep.className = 'wg-blade-sweep';
+      sweep.style.left = (caster.x - 72) + 'px';
+      sweep.style.top = (caster.y - 72) + 'px';
+      parkLater(sweep, 1000);
+    }
+    var core = fxTake(layer);
+    if (core) {
+      core.className = 'wg-blade-core';
+      core.style.left = (caster.x - 22) + 'px';
+      core.style.top = (caster.y - 22) + 'px';
+      parkLater(core, 760);
+    }
+    // v33.85 战神之刃释放时大量金色粒子飞散（以施法者为中心环形爆发，分两波）
+    for (var gi = 0; gi < 72; gi++) {
+      var ga = (gi / 72) * Math.PI * 2 + (gi % 3) * 0.11;
+      var gdist = 60 + (gi % 7) * 15 + Math.random() * 22;
+      var gMote = fxTake(layer);
+      if (!gMote) break;
+      var wave = gi % 2;
+      gMote.className = 'wg-gold-mote' + (wave ? ' wg-gold-mote-b' : '');
+      gMote.style.left = (caster.x - 4) + 'px';
+      gMote.style.top = (caster.y - 4) + 'px';
+      gMote.style.animationDelay = (wave ? 150 : 0) + (gi % 9) * 13 + 'ms';
+      gMote.style.setProperty('--wg-dx', Math.cos(ga) * gdist + 'px');
+      gMote.style.setProperty('--wg-dy', Math.sin(ga) * gdist - 12 + 'px');
+      parkLater(gMote, 1050 + (wave ? 150 : 0) + (gi % 9) * 13);
+    }
+    (Array.isArray(d.targets) ? d.targets : []).forEach(function (id, idx) {
+      var tc = pieceCenterInLayer(id);
+      if (!tc) return;
+      var hit = fxTake(layer);
+      if (hit) {
+        hit.className = 'wg-blade-hit';
+        hit.style.left = (tc.x - 26) + 'px';
+        hit.style.top = (tc.y - 26) + 'px';
+        hit.style.animationDelay = (idx * 45) + 'ms';
+        parkLater(hit, 720 + idx * 45);
+      }
+      if (d.stunnedId === id) {
+        for (var i = 0; i < 24; i++) {
+          var a = (i / 24) * Math.PI * 2;
+          var mote = fxTake(layer);
+          if (!mote) break;
+          mote.className = 'wg-stun-mote';
+          mote.style.left = (tc.x - 3) + 'px';
+          mote.style.top = (tc.y - 3) + 'px';
+          mote.style.animationDelay = (i * 12) + 'ms';
+          mote.style.setProperty('--wg-dx', Math.cos(a) * (34 + (i % 5) * 8) + 'px');
+          mote.style.setProperty('--wg-dy', Math.sin(a) * (34 + (i % 5) * 8) - 18 + 'px');
+          parkLater(mote, 900 + i * 12);
+        }
+        var star = fxTake(layer);
+        if (star) {
+          star.className = 'wg-stun-star';
+          star.style.left = (tc.x - 18) + 'px';
+          star.style.top = (tc.y - 42) + 'px';
+          parkLater(star, 1100);
+        }
+      }
+    });
+    try { AudioSystem.play('slashHeavy'); } catch (e) {}
+    try { vibrateDevice([65, 35, 130]); } catch (e) {}
+  }
+
+  // ============ v33.61 蛇刃Him：黑紫蛇刃链 / 风暴刀片 / 形态爆发 ============
+  // 参考用户视频：紫黑像素刃一节节向前伸展，白色眼光与紫色碎火花伴随冲击。
+  // 坐标全部取屏幕空间（pieceCenterInLayer / l2CellCenter，已含 zoom），CSS 只 scale(--fxm)。
+  function playSnakeHimFx(d) {
+    if (!d || !d.event) return;
+    var e = d.event;
+    var layer = $('effects-layer');
+    if (!layer) return;
+    function shEl(cls, x, y, w, h, delay, life, extra) {
+      var el = fxTake(layer);
+      if (!el) return null;
+      el.className = cls;
+      el.style.left = x + 'px'; el.style.top = y + 'px';
+      if (w) el.style.width = w + 'px';
+      if (h) el.style.height = h + 'px';
+      if (delay) el.style.animationDelay = delay + 'ms';
+      if (extra) Object.keys(extra).forEach(function (k) { el.style.setProperty(k, extra[k]); });
+      parkLater(el, (life || 900) + (delay || 0));
+      return el;
+    }
+    function shBurstAt(x, y, count, spread, cls) {
+      for (var i = 0; i < count; i++) {
+        var a = (i / count) * Math.PI * 2 + Math.random() * 0.35;
+        var dist = spread * (0.45 + Math.random() * 0.75);
+        shEl(cls || 'sh-spark', x - 3, y - 3, 6, 6, i * 14, 850, {
+          '--sh-dx': (Math.cos(a) * dist).toFixed(1) + 'px',
+          '--sh-dy': (Math.sin(a) * dist * 0.7 - 12).toFixed(1) + 'px'
+        });
+      }
+    }
+    // 蛇刃链：从起点向终点逐节伸展的紫黑刃（视频同款）
+    function shChain(from, to, count, delayBase, bladeCls) {
+      if (!from || !to) return;
+      var dx = to.x - from.x, dy = to.y - from.y;
+      var len = Math.sqrt(dx * dx + dy * dy);
+      if (len < 8) return;
+      var rot = Math.atan2(dy, dx) * 180 / Math.PI;
+      var n = Math.min(16, Math.max(5, count || Math.round(len / 22)));
+      for (var i = 0; i < n; i++) {
+        var p = (i + 1) / n;
+        var bx = from.x + dx * p, by = from.y + dy * p;
+        shEl(bladeCls || 'sh-blade-seg', bx - 13, by - 7, 26, 14,
+          (delayBase || 0) + i * 32, 950 + i * 32,
+          { '--sh-rot': rot.toFixed(1) + 'deg', '--sh-i': String(i) });
+      }
+      shBurstAt(to.x, to.y, 10, 46);
+    }
+
+    if (e === 'snake_him_transform') {
+      var tc = l2CellCenter(d.x || 0, d.y || 0) || l2PieceCenter(d.playerId);
+      if (tc) {
+        shEl('sh-transform-ring', tc.x - 70, tc.y - 70, 140, 140, 0, 1100);
+        shEl('sh-transform-core', tc.x - 26, tc.y - 26, 52, 52, 0, 950);
+        shBurstAt(tc.x, tc.y, 26, 72);
+      }
+      return;
+    }
+    if (e === 'snake_him_burst' || e === 'snake_him_burst_hit') {
+      var bs = l2CellCenter(d.x || 0, d.y || 0);
+      if (bs && e === 'snake_him_burst') {
+        shEl('sh-burst-ring', bs.x - 60, bs.y - 60, 120, 120, 0, 900);
+        shBurstAt(bs.x, bs.y, 22, 62);
+      }
+      (d.targets || []).forEach(function (t, idx) {
+        var hit = pieceCenterInLayer(t.id);
+        if (!hit) return;
+        shEl('sh-burst-hit', hit.x - 24, hit.y - 24, 48, 48, idx * 45, 820);
+        shBurstAt(hit.x, hit.y, 12, 52);
+      });
+      return;
+    }
+    if (e === 'snake_him_charge') {
+      var cc = pieceCenterInLayer(d.playerId);
+      if (cc) {
+        shEl('sh-charge-ring', cc.x - 40, cc.y - 40, 80, 80, 0, 900);
+        shBurstAt(cc.x, cc.y, 8 + Math.min(12, (d.energy || 0) * 3), 38, 'sh-energy');
+      }
+      return;
+    }
+    if (e === 'snake_him_bind' || e === 'snake_him_immune') {
+      var bc = pieceCenterInLayer(d.playerId);
+      if (bc) {
+        shEl('sh-bind-ring', bc.x - 46, bc.y - 46, 92, 92, 0, 1200);
+        shBurstAt(bc.x, bc.y, 14, 48);
+      }
+      return;
+    }
+    if (e === 'snake_him_bind_tick') {
+      var bt = pieceCenterInLayer(d.playerId);
+      if (bt) shEl('sh-bind-ring', bt.x - 46, bt.y - 46, 92, 92, 0, 900);
+      return;
+    }
+    if (e === 'snake_him_sweep') {
+      var sc = l2CellCenter(d.x || 0, d.y || 0) || pieceCenterInLayer(d.playerId);
+      if (sc) {
+        shEl('sh-sweep-arc', sc.x - 72, sc.y - 72, 144, 144, 0, 900);
+        shBurstAt(sc.x, sc.y, 18, 60);
+      }
+      return;
+    }
+    if (e === 'snake_him_coil') {
+      var coc = pieceCenterInLayer(d.playerId);
+      if (coc) {
+        for (var ci = 0; ci < 10; ci++) {
+          var ca = (ci / 10) * Math.PI * 2;
+          shEl('sh-blade-seg sh-orbit', coc.x + Math.cos(ca) * 46 - 13, coc.y + Math.sin(ca) * 40 - 7,
+            26, 14, ci * 45, 1200, { '--sh-rot': (ca * 180 / Math.PI + 90).toFixed(1) + 'deg' });
+        }
+        shEl('sh-bind-ring', coc.x - 46, coc.y - 46, 92, 92, 0, 1100);
+      }
+      return;
+    }
+    if (e === 'snake_him_hook') {
+      var hc = pieceCenterInLayer(d.playerId);
+      if (hc) {
+        (d.targetIds || (d.targets || []).map(function (t) { return t.id; })).forEach(function (id, idx) {
+          var ht = pieceCenterInLayer(id);
+          if (ht) shChain(hc, ht, 8, idx * 40);
+        });
+      }
+      return;
+    }
+    if (e === 'snake_him_extend' || e === 'snake_him_storm') {
+      var storm = e === 'snake_him_storm';
+      var oc = pieceCenterInLayer(d.playerId);
+      if (!oc) return;
+      if (storm) {
+        shEl('sh-storm-ring', oc.x - 130, oc.y - 130, 260, 260, 0, 1500);
+        // v33.65 大招剑雨放大：剑刃 12×34 → 20×56（约1.6倍），列距/行距同步拉开，覆盖约3格
+        for (var scol = 0; scol < 8; scol++) {
+          for (var srow = 0; srow < 5; srow++) {
+            var sx = oc.x - 119 + scol * 34 + (Math.random() * 14 - 7);
+            var sy = oc.y - 138 + srow * 46 + (Math.random() * 12 - 6);
+            shEl('sh-sword-rain', sx, sy, 20, 56, (scol * 7 + srow * 46) % 420, 1350, {
+              '--sh-rot': (Math.random() * 22 - 11).toFixed(1) + 'deg',
+              '--sh-drift': (Math.random() * 18 - 9).toFixed(1) + 'px'
+            });
+          }
+        }
+        shBurstAt(oc.x, oc.y, 34, 112);
+      }
+      (d.targetIds || (d.targets || []).map(function (t) { return t.id; })).forEach(function (id, idx) {
+        var tt = pieceCenterInLayer(id);
+        if (!tt) return;
+        shChain(oc, tt, storm ? 12 : 16, idx * 90);
+        shEl('sh-hit-core', tt.x - 28, tt.y - 28, 56, 56, (storm ? 220 : 320) + idx * 80, 900);
+      });
+      try { AudioSystem.play(storm ? 'explosionEpic' : 'slashHeavy'); } catch (err) {}
+      try { vibrateDevice(storm ? [70, 40, 60, 40, 130] : [45, 30, 80]); } catch (err) {}
+      return;
+    }
+  }
+
+  // ============ v33.82 唤魔者不死图腾：画面中央金色「不死图腾」+ 绿色粒子 ============
+  function playTotemAwakenFx(d) {
+    if (!d || d.event !== 'totem_awaken') return;
+    try {
+      var overlay = document.createElement('div');
+      overlay.className = 'totem-awaken-overlay';
+      overlay.innerHTML = '<div class="totem-awaken-title">不死图腾</div><div class="totem-awaken-sub">' +
+        (d.name ? String(d.name) : '唤魔者') + ' · 死而复生</div>';
+      document.body.appendChild(overlay);
+      setTimeout(function () { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }, 2400);
+      // 绿色粒子：目标位置爆发 + 中央飘散
+      if (d.playerId && typeof createParticlesById === 'function') {
+        createParticlesById(d.playerId, 'nature', 26);
+        setTimeout(function () { createParticlesById(d.playerId, 'nature', 18); }, 260);
+      }
+      try { AudioSystem.play('magic3'); } catch (e) {}
+      try { vibrateDevice([40, 30, 80]); } catch (e) {}
+    } catch (e) {}
+  }
+
+  // ============ v33.82 溺尸王战神之刃：变身中央大字 + 雷蓝粒子 + 换贴图 ============
+  function playDrownedWarGodFx(d) {
+    if (!d || d.event !== 'drowned_wargod_transform') return;
+    try {
+      if (d.active) {
+        var overlay = document.createElement('div');
+        overlay.className = 'totem-awaken-overlay drowned-wargod-overlay';
+        overlay.innerHTML = '<div class="totem-awaken-title">战神之刃</div><div class="totem-awaken-sub">溺尸王 · 化身战神</div>';
+        document.body.appendChild(overlay);
+        setTimeout(function () { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }, 2400);
+        if (d.playerId && typeof createParticlesById === 'function') {
+          createParticlesById(d.playerId, 'lightning', 30);
+        }
+        try { AudioSystem.play('explosionEpic'); } catch (e) {}
+        // 强制重绘棋子贴图（形态贴图切换）
+        setTimeout(function () {
+          if (typeof renderPlayers === 'function') renderPlayers();
+          if (typeof renderSkillBar === 'function') renderSkillBar();
+        }, 120);
+      } else {
+        // 形态结束：还原贴图
+        setTimeout(function () {
+          if (typeof renderPlayers === 'function') renderPlayers();
+          if (typeof renderSkillBar === 'function') renderSkillBar();
+        }, 120);
+      }
+    } catch (e) {}
+  }
+
+  // ============ v33.85 战神之刃被夺取：溺尸王夺刃金色大字 + 史蒂夫大招退化提示 ============
+  function playBladeStolenFx(d) {
+    if (!d || d.event !== 'blade_stolen') return;
+    try {
+      var overlay = document.createElement('div');
+      overlay.className = 'blade-stolen-overlay';
+      overlay.innerHTML = '<div class="blade-stolen-title">战神之刃被夺取</div>' +
+        '<div class="blade-stolen-sub">' + (d.name ? String(d.name) : '溺尸王') + ' · 夺走战神之刃</div>' +
+        '<div class="blade-stolen-note">史蒂夫的大招退化为【下界合金剑】</div>';
+      document.body.appendChild(overlay);
+      setTimeout(function () { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }, 2600);
+      if (d.targetId && typeof createParticlesById === 'function') {
+        createParticlesById(d.targetId, 'magic', 34);
+        setTimeout(function () { createParticlesById(d.targetId, 'lightning', 20); }, 220);
+      }
+      if (d.ownerId && typeof createParticlesById === 'function') {
+        createParticlesById(d.ownerId, 'nature', 16);
+      }
+      try { AudioSystem.play('explosionEpic'); } catch (e) {}
+      try { vibrateDevice([70, 40, 130, 40, 90]); } catch (e) {}
+      // 强制重绘技能栏（史蒂夫大招名由战神之刃→下界合金剑）+ 棋子贴图（溺尸王形态）
+      setTimeout(function () {
+        if (typeof renderPlayers === 'function') renderPlayers();
+        if (typeof renderSkillBar === 'function') renderSkillBar();
+      }, 140);
+    } catch (e) {}
+  }
+
+  // ============ v33.85 溺尸王·战神之刃形态专属技能精致特效 ============
+  function _wgFxCell(x, y) {
+    try { return fxCellCenter(x, y); } catch (e) { return null; }
+  }
+  // 旋风斩：金色旋风环 + 位移路径金色刃光 + 落点爆裂 + 命中金粒
+  function playWargodWhirlwindFx(d) {
+    try {
+      var to = d.to || (d.targets && d.targets[0]);
+      if (to && to.x !== undefined) {
+        var c = _wgFxCell(to.x, to.y);
+        if (c) {
+          bcFxEl('wg-ww-ring', c.x - 52, c.y - 52, 104, 104, 0, 720);
+          bcFxEl('wg-ww-ring wg-ww-ring2', c.x - 38, c.y - 38, 76, 76, 90, 640);
+          for (var i = 0; i < 12; i++) {
+            var a = (i / 12) * Math.PI * 2;
+            bcFxEl('wg-ww-blade', c.x - 5, c.y - 5, 10, 10, i * 24, 640,
+              { '--wg-dx': Math.cos(a) * 66 + 'px', '--wg-dy': Math.sin(a) * 66 + 'px' });
+          }
+        }
+        if (window.FX && typeof window.FX.burst === 'function') {
+          var fc = _wgFxCell(to.x, to.y);
+          if (fc) window.FX.burst(fc.x, fc.y, 'magic', 24, { speed: 230, sizeMul: 1.25, gravity: 40 });
+        }
+      }
+      (d.hits || []).forEach(function (h) {
+        setTimeout(function () {
+          if (h.damage > 0) showSkillFloatText(h.id, '-' + h.damage + ' 🌀', 'damage');
+          if (h.id && typeof createParticlesById === 'function') createParticlesById(h.id, 'magic', 10);
+        }, 160);
+      });
+      if (d.playerId) showSkillFloatText(d.playerId, '🌀 旋风斩!', 'skill-movement');
+    } catch (e) {}
+  }
+  // 重劈：金色巨刃从天劈下 + 落点冲击波 + 击晕金星
+  function playWargodHeavyChopFx(d) {
+    try {
+      var tc = pieceCenterInLayer(d.targetId) || (d.x !== undefined ? _wgFxCell(d.x, d.y) : null);
+      if (tc) {
+        bcFxEl('wg-hc-beam', tc.x - 16, tc.y - 150, 32, 170, 0, 460);
+        bcFxEl('wg-hc-impact', tc.x - 40, tc.y - 40, 80, 80, 90, 560);
+        for (var i = 0; i < 9; i++) {
+          var a = (i / 9) * Math.PI * 2;
+          bcFxEl('wg-gold-mote', tc.x - 4, tc.y - 4, 8, 8, 100 + i * 16, 620,
+            { '--wg-dx': Math.cos(a) * 58 + 'px', '--wg-dy': Math.sin(a) * 58 + 'px' });
+        }
+      }
+      if (d.stunned) {
+        setTimeout(function () { if (d.targetId) { showSkillFloatText(d.targetId, '💫击晕', 'control'); createParticlesById(d.targetId, 'magic', 12); } }, 200);
+      }
+      if (d.damage > 0) showSkillFloatText(d.targetId, '-' + d.damage + ' 🪓', 'damage');
+      if (window.FX && typeof window.FX.burst === 'function' && d.x !== undefined) {
+        var fc = _wgFxCell(d.x, d.y);
+        if (fc) window.FX.burst(fc.x, fc.y, 'lightning', 14, { speed: 180, sizeMul: 1.1 });
+      }
+    } catch (e) {}
+  }
+  // 电磁：以自身为中心金色电磁环扩散 + 电弧连向每个导电目标 + 导电跳字
+  function playWargodCurrentFx(d) {
+    try {
+      var oc = pieceCenterInLayer(d.playerId);
+      if (oc) {
+        bcFxEl('wg-cur-ring', oc.x - 30, oc.y - 30, 60, 60, 0, 760);
+        bcFxEl('wg-cur-ring wg-cur-ring2', oc.x - 20, oc.y - 20, 40, 40, 120, 700);
+        createParticlesById(d.playerId, 'lightning', 20);
+      }
+      (d.targets || []).forEach(function (t, i) {
+        setTimeout(function () {
+          var tc = pieceCenterInLayer(t.id) || (t.x !== undefined ? _wgFxCell(t.x, t.y) : null);
+          if (tc) {
+            bcFxEl('wg-cur-bolt', tc.x - 10, tc.y - 30, 20, 60, 0, 460);
+          }
+          showSkillFloatText(t.id, '⚡导电' + (t.layers || 2), 'debuff');
+          if (t.id && typeof createParticlesById === 'function') createParticlesById(t.id, 'lightning', 12);
+        }, 130 + i * 70);
+      });
+      if (d.playerId) showSkillFloatText(d.playerId, '⚡ 电磁!', 'skill-movement');
+    } catch (e) {}
+  }
+  // 引电（大招）：撤回基础形态 + 向周围目标齐射三叉戟（金蓝光束）+ 落点爆炸 + 形态还原光柱
+  function playWargodInductionFx(d) {
+    try {
+      var from = pieceCenterInLayer(d.playerId) || (d.from ? _wgFxCell(d.from.x, d.from.y) : null);
+      if (from) {
+        bcFxEl('wg-ind-pillar', from.x - 26, from.y - 120, 52, 150, 0, 620);
+        createParticlesById(d.playerId, 'lightning', 26);
+      }
+      (d.hits || []).forEach(function (h, i) {
+        setTimeout(function () {
+          var tc = pieceCenterInLayer(h.id) || _wgFxCell(h.x, h.y);
+          if (tc) {
+            bcFxEl('wg-ind-trident', tc.x - 14, tc.y - 46, 28, 92, 0, 520);
+            bcFxEl('wg-ind-blast', tc.x - 34, tc.y - 34, 68, 68, 120, 520);
+            if (window.FX && typeof window.FX.burst === 'function') {
+              window.FX.burst(tc.x, tc.y, 'lightning', 20, { speed: 220, sizeMul: 1.3, gravity: 50 });
+            }
+          }
+          if (h.damage > 0) showSkillFloatText(h.id, '-' + h.damage + ' 🔱', 'damage');
+          if (h.id && typeof createParticlesById === 'function') createParticlesById(h.id, 'lightning', 12);
+        }, 120 + i * 110);
+      });
+      if (d.playerId) {
+        setTimeout(function () { showSkillFloatText(d.playerId, '🔱 引电·齐射!', 'skill-movement'); }, 60);
+        // 形态还原后强制重绘棋子贴图
+        setTimeout(function () { if (typeof renderPlayers === 'function') renderPlayers(); }, 260);
+      }
+    } catch (e) {}
+  }
+
+  // ============ v33.83 SSR 喷嚏炮：蓄力旋涡 / 吸收护盾 / 方向性巨炮光束 + 命中爆发 ============
+  // 服务端 ssr_cannon_* 事件仅在 fx_event 通道下发，本函数只播视觉，不触发全量快照重渲染。
+  function playSsrCannonFx(d) {
+    if (!d || !d.event) return;
+    var e = d.event;
+    var ownerId = d.ownerId || d.playerId;
+
+    // 蓄力：释放者身上绿色气流旋涡 + 中央提示
+    if (e === 'ssr_cannon_charge') {
+      var pc = l2PieceCenter(ownerId);
+      if (pc) {
+        bcFxEl('ssr-cannon-charge', pc.x - 48, pc.y - 48, 96, 96, 0, 1400);
+        for (var ci = 0; ci < 8; ci++) {
+          var ca = (ci / 8) * Math.PI * 2;
+          bcFxEl('ssr-cannon-wind', pc.x - 6, pc.y - 6, 12, 12, ci * 60, 900,
+            { '--ssr-dx': Math.cos(ca) * 40 + 'px', '--ssr-dy': Math.sin(ca) * 40 + 'px' });
+        }
+      }
+      if (ownerId && typeof createParticlesById === 'function') createParticlesById(ownerId, 'nature', 18);
+      showSsrCannonTitle('💨 喷嚏炮·蓄力', (d.absorbed ? '已吸收 ' + d.absorbed + ' 发' : '吸收远程攻击'), 'charge');
+      try { AudioSystem.play('magicCast'); } catch (err) {}
+      return;
+    }
+
+    // 吸收远程：释放者身上绿色护盾汇聚
+    if (e === 'ssr_cannon_absorb') {
+      var ac = l2PieceCenter(ownerId);
+      if (ac) {
+        bcFxEl('ssr-cannon-absorb', ac.x - 40, ac.y - 40, 80, 80, 0, 620);
+      }
+      if (ownerId && typeof createParticlesById === 'function') createParticlesById(ownerId, 'nature', 12);
+      showSkillFloatText(ownerId, '🌬️ 吸收 +10点', 'skill-shield');
+      try { AudioSystem.play('block'); } catch (err) {}
+      return;
+    }
+
+    // 轰出：方向性巨炮光束 + 命中爆发 + 中央大字 + 击退粒子
+    if (e === 'ssr_cannon_fire') {
+      var sc = l2PieceCenter(ownerId);
+      var dx = d.dirX || 0, dy = d.dirY || 0;
+      if (sc) {
+        // 命中终点：取最远 victim，否则沿方向延伸约 6 格
+        var cellSize = (State && State.cellSize) || 44;
+        var span = 6;
+        if (Array.isArray(d.victims) && d.victims.length) {
+          var lastV = d.victims[d.victims.length - 1];
+          var lastC = (lastV && lastV.pos) ? l2CellCenter(lastV.pos.x, lastV.pos.y) : l2PieceCenter(lastV.id);
+          if (lastC) span = Math.max(2, Math.round(Math.max(Math.abs(lastC.x - sc.x), Math.abs(lastC.y - sc.y)) / cellSize));
+        }
+        var endX = sc.x + dx * span * cellSize;
+        var endY = sc.y + dy * span * cellSize;
+        var beamLen = Math.sqrt((endX - sc.x) * (endX - sc.x) + (endY - sc.y) * (endY - sc.y));
+        var beamAngle = Math.atan2(endY - sc.y, endX - sc.x) * 180 / Math.PI;
+        // 粗光束 + 白色核心 + 前端爆头
+        bcFxEl('ssr-cannon-beam', sc.x, sc.y - 18, beamLen, 36, 0, 520,
+          { '--ssrang': beamAngle + 'deg' });
+        bcFxEl('ssr-cannon-beam-core', sc.x, sc.y - 7, beamLen, 14, 0, 480,
+          { '--ssrang': beamAngle + 'deg' });
+        bcFxEl('ssr-cannon-muzzle', endX - 42, endY - 42, 84, 84, 60, 560);
+        // 沿路径的绿色喷嚏液滴
+        for (var pi = 1; pi <= 10; pi++) {
+          var bp = pi / 10;
+          bcFxEl('ssr-cannon-drop', sc.x + (endX - sc.x) * bp - 5, sc.y + (endY - sc.y) * bp - 5, 10, 10,
+            pi * 22, 420);
+        }
+      }
+      // 命中目标：绿色爆发 + 击退环 + 粒子
+      (Array.isArray(d.victims) ? d.victims : []).forEach(function (v, idx) {
+        var vc = l2PieceCenter(v.id);
+        if (!vc) return;
+        bcFxEl('ssr-cannon-hit', vc.x - 44, vc.y - 44, 88, 88, 120 + idx * 70, 600);
+        if (typeof createParticlesById === 'function') createParticlesById(v.id, 'nature', 20);
+      });
+      if (ownerId && typeof createParticlesById === 'function') createParticlesById(ownerId, 'nature', 24);
+      showSsrCannonTitle('🤧 喷嚏炮·轰出！', (d.absorbed ? '吸收 ' + d.absorbed + ' 发 · ' : '') + (d.damage || 20) + ' 点伤害', 'fire');
+      try { AudioSystem.play('explosionEpic'); } catch (err) {}
+      try { AudioSystem.play('whooshFast'); } catch (err) {}
+      try { vibrateDevice([40, 30, 90]); } catch (err) {}
+      return;
+    }
+  }
+
+  // 喷嚏炮中央演出大字（复用 totem-awaken 的居中容器，配色走 nature 绿）
+  function showSsrCannonTitle(title, sub, kind) {
+    try {
+      var overlay = document.createElement('div');
+      overlay.className = 'totem-awaken-overlay ssr-cannon-overlay' + (kind === 'fire' ? ' ssr-cannon-fire' : '');
+      var titleHtml = '<div class="totem-awaken-title">' + title + '</div>';
+      if (sub) titleHtml += '<div class="totem-awaken-sub">' + sub + '</div>';
+      overlay.innerHTML = titleHtml;
+      document.body.appendChild(overlay);
+      setTimeout(function () { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }, kind === 'fire' ? 1700 : 1500);
+    } catch (e) {}
   }
 
   // ============ v33.54 河豚乔 / 芥末：轻量演出事件处理 ============
@@ -13774,6 +17660,52 @@
   }
 
   // ============ v32.84 李蝶二号分身：轻量演出事件处理 ============
+  // v33.78 李蝶三号分身轻量演出（服务器走 broadcastFx）
+  function playLidie3Fx(d) {
+    if (!d || !d.event) return;
+    switch (d.event) {
+      case 'ld3_pulse_cast': {
+        var c = (typeof l2CellCenter === 'function') ? l2CellCenter(d.x, d.y) : null;
+        if (c && $('effects-layer')) {
+          var ring = fxTake();
+          ring.className = 'ld3-pulse-ring';
+          ring.style.left = c.x + 'px';
+          ring.style.top = c.y + 'px';
+          $('effects-layer').appendChild(ring);
+          parkLater(ring, 700);
+        }
+        try { AudioSystem.play('whoosh'); } catch (e) {}
+        break;
+      }
+      case 'ld3_nuke_energy':
+        if (d.x !== undefined && d.y !== undefined) {
+          try { createSkillIconPopup(d.x, d.y, '⚡+' + (d.amount || 0)); } catch (e) {}
+        }
+        break;
+    }
+  }
+
+  // v33.97 李蝶一号大招局内特效：由服务端在动画播完、伤害结算时通过 broadcastFx 下发。
+  // 只播视觉，不触发全量重渲染（伤害跳字走 applyDamage 的 hp_float 通道）。
+  function playLidie1UltFx(d) {
+    if (!d || !d.event) return;
+    if (d.event === 'ld1_flame_slash') {
+      // 烈炎空明斩：横扫火焰爆发 + 每个命中目标火焰粒子
+      if (d.playerId) createParticlesById(d.playerId, 'fire', 14);
+      (d.hits || []).forEach(function (h) {
+        if (!h || !h.id) return;
+        createParticlesById(h.id, 'fire', 10);
+        try { showSkillFloatText(h.id, '-' + (h.damage || 0), 'float-elem-fire'); } catch (e) {}
+      });
+    } else if (d.event === 'ld1_five_thunder') {
+      // 极闪五雷杀：目标连续雷击粒子 + 终结伤害
+      if (d.targetId) {
+        createParticlesById(d.targetId, 'lightning', 16);
+        setTimeout(function () { createParticlesById(d.targetId, 'lightning', 10); }, 140);
+      }
+    }
+  }
+
   // 由 handleMessage 的 'fx_event' 分支调用（服务器走 broadcastFx，仅下发事件字段）。
   // 关键点：本函数只播视觉特效，绝不调用 scheduleUIRender / renderBoard 等全量重渲染，
   // 从而消除「释放技能后大量子事件触发完整快照重算/重渲染」造成的卡顿。
@@ -13885,7 +17817,7 @@
         AudioSystem.play('magicCast');
         break;
       case 'lidie2_blade_aura':
-        // v32.84：使用技能后普攻附带【3技能·刀锋】剑气（伤害7）
+        // v33.75：使用技能后普攻变为【3技能·刀锋】同款选方向剑气波（伤害9）
         (function() {
           var c = l2PieceCenter(d.targetId);
           if (c) { createL2BladeWave(c.x, c.y, 0, 1); createL2BloodSplash(c.x, c.y, 4); }
@@ -14626,6 +18558,7 @@
 
   // ============ 技能伤害跳字 ============
   function showSkillFloatText(targetId, text, cls) {
+    if (!fxUnitInVision(targetId)) return; // v34.15 视野外单位不显示跳字
     // v32.74 说明文字进右侧面板，棋盘上只显示数字 / 异常状态
     var _rawSkillFloat = String(text == null ? '' : text);
     var _coreSkillFloat = sanitizeFloatText(_rawSkillFloat);
@@ -14657,8 +18590,8 @@
     el.style.top = y + 'px';
     
     var _ftLayer = $('float-text-layer');
-    // v32.89：与 showFloatText 共用同一跳字层，用活跃计数回收而非 removeChild
-    fxTrimLayer(_ftLayer, 40);
+    // v32.89：与 showFloatText 共用同一跳字层，用活跃计数回收而非 removeChild（v33.95 上限 40→24）
+    fxTrimLayer(_ftLayer, 24);
     // v32.96：fxTake 已挂载，无需重复 appendChild
     markFloatShown(targetId);
     parkLater(el, 1700);
@@ -14717,7 +18650,17 @@
 
   // 通用血量跳字事件（服务端 applyDamage 统一下发）：延迟展示+兜底去重，未覆盖路径补显（含来源标注/元素着色）
   function handleHpFloatEvent(d) {
+    if (!fxUnitInVision(d.targetId)) return; // v34.15 视野外目标不弹伤害跳字/溅血
     var srcLabel = d.sourceName ? ' ' + (d.sourceIcon || '') + d.sourceName : '';
+    // v33.66 大量伤害溅血：放在跳字去重之前，让技能/普攻专属跳字路径也能喷血；
+    // 用独立节流避免多段伤害（每次仅几点的连击）重复刷屏。
+    var _bk = 'blood:' + d.targetId;
+    if ((d.damage || 0) >= BLOOD_SPLASH_THRESHOLD &&
+        Date.now() - (_lastFloatTs[_bk] || 0) > 180 &&
+        typeof spawnBloodSplash === 'function') {
+      _lastFloatTs[_bk] = Date.now();
+      spawnBloodSplash(d.targetId, d.damage);
+    }
     setTimeout(function() {
       // 目标近期已有专属跳字（普攻/技能/卡牌特效）：不重复弹
       if (Date.now() - (_lastFloatTs[d.targetId] || 0) < 800) return;
@@ -14962,6 +18905,8 @@
     // v33.31：此路径直接改了 State.zoomLevel 并写 transform，绕过了 applyZoom()，
     // 旧版未同步 --fxz → 缩放/回中后特效尺寸与棋盘脱节。此处统一补齐缩放同步。
     syncFxScaleToZoom();
+    // v34.23：镜头平滑过渡期间逐帧把已生成特效同步到地图层新视角
+    scheduleFxCameraSync(animate === false ? 0 : 560);
   }
 
   // 用户操作了镜头（滚轮/双指/按钮/拖拽）：
@@ -14991,7 +18936,8 @@
     var el = $('piece-' + playerId);
     if (!el) return;
     // 运镜期间抑制闲置回中/用户还原定时器，避免互相抢镜头
-    State._camInteractUntil = Date.now() + 3200;
+    // v33.69 大招提速：运镜交互锁 3.2s→2.2s（与斩击批次提速同步）
+    State._camInteractUntil = Date.now() + 2200;
     if (_camRevertTimer) { clearTimeout(_camRevertTimer); _camRevertTimer = null; }
     State._ultCamActive = true; // v33.30：演出期间 shakeBoard 改抖遮罩层，不动棋盘坐标基准
 
@@ -15024,22 +18970,21 @@
         centerCameraOnPiece(el, Math.max(1.25, z0 * 1.15), false);
         clearBoardRectCache();     // 立即作废旧棋盘 rect 缓存
         syncFxScaleToZoom();       // 同步 --fxz / FX 缩放，避免特效尺寸与棋盘脱节
-      }, 170);
+      }, 120); // v33.69：暗幕压入 170ms→120ms
     }
     // 定格瞬间：重震屏（演出爆发点）——v33.30 改抖遮罩层，不碰棋盘 transform
-    setTimeout(function() { try { shakeBoard('heavy'); } catch (e) {} }, 420);
+    setTimeout(function() { try { shakeBoard('heavy'); } catch (e) {} }, 300); // v33.69：420ms→300ms
     // 镜头保持推近位置直到玩家手动缩放/拖动（不再自动回中）。
-    // v33.36：暗幕1.5秒收起，但棋盘坐标基准必须稳定到全部斩击落完——
-    // Chara 大招12道斩击按500ms批次下发、最后一道 delay=3500ms（+0.6s演出）。
-    // 旧版1.5秒就清 _ultCamActive / _camInteractUntil，后批斩击创建时棋盘可能被
-    // shakeBoard 逐帧抖动或回中动画平移，特效坐标一次性快照后即永久偏移。
+    // v33.69：暗幕 1.5s→1.1s 收起，但棋盘坐标基准必须稳定到全部斩击落完——
+    // Chara 大招12道斩击按 200ms 批次下发、最后一道 delay≈2350ms（+0.22s演出）。
+    // 相机解锁 4400ms→3000ms：覆盖服务端 3000ms 红幕演出锁，特效坐标不偏移。
     setTimeout(function() {
       if (cine) { cine.classList.remove('active'); cine.classList.remove('ult-cine-flash'); }
-    }, 1500);
+    }, 1100);
     setTimeout(function() {
       State._ultCamActive = false;
       State._camInteractUntil = 0;
-    }, 4400);
+    }, 3000);
   }
 
   // 移动曲线：dash=先慢后快蓄力冲刺（cubic ease-in）；smooth=先快后慢（ease-out，默认CSS行为）
@@ -15159,8 +19104,42 @@
     if (mi) mi.textContent = musicOn ? '🎵' : '🔇';
     var ci = $('settings-confirm-icon');
     if (ci) ci.textContent = isSkillConfirmEnabled() ? '🛡️' : '⚡';
+    // v34.07 自动索敌开关/优先级状态
+    var ati = $('settings-auto-target-icon');
+    if (ati) ati.textContent = isAutoTargetEnabled() ? '🎯' : '🎯';
+    var atiItem = $('settings-auto-target-item');
+    if (atiItem) atiItem.classList.toggle('settings-on', isAutoTargetEnabled());
+    var amn = $('settings-auto-mode-name');
+    if (amn) {
+      var m = AUTO_TARGET_MODES.find(function (x) { return x.id === autoTargetMode(); });
+      amn.textContent = m ? m.name : '距离最近';
+    }
+    // v34.08 极简特效开关状态
+    var mfx = $('settings-minimal-fx-icon');
+    if (mfx) mfx.textContent = isMinimalFxEnabled() ? '✨' : '🎬';
+    var mfxItem = $('settings-minimal-fx-item');
+    if (mfxItem) mfxItem.classList.toggle('settings-on', isMinimalFxEnabled());
+    updateBgmTrackLabel();
   }
   window.syncBattleSettingsIcons = syncBattleSettingsIcons;
+
+  // v34.07 自动索敌：开关 + 优先级循环切换
+  window.toggleAutoTarget = function () {
+    var next = !isAutoTargetEnabled();
+    try { localStorage.setItem(AUTO_TARGET_KEY, next ? '1' : '0'); } catch (e) {}
+    safeSfx('click');
+    syncBattleSettingsIcons();
+    showToast(next ? '🎯 自动索敌已开启：锁定类技能/普攻点击即释放' : '自动索敌已关闭', 'info');
+  };
+  window.cycleAutoTargetMode = function () {
+    var cur = autoTargetMode();
+    var idx = AUTO_TARGET_MODES.findIndex(function (x) { return x.id === cur; });
+    var nextMode = AUTO_TARGET_MODES[(idx + 1) % AUTO_TARGET_MODES.length];
+    try { localStorage.setItem(AUTO_TARGET_MODE_KEY, nextMode.id); } catch (e) {}
+    safeSfx('click');
+    syncBattleSettingsIcons();
+    showToast('🧭 索敌优先级：' + nextMode.name, 'info');
+  };
 
   // v33.30 大招演出震屏：抖动 fixed 遮罩层而非棋盘，保证技能特效坐标基准稳定。
   function shakeUltCinematic(intensity) {
@@ -15174,6 +19153,100 @@
     }, 620);
   }
 
+  // ============ v34.23 特效层始终与地图层对齐 ============
+  // #board-wrapper 承载视角平移/缩放，#effects-layer / #float-text-layer /
+  // #sans-ult-layer / #fx-canvas 是它的兄弟层，坐标按创建时的屏幕快照定位。
+  // 视角变化时按 wrapper 当前实际 transform 矩阵，把已生成特效同步到新视角，
+  // 使特效始终锚定在地图格与角色上，不随视角移动而错位。
+  // v34.31 首次同步以当前棋盘矩阵为基线，避免把开局已有的平移/位移误当成增量，
+  // 导致已生成普攻特效被整体推向屏幕左上角
+  var _fxCamState = null;
+  var _fxCamSyncRaf = 0;
+  function readBoardCameraMatrix() {
+    var w = $('board-wrapper');
+    if (!w) return { z: 1, tx: 0, ty: 0 };
+    var tf = (window.getComputedStyle ? getComputedStyle(w).transform : '') || '';
+    if (!tf || tf === 'none') return { z: 1, tx: 0, ty: 0 };
+    var m = tf.match(/matrix\(([^)]+)\)/);
+    if (m) {
+      var n = m[1].split(',').map(Number);
+      return { z: n[0] || 1, tx: n[4] || 0, ty: n[5] || 0 };
+    }
+    var m3 = tf.match(/matrix3d\(([^)]+)\)/);
+    if (m3) {
+      var v = m3[1].split(',').map(Number);
+      return { z: v[0] || 1, tx: v[12] || 0, ty: v[13] || 0 };
+    }
+    return { z: 1, tx: 0, ty: 0 };
+  }
+  function syncFxLayersToCamera() {
+    var cur = readBoardCameraMatrix();
+    if (!_fxCamState) { _fxCamState = cur; return; }
+    var prev = _fxCamState;
+    var ratio = cur.z / (prev.z || 1);
+    var shiftX = cur.tx - ratio * (prev.tx || 0);
+    var shiftY = cur.ty - ratio * (prev.ty || 0);
+    if (Math.abs(ratio - 1) < 0.0005 && Math.abs(shiftX) < 0.25 && Math.abs(shiftY) < 0.25) {
+      _fxCamState = cur;
+      return;
+    }
+    // 取 wrapper 的真实 transform-origin（相对 board-container），与棋盘完全同原点
+    var bc = $('board-container');
+    var bw = $('board-wrapper');
+    var ox = bc ? bc.clientWidth / 2 : 0;
+    var oy = bc ? bc.clientHeight / 2 : 0;
+    if (bw && window.getComputedStyle) {
+      var to = getComputedStyle(bw).transformOrigin.split(' ');
+      var tox = parseFloat(to[0]), toy = parseFloat(to[1]);
+      if (isFinite(tox) && isFinite(toy)) {
+        ox = (bw.offsetLeft || 0) + tox;
+        oy = (bw.offsetTop || 0) + toy;
+      }
+    }
+    // 新屏幕坐标 = O + (旧坐标 - O) * ratio + shift
+    var screenLenCls = /attack-beam|skill-beam|ai-card-beam|sans-gb-beam|chara-qi-beam|dread-laser-fx/;
+    ['effects-layer', 'float-text-layer', 'sans-ult-layer'].forEach(function (id) {
+      var layer = $(id);
+      if (!layer) return;
+      for (var i = 0; i < layer.children.length; i++) {
+        var el = layer.children[i];
+        if (!el || !el.style) continue;
+        var left = el.style.left, top = el.style.top;
+        if (left && left !== 'auto') {
+          var l = parseFloat(left);
+          if (isFinite(l)) el.style.left = (ox + (l - ox) * ratio + shiftX).toFixed(1) + 'px';
+        }
+        if (top && top !== 'auto') {
+          var t = parseFloat(top);
+          if (isFinite(t)) el.style.top = (oy + (t - oy) * ratio + shiftY).toFixed(1) + 'px';
+        }
+        if (Math.abs(ratio - 1) > 0.001 && screenLenCls.test(el.className || '')) {
+          var w = el.style.width;
+          if (w && w.indexOf('%') < 0) {
+            var wv = parseFloat(w);
+            if (isFinite(wv)) el.style.width = (wv * ratio).toFixed(1) + 'px';
+          }
+        }
+      }
+    });
+    if (window.FX && window.FX.syncCamera) window.FX.syncCamera(ratio, shiftX, shiftY, ox, oy);
+    _fxCamState = cur;
+  }
+  // 镜头带 transition 平滑过渡时，逐帧读取 wrapper 实际矩阵并同步特效层
+  function scheduleFxCameraSync(ms) {
+    if (_fxCamSyncRaf) return;
+    var end = Date.now() + (ms || 600);
+    (function step() {
+      _fxCamSyncRaf = 0;
+      syncFxLayersToCamera();
+      if (Date.now() < end) {
+        _fxCamSyncRaf = (window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); })(step);
+      }
+    })();
+  }
+  window.syncFxLayersToCamera = syncFxLayersToCamera;
+  window.applyZoom = applyZoom;
+
   // v33.30 大招瞬间切镜后同步特效缩放系数（centerCameraOnPiece 不经过 applyZoom，需单独同步）
   function syncFxScaleToZoom() {
     var fz = String(State.zoomLevel || 1);
@@ -15183,11 +19256,14 @@
     if (bc) bc.style.setProperty('--fxz', fz);
     document.documentElement.style.setProperty('--fxz', fz);
     if (window.FX && window.FX.setScale) window.FX.setScale(State.zoomLevel || 1);
+    syncFxLayersToCamera();
   }
 
   var _lastFxZoom = '';
   function applyZoom() {
-    $('board-wrapper').style.transform = `translate(${State.panX}px, ${State.panY}px) scale(${State.zoomLevel})`;
+    // v34.30 卡牌信息/大招锚定屏幕最右：叠加棋盘水平安全位移，避免窄屏压到右栏
+    var _shiftX = parseFloat(document.documentElement.style.getPropertyValue('--board-shift-x')) || 0;
+    $('board-wrapper').style.transform = `translate(${(State.panX || 0) + _shiftX}px, ${State.panY}px) scale(${State.zoomLevel})`;
     // v32.90：特效尺寸跟随棋盘缩放。CSS 用独立 scale 属性（与 transform 动画叠加、
     // 以元素中心/transform-origin 缩放），故这里只需下发系数，无需改任何特效坐标。
     var fz = String(State.zoomLevel || 1);
@@ -15201,6 +19277,7 @@
       // v33.00 Canvas 粒子同步缩放倍率
       if (window.FX && window.FX.setScale) window.FX.setScale(State.zoomLevel || 1);
     }
+    syncFxLayersToCamera();
   }
 
   // v32.50 性能：镜头写入合帧。mousemove/touchmove/wheel 频率可高达每秒上百次，
@@ -15547,6 +19624,7 @@
     AudioSystem.play('click');
     stopTurnTimer();
     State._gameActive = false;
+    State.visionRevealed = {}; // v34.21 离局清空火/电磁点亮的视野
     State.game = {
       board: null, players: [], myId: null, myHand: [],
       turn: 1, currentPlayerId: null,
@@ -15556,7 +19634,8 @@
     State.actionMode = null;
     State.selectedCard = null;
     State.selectedCardUid = null;
-    showScreen('main-menu');
+    // v33.88 对战退出回到 PVP 模式中心，不再跳回顶层模式选择
+    showScreen('playmode-select');
   };
 
   // v32.5：阵亡后观战——关闭死亡覆盖层回到棋盘，继续接收对局更新（无法行动，服务端已屏蔽）
@@ -15653,9 +19732,130 @@
     if (isDragon) updateDragonAura();
   }
 
+  // v33.71 十三章 13-8 岛主觉醒：二阶段突脸 + 鬼叫 + 剧情杀演出
+  function handleIslandPhase2Event(d) {
+    d = d || {};
+    var image = d.image || 'images/boss_grinn_lord_p2.jpg';
+    // 1) 全屏红色大脸突脸（Jump Scare）
+    showJumpScare(image, { duration: 1500, scream: true, label: '岛主觉醒 · 二阶段' });
+    // 2) 岛主棋子贴图立刻换图（服务端已改 character.image，这里主动刷新棋盘）
+    try { scheduleUIRender(); } catch (e) {}
+    // 3) 全军剧情杀提示
+    var victims = d.victims || [];
+    if (victims.length) {
+      setTimeout(function () {
+        showToast('👑 岛主觉醒——全军血量减半，陷入流血！', 'error');
+      }, 900);
+    }
+    // 4) 震屏 + 史诗音效
+    var wrapper = $('board-wrapper');
+    if (wrapper) {
+      wrapper.classList.add('island-phase2-shake');
+      setTimeout(function () { wrapper.classList.remove('island-phase2-shake'); }, 1400);
+    }
+    try { AudioSystem.play('explosionEpic'); } catch (e) {}
+  }
+
+  // v33.71 登录后健康提示：本游戏含恐怖元素，特定疾病患者请勿游玩（每个会话仅一次）
+  // v34.26：启动画面（开屏 splash + 加载画面）是否完全结束
+  function startupScreensFinished() {
+    var check = function (el, hiddenCls) {
+      if (!el) return true;
+      if (el.classList.contains(hiddenCls)) return true;
+      if (!getComputedStyle(el)) return true;
+      var st = getComputedStyle(el);
+      return st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity || '1') <= 0.01;
+    };
+    return check(document.getElementById('splash-overlay'), 'force-hidden') &&
+      check(document.getElementById('loading-screen'), 'hidden');
+  }
+  function showHealthWarningOnce() {
+    // 测试/自动化环境跳过（__gosSkipStory 供 e2e 注入；navigator.webdriver 覆盖自动化浏览器）
+    if (window.__gosSkipStory || (navigator && navigator.webdriver)) return;
+    var KEY = 's7_health_warning_shown';
+    try {
+      if (window.sessionStorage && sessionStorage.getItem(KEY) === '1') return;
+    } catch (e) {}
+    // v34.26：安全风险/健康提示必须在启动画面完全结束后才弹出，避免被 splash/loading 遮挡
+    if (!startupScreensFinished()) {
+      var tries = 0;
+      var timer = setInterval(function () {
+        if (startupScreensFinished() || ++tries > 150) {
+          clearInterval(timer);
+          if (startupScreensFinished()) showHealthWarningOverlay();
+        }
+      }, 100);
+      return;
+    }
+    showHealthWarningOverlay();
+  }
+  function showHealthWarningOverlay() {
+    var KEY = 's7_health_warning_shown';
+    try {
+      if (window.sessionStorage && sessionStorage.getItem(KEY) === '1') return;
+    } catch (e) {}
+    // 弹窗层
+    var overlay = document.createElement('div');
+    overlay.className = 'modal-overlay-v2 health-warning-overlay';
+    overlay.innerHTML =
+      '<div class="modal-box-v2 health-warning-box">' +
+        '<div class="health-warning-icon">⚠️</div>' +
+        '<div class="health-warning-title">健康提示</div>' +
+        '<div class="health-warning-text">本游戏含有少量恐怖元素，心脏病、高血压、光敏性癫痫等患者请勿游玩。</div>' +
+        '<button class="health-warning-btn" type="button">我已了解，继续游戏</button>' +
+      '</div>';
+    (document.body || document.documentElement).appendChild(overlay);
+    var dismiss = function () {
+      try { if (window.sessionStorage) sessionStorage.setItem(KEY, '1'); } catch (e) {}
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    };
+    overlay.querySelector('.health-warning-btn').addEventListener('click', dismiss);
+  }
+  window.__startupScreensFinished = startupScreensFinished;
+  window.__showHealthWarningOnce = showHealthWarningOnce;
+
+  // v33.71 通用 Jump Scare 突脸层：图片瞬间贴脸放大 + 红闪 + 抖动（CG 与二阶段共用）
+  window.showJumpScare = function (image, opts) {
+    opts = opts || {};
+    var duration = opts.duration || 1400;
+    var root = document.createElement('div');
+    root.className = 'gos-jumpscare';
+    var inner = '<div class="gos-jumpscare-face" style="background-image:url(' + image + ')"></div>' +
+      '<div class="gos-jumpscare-flash"></div>' +
+      '<div class="gos-jumpscare-noise"></div>';
+    if (opts.label) inner += '<div class="gos-jumpscare-label">' + opts.label + '</div>';
+    root.innerHTML = inner;
+    document.body.appendChild(root);
+    // 鬼叫音效（超大声）——优先采样，音量高于普通音效
+    if (opts.scream !== false) {
+      try { AudioSystem.play('ghostScream', 2.4); } catch (e) {}
+    }
+    // 突脸抖动：整块棋盘同步剧烈震动
+    var wrapper = $('board-wrapper');
+    if (wrapper) wrapper.classList.add('gos-jumpscare-shake');
+    var t1 = setTimeout(function () {
+      root.classList.add('hold');
+    }, 220);
+    var t2 = setTimeout(function () {
+      root.classList.add('out');
+      if (wrapper) wrapper.classList.remove('gos-jumpscare-shake');
+    }, duration);
+    var t3 = setTimeout(function () {
+      if (root.parentNode) root.parentNode.removeChild(root);
+    }, duration + 420);
+    // 允许点击提前跳过（避免卡住）
+    root.addEventListener('click', function () {
+      clearTimeout(t1); clearTimeout(t2); clearTimeout(t3);
+      root.classList.add('out');
+      if (wrapper) wrapper.classList.remove('gos-jumpscare-shake');
+      setTimeout(function () { if (root.parentNode) root.parentNode.removeChild(root); }, 300);
+    });
+    return root;
+  };
+
   // v32.3：执行之龙二阶段紫色环绕粒子（给BOSS棋子挂dragon-aura类，CSS动画环绕）
   function updateDragonAura() {
-    if (!State.game || State.game.mode !== 'boss') return;
+    if (!State.game || (State.game.mode !== 'boss' && !State.game.pveBossChallenge)) return;
     const boss = (State.game.players || []).find(p => p.isBoss);
     const piece = boss ? $('piece-' + boss.id) : null;
     if (!piece) return;
@@ -15711,7 +19911,7 @@
   function updateBossHpBar() {
     const g = State.game;
     const bar = $('boss-hp-bar');
-    const isBossMode = g && g.mode === 'boss';
+    const isBossMode = !!(g && (g.mode === 'boss' || g.pveBossChallenge));
     const boss = isBossMode ? (g.players || []).find(p => p.isBoss) : null;
     if (!boss || !boss.alive) {
       if (bar) bar.remove();
@@ -15741,8 +19941,11 @@
       }
     }
     const target = $('boss-hp-bar');
-    // 执行之龙加紫黑龙鳞主题class；凋灵风暴保持紫风主题
-    target.className = isDragon ? 'dragon-theme' : '';
+    // v33.90 漫画风差异化主题：凋灵风暴=紫风、执行之龙=龙鳞，均配独立渐变/纹样/徽记
+    target.className = isDragon ? 'dragon-theme manga-boss-dragon' : 'storm-theme manga-boss-storm';
+    target.setAttribute('data-boss', isDragon ? 'execution_dragon' : 'wither_storm');
+    // 阶段变化驱动「暴怒」态描边光晕（张力表现）
+    target.classList.toggle('enraged', phase >= (isDragon ? 2 : 3));
     const pct = Math.max(0, Math.min(100, Math.round(boss.hp / boss.maxHp * 100)));
     let phaseName;
     if (isDragon) {
@@ -15794,6 +19997,29 @@
 
   var _breathZoneHash = '';
   var _frostZoneHash = '';
+  // v33.78 李蝶三号分身：黑洞能量体 / 反物质核弹 场地实体渲染
+  var _ld3FieldHash = '';
+  function renderLd3Fields() {
+    var fields = (State.game && State.game.ld3Fields) || [];
+    var hash = fields.map(function (f) {
+      return f.id + ':' + f.kind + ':' + f.x + ',' + f.y + ':' + f.turnsLeft + ':' + (f.energy || 0);
+    }).join(';');
+    if (hash === _ld3FieldHash) return;
+    _ld3FieldHash = hash;
+    document.querySelectorAll('.board-cell.ld3-blackhole, .board-cell.ld3-nuke').forEach(function (el) {
+      el.classList.remove('ld3-blackhole', 'ld3-nuke');
+      el.removeAttribute('data-ld3-turns');
+      el.removeAttribute('data-ld3-energy');
+    });
+    fields.forEach(function (f) {
+      var cellEl = document.querySelector('.board-cell[data-x="' + f.x + '"][data-y="' + f.y + '"]');
+      if (!cellEl) return;
+      cellEl.classList.add(f.kind === 'blackhole' ? 'ld3-blackhole' : 'ld3-nuke');
+      cellEl.setAttribute('data-ld3-turns', f.turnsLeft);
+      if (f.kind === 'nuke') cellEl.setAttribute('data-ld3-energy', f.energy || 0);
+    });
+  }
+
   function renderFrostZones() {
     const zones = (State.game && State.game.frostZones) || [];
     const hash = zones.map(z => z.x + ',' + z.y + ',' + z.turnsLeft).join(';');
@@ -15849,6 +20075,63 @@
     });
   }
 
+  // v34.18 时间行者：传送门地块标记（视野外由格子暗化统一处理）
+  var _ttPortalsHash = '';
+  function renderPortals() {
+    var portals = (State.game && State.game.portals) || [];
+    var hash = portals.map(function (p) { return p.x + ',' + p.y + ',' + p.pairId + ',' + p.turnsLeft; }).join(';');
+    if (hash === _ttPortalsHash) return;
+    _ttPortalsHash = hash;
+    document.querySelectorAll('.board-cell.tt-portal-cell').forEach(function (el) {
+      el.classList.remove('tt-portal-cell');
+      el.removeAttribute('data-tt-portal-turns');
+    });
+    portals.forEach(function (p) {
+      var cellEl = document.querySelector('.board-cell[data-x="' + p.x + '"][data-y="' + p.y + '"]');
+      if (!cellEl) return;
+      cellEl.classList.add('tt-portal-cell');
+      cellEl.setAttribute('data-tt-portal-turns', p.turnsLeft || 0);
+    });
+  }
+  window.renderPortals = renderPortals;
+
+  // v34.25 已放置 TNT 的地块标记（视野外由格子暗化统一处理）
+  var _tntHash = '';
+  function renderPlantedTnts() {
+    var tnts = (State.game && State.game.plantedTnts) || [];
+    var hash = tnts.map(function (t) { return t.x + ',' + t.y + ',' + t.turnsLeft; }).join(';');
+    if (hash === _tntHash) return;
+    _tntHash = hash;
+    document.querySelectorAll('.board-cell.tnt-planted-cell').forEach(function (el) {
+      el.classList.remove('tnt-planted-cell');
+      el.removeAttribute('data-tnt-turns');
+    });
+    tnts.forEach(function (t) {
+      var cell = document.querySelector('.board-cell[data-x="' + t.x + '"][data-y="' + t.y + '"]');
+      if (!cell) return;
+      cell.classList.add('tnt-planted-cell');
+      cell.setAttribute('data-tnt-turns', t.turnsLeft || 1);
+    });
+  }
+  window.renderPlantedTnts = renderPlantedTnts;
+
+  function spawnTntExplosionFx(x, y, radius) {
+    if (!fxPosInVision({ x: x, y: y })) return;
+    var p = l2CellCenterPrecise({ x: x, y: y });
+    var layer = $('effects-layer');
+    if (!layer || !p) return;
+    var ring = fxTake(layer);
+    if (ring) {
+      ring.className = 'tnt-explode-fx';
+      ring.style.left = p.x + 'px';
+      ring.style.top = p.y + 'px';
+      ring.style.setProperty('--tnt-r', String(radius || 3));
+      parkLater(ring, 720);
+    }
+    try { createParticlesAtCell(x, y, 'fire', 16); } catch (e) {}
+  }
+  window.spawnTntExplosionFx = spawnTntExplosionFx;
+
   // ============ 聊天栏（v31：含作弊码风暴铠甲合体） ============
   // v32.44：聊天改为弹出面板，右上角💬开关
   // v32.51：面板内新增消息列表，AI 对手会在这里说垃圾话
@@ -15875,9 +20158,11 @@
       while (box.children.length > 24) box.removeChild(box.firstChild);
       box.scrollTop = box.scrollHeight;
     }
-    // AI 说话：红色气泡 toast + 音效；自己/队友说话：轻提示
+    // v34.12 玩家聊天与系统提示统一走局内半透明纯文字字幕层（不再弹方框 toast）
+    pushBattleSubtitle('💬 ' + (isMine ? '我' : (data.name || (isAI ? '对手' : '队友'))) + '：' + text,
+      isMine ? 'chat-mine' : 'chat', 4200);
+    // AI 说话：音效 + 设置键闪烁提示
     if (isAI) {
-      showToast('💬 ' + (data.name || '对手') + '：' + text, 'error');
       safeSfx('error');
       // 面板关闭时闪一下设置按钮，提示"对面在说话"（v32.53 💬 已收进 ⚙️ 弹窗）
       var chatBtn = $('chat-toggle-btn') || $('battle-settings-btn');
@@ -15887,8 +20172,6 @@
         chatBtn.classList.add('chat-ring');
         setTimeout(function () { chatBtn.classList.remove('chat-ring'); }, 1600);
       }
-    } else if (!isMine) {
-      showToast('💬 ' + (data.name || '队友') + '：' + text, 'info');
     }
   }
   window.appendChatMessage = appendChatMessage;
@@ -16052,6 +20335,12 @@
   }
 
   function onGameOver(data) {
+    // v34.06 水墨破阵：清场前捕获本局我方皮肤，供胜利结算画面判定
+    var _inkWin = false;
+    try {
+      var _meSnap = (State.game && State.game.players || []).find(function (p) { return p.id === State.game.myId; });
+      _inkWin = !!(myInkSkinEquipped(State.game && State.game.players) && _meSnap);
+    } catch (e) {}
     State._gameActive = false;
     stopTurnTimer();
     hideDodgePrompt();
@@ -16091,6 +20380,8 @@
             });
           }
         } catch (e) { console.error('[PVE结算异常]', e); }
+        // v34.06 水墨破阵：PVE 获胜同样叠加水墨特殊结算画面
+        if (_inkWin && isWin) { try { showInkVictorySettlement(); } catch (e2) {} }
       }, 700);
       return;
     }
@@ -16207,6 +20498,10 @@
     }
     
     showScreen('victory-screen');
+    // v34.06 水墨破阵：获胜时叠加水墨特殊结算画面（随机江湖台词），覆盖普通结算但不影响奖励与统计
+    if (_inkWin && isWin) {
+      setTimeout(function () { try { showInkVictorySettlement(); } catch (e) {} }, 260);
+    }
   }
 
   // ===== v32.48 PC 快捷键：1/2/3小技能 R大招 W移动 Q普攻 E蓄力 =====
@@ -16339,6 +20634,7 @@
 
   // v32：测试/诊断钩子（只读访问前端状态）
   window.__getState = function() { return State; };
+  window.renderHand = renderHand; // v34.25 测试/调试入口
   window.__handleNetMessage = function (msg) { try { return handleMessage(msg); } catch (e) { return String(e); } }; // v33.45 皮肤/排位结算测试钩子
   // v32.50 测试钩子：点棋子/点地块/施放技能的内部入口（headless 验证真实交互链路）
   window.__onPieceClick = function (pid) { try { return onPieceClick(pid); } catch (e) { return String(e); } };
@@ -16388,6 +20684,7 @@
     State.cloneSkillMode = null;
     const zcBar = $('clone-control-bar');
     if (zcBar) zcBar.remove();
+    State.visionRevealed = {}; // v34.21 离局清空火/电磁点亮的视野
     State.game = {
       board: null, players: [], myId: null, myHand: [],
       turn: 1, currentPlayerId: null,
@@ -16405,7 +20702,8 @@
         if (window.PVE && typeof window.PVE.leaveBattle === 'function') { window.PVE.leaveBattle(); return; }
       } catch (e) {}
     }
-    showScreen('main-menu');
+    // v33.88 非 PVE 对局退出回 PVP 中心
+    showScreen('playmode-select');
   };
 
   window.quickRestart = function() {
@@ -16423,6 +20721,8 @@
         mapId: State.selectedMap || 'random',
         side: State.villageSide || 'attack',
         evolutionMode: State.selectedMode === 'evolution' ? (State.evolutionMode || '1v1') : undefined, // v32.19
+        brawlMode: State.selectedMode === 'brawl' ? (State.brawlMode || '1v1') : undefined, // v33.79
+        brawlMapId: State.selectedMode === 'brawl' && State.brawlMode === '5v5' ? (State.brawlMapId || 'brawl_ocean_temple') : undefined, // v34.32
         aiCharacters: (State.selectedMode === 'boss' || State.selectedMode === 'end') ? (State.bossAITeam || []) : undefined
       });
     } else {
@@ -16454,32 +20754,45 @@
       const cd = defs[char.id] || {};
       const avatarImg = cd.image || char.image || null;
       const icon = avatarImg
-        ? `<div class="shop-avatar piece-img" style="background-image:url('${avatarImg}')"></div>`
+        ? `<div class="shop-avatar piece-img" style="background-image:url('${avatarImg}');background-size:cover;background-position:center 18%;background-repeat:no-repeat"></div>`
         : `<div class="shop-avatar">${getCharacterIcon(char.id)}</div>`;
       const canBuy = !char.owned && char.rarity !== 'legendary' && State.gems >= char.price;
       // v33.50：传说角色不可花绿宝石购买，但可在每日任务页用战令勋章兑换
       const medalItem = !char.owned && char.rarity === 'legendary' && window.DailyQuest && window.DailyQuest.SHOP
         ? window.DailyQuest.SHOP.find(function (it) { return it.kind === 'character' && it.id === char.id; })
         : null;
+      // v33.97：传说角色额外支持点券直购（李蝶一号 60 点券）
+      const pointPrice = !char.owned && char.rarity === 'legendary' && window.PointsSystem && window.PointsSystem.pvpCharPointPrice
+        ? window.PointsSystem.pvpCharPointPrice(char.id) : null;
+
+      let actionBtns = '';
+      if (!char.owned && char.rarity !== 'legendary') {
+        actionBtns = `<button class="buy-btn" ${canBuy ? '' : 'disabled'} onclick="buyCharacter('${char.id}')">购买</button>`;
+      } else if (char.owned) {
+        actionBtns = `<button class="buy-btn" onclick="openCharInfo('${char.id}')">详情 / 皮肤</button>`;
+      } else {
+        if (medalItem) actionBtns += `<button class="buy-btn medal-buy" onclick="DailyQuestUI.open('pvp')">🏅 ${medalItem.cost} 勋章兑换</button>`;
+        if (pointPrice) actionBtns += `<button class="buy-btn" onclick="PointsUI.doBuyPvpChar('${char.id}')">💎 ${pointPrice} 点券</button>`;
+        if (!medalItem && !pointPrice) actionBtns = '<div class="shop-unpurchasable">暂不可获取</div>';
+      }
 
       item.innerHTML = `
         ${icon}
         <div class="shop-name">${char.name}</div>
         <div class="rarity-badge rarity-${char.rarity}">${rarityName(char.rarity)}</div>
+        ${classBadgeHtml(cd.class)}
         ${char.hp ? `<div class="shop-stats">HP:${char.hp} ATK:${char.attack || char.atk} 距离:${char.attackRange || char.range}</div>` : ''}
         ${char.description ? `<div class="shop-desc">${char.description}</div>` : ''}
         <div class="shop-price ${char.rarity === 'legendary' ? 'unpurchasable' : ''}">
-          ${char.owned ? '已拥有 ✅' : (char.rarity === 'legendary' ? '不可购买' : `💎 ${char.price}`)}
+          ${char.owned ? '已拥有 ✅' : (char.rarity === 'legendary' ? '传说 · 特殊获取' : `💎 ${char.price}`)}
         </div>
-        ${!char.owned && char.rarity !== 'legendary' ?
-          `<button class="buy-btn" ${canBuy ? '' : 'disabled'} onclick="buyCharacter('${char.id}')">购买</button>` :
-          char.owned ? `<button class="buy-btn" onclick="openCharInfo('${char.id}')">详情 / 皮肤</button>` :
-          medalItem ? `<button class="buy-btn medal-buy" onclick="DailyQuestUI.open('pvp')">🏅 ${medalItem.cost} 勋章兑换</button>` : ''}
+        ${actionBtns}
       `;
 
       grid.appendChild(item);
     });
   }
+  window.renderShop = renderShop;
 
   // ============ v32.67 角色详情弹窗：角色信息 + 该角色全部皮肤（购买/装配） ============
   window.openCharInfo = function(charId) {
@@ -16501,9 +20814,9 @@
 
     let html = `
       <div class="charinfo-hero">
-        ${cd.image ? `<div class="charinfo-img piece-img" style="background-image:url('${cd.image}')"></div>` : `<div class="charinfo-img">${cd.icon}</div>`}
+        ${cd.image ? `<div class="charinfo-img piece-img" style="background-image:url('${cd.image}');background-size:cover;background-position:center 18%;background-repeat:no-repeat"></div>` : `<div class="charinfo-img">${cd.icon}</div>`}
         <div class="charinfo-head">
-          <div class="charinfo-name">${cd.name} <span class="rarity-badge rarity-${cd.rarity}">${rarityName(cd.rarity)}</span></div>
+          <div class="charinfo-name">${cd.name} <span class="rarity-badge rarity-${cd.rarity}">${rarityName(cd.rarity)}</span>${classBadgeHtml(cd.class, 'charinfo-class-tag')}</div>
           <div class="charinfo-stats">HP:${cd.maxHp || cd.hp} 攻:${cd.attack} 甲:${cd.armor} 距离:${cd.attackRange}</div>
           <div class="charinfo-desc">${cd.description || ''}</div>
           ${isOwned ? '' : '<div class="charinfo-lock">🔒 未拥有——在角色商店购买后可装配皮肤</div>'}
@@ -16530,7 +20843,7 @@
       else if (skin.charUnlocked === false) btn = `<button class="skin-buy-btn" disabled>🔒 需先拥有角色</button>`;
       else btn = `<button class="skin-buy-btn" onclick="buySkin('${skin.id}');openCharInfo('${charId}')">💎${skin.price} 购买</button>`;
       html += `<div class="charinfo-skin-item ${skin.owned ? 'owned' : ''}">
-        ${skin.image ? `<div class="skin-preview-img piece-img" style="background-image:url('${skin.image}')"></div>` : `<div class="skin-preview-icon">${skin.icon}</div>`}
+        ${skin.image ? `<div class="skin-preview-img piece-img" style="background-image:url('${skin.image}');background-size:cover;background-position:center 18%;background-repeat:no-repeat"></div>` : `<div class="skin-preview-icon">${skin.icon}</div>`}
         <div class="charinfo-skin-meta"><div class="charinfo-skin-name">${skin.name} <span class="rarity-badge rarity-${skin.rarity}">${rarityName(skin.rarity)}</span></div>
         ${skin.fx ? `<div class="skin-fx-tag">✨ ${skin.fx}</div>` : ''}</div>
         ${btn}
@@ -16540,6 +20853,7 @@
 
     showCharInfoModal(html);
   }
+  window.renderCharInfoModal = renderCharInfoModal;
 
   function showCharInfoModal(html) {
     let overlay = document.getElementById('charinfo-overlay');
@@ -16584,9 +20898,12 @@
       State.equippedSkinIcon = data.equippedSkin ? getSkinIcon(data.equippedSkin) : '🧙';
     }
     updatePlayerInfo();
-    $('skin-shop-gems-count').textContent = State.gems;
-
-    const grid = $('skin-shop-grid');
+    // v33.88 PVP / PVE 皮肤商店共用数据，但写入各自独立 DOM，避免入口互相串屏
+    const skinMode = State.skinShopMode === 'pve' ? 'pve' : 'pvp';
+    const gemEl = $(skinMode === 'pve' ? 'pve-skin-shop-gems-count' : 'skin-shop-gems-count');
+    const grid = $(skinMode === 'pve' ? 'pve-skin-shop-grid' : 'skin-shop-grid');
+    if (gemEl) gemEl.textContent = State.gems;
+    if (!grid) return;
     grid.innerHTML = '';
 
     // 按角色分组（charId=null 的通用皮肤归到「通用」组，排最后）
@@ -16611,7 +20928,7 @@
       const head = document.createElement('div');
       head.className = 'skin-group-head';
       const headAvatar = cd && cd.image
-        ? `<div class="skin-group-avatar piece-img" style="background-image:url('${cd.image}')"></div>`
+        ? `<div class="skin-group-avatar piece-img" style="background-image:url('${cd.image}');background-size:cover;background-position:center 18%;background-repeat:no-repeat"></div>`
         : `<div class="skin-group-avatar">${(cd && cd.icon) || '🎨'}</div>`;
       head.innerHTML = `${headAvatar}<div class="skin-group-info"><div class="skin-group-name">${cd ? cd.name : '通用皮肤'}</div><div class="skin-group-sub">${cd ? (cd.class || '') + ' · 皮肤上场即用该角色贴图' : '不绑定角色'}</div></div>`;
       grid.appendChild(head);
@@ -16636,7 +20953,7 @@
         }
 
         const previewHtml = skin.image
-          ? `<div class="skin-preview-img piece-img" style="background-image:url('${skin.image}')"></div>`
+          ? `<div class="skin-preview-img piece-img" style="background-image:url('${skin.image}');background-size:cover;background-position:center 18%;background-repeat:no-repeat"></div>`
           : `<div class="skin-preview-icon">${skin.icon}</div>`;
         const fxHtml = skin.fx ? `<div class="skin-fx-tag">✨ ${skin.fx}</div>` : '';
 
@@ -16655,13 +20972,53 @@
       });
     });
 
-    // 更新预览
+    // v34.12 更新预览：装备皮肤后显示皮肤贴图（而非 emoji 图标），卸下后恢复默认
     const equipped = data.skins.find(s => s.equipped);
+    const previewEl = $(skinMode === 'pve' ? 'pve-piece-preview' : 'piece-preview');
+    const nameEl = $(skinMode === 'pve' ? 'pve-skin-name-display' : 'skin-name-display');
     if (equipped) {
-      $('piece-preview').textContent = equipped.icon;
-      $('skin-name-display').textContent = equipped.name;
+      if (previewEl) {
+        if (equipped.image) {
+          previewEl.classList.add('piece-img');
+          previewEl.style.backgroundImage = "url('" + equipped.image + "')";
+          previewEl.style.backgroundSize = 'cover';
+          previewEl.style.backgroundPosition = 'center 18%';
+          previewEl.style.backgroundRepeat = 'no-repeat';
+          previewEl.textContent = '';
+          previewEl.title = equipped.name;
+        } else {
+          previewEl.classList.remove('piece-img');
+          previewEl.style.backgroundImage = '';
+          previewEl.textContent = equipped.icon || '🧙';
+          previewEl.title = '';
+        }
+      }
+      if (nameEl) nameEl.textContent = equipped.name;
+    } else {
+      if (previewEl) {
+        previewEl.classList.remove('piece-img');
+        previewEl.style.backgroundImage = '';
+        previewEl.textContent = '🧙';
+        previewEl.title = '';
+      }
+      if (nameEl) nameEl.textContent = '默认皮肤';
     }
+    // v34.06 水墨破阵：皮肤商店背景动画——列表含该皮肤时循环播放水墨动态背景
+    try {
+      const inkSkin = data.skins.find(s => s.id === INK_SKIN_ID);
+      const screenEl = $(skinMode === 'pve' ? 'pve-skin-shop-screen' : 'skin-shop-screen');
+      if (inkSkin && screenEl && !screenEl.querySelector('.ink-shop-bg')) {
+        var bg = document.createElement('video');
+        bg.className = 'ink-shop-bg';
+        bg.src = INK_VIDEO.shopBg;
+        bg.muted = true; bg.loop = true; bg.autoplay = true;
+        bg.playsInline = true; bg.setAttribute('playsinline', ''); bg.preload = 'auto';
+        screenEl.insertBefore(bg, screenEl.firstChild);
+        var p = bg.play(); if (p && p.catch) p.catch(function () {});
+      }
+    } catch (e) {}
   }
+  window.renderSkinShop = renderSkinShop;
 
   window.buySkin = function(id) {
     AudioSystem.play('click');
@@ -16724,12 +21081,7 @@
 
         setTimeout(() => {
           if (el) el.classList.add('hidden');
-          // v33.44 加载完成后直接进 PVE / PVP 模式选择，跳过旧主菜单
-          try {
-            var mainMenu = document.getElementById('main-menu');
-            if (mainMenu && mainMenu.classList.contains('active') && !State._gameActive &&
-                typeof window.showPlayModeSelect === 'function') window.showPlayModeSelect();
-          } catch (e) {}
+          // v33.88 加载完成后停在顶层模式选择，由玩家直接选择 PVP 或 PVE
           this.stop(); // v33.31：无论节点是否存在都兜底停止，避免定时器/rAF 残留
         }, 200);
       }, 400);
@@ -16929,7 +21281,13 @@
 
   function init() {
     // v33.00 初始化程序化粒子引擎（单一 Canvas）
-    try { if (window.FX) { window.FX.init(); window.FX.resize(); } } catch (e) {}
+    try {
+      if (window.FX) {
+        window.FX.init(); window.FX.resize();
+        // v34.08 启动时同步极简特效偏好到引擎
+        if (window.FX.setMinimal) window.FX.setMinimal(isMinimalFxEnabled());
+      }
+    } catch (e) {}
     window.addEventListener('resize', function () { try { if (window.FX) window.FX.resize(); } catch (e) {} });
     connectWS();
 
@@ -16965,7 +21323,19 @@
   var RELEASE_API = 'https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest';
   var RELEASE_PAGE = 'https://github.com/' + UPDATE_REPO + '/releases/latest';
   var CHECK_KEY = 'mc_update_last_check';
-  var state = { latest: null, asset: null, version: '', platform: '' };
+  // v33.55+ 下载加速：国内镜像优先，失败自动回退，最后兜底 GitHub 直连
+  var DL_MIRRORS = ['https://ghfast.top/', 'https://gh-proxy.com/', null];
+  var state = { latest: null, asset: null, version: '', platform: '', urls: [], urlIndex: 0 };
+
+  // 把 GitHub Release 资产地址转成镜像候选列表（ghfast.top 实测 126~290KB/s，原生直连仅 8~23KB/s）
+  // 注意：这类镜像要求把【完整原始 URL】作为路径，格式 ghfast.top/https://github.com/...，不能只拼 owner/repo
+  function buildDownloadUrls(original) {
+    var list = [];
+    for (var i = 0; i < DL_MIRRORS.length; i++) {
+      list.push(DL_MIRRORS[i] ? DL_MIRRORS[i] + original : original);
+    }
+    return list;
+  }
 
   function detectPlatform() {
     if (window.UpdateBridge && typeof window.UpdateBridge.getAppVersion === 'function') return 'apk';
@@ -17063,6 +21433,8 @@
           }
           state.latest = latest;
           state.asset = pickAsset(rel, state.platform);
+          state.urls = state.asset ? buildDownloadUrls(state.asset.browser_download_url) : [];
+          state.urlIndex = 0;
           setInfo('新版本 v' + latest + ' 已发布（当前 v' + ver + '）');
           setNotes((rel.body || '').slice(0, 400) || '修复若干问题，提升稳定性。');
           var btn = document.getElementById('update-download-btn');
@@ -17087,32 +21459,47 @@
     if (btn) btn.style.display = '';
   }
 
-  window.__apkDownloadProgress = function (pct) { setProgress(pct); };
-  window.__apkDownloadDone = function (ok, message) {
-    if (ok) {
-      setProgress(100);
-      setInfo('下载完成，即将安装…');
-      try { window.UpdateBridge.installApk(); } catch (e) { setInfo('安装失败：' + e.message); }
+  // 进度回调：APK 由 Java 反射调用，PC 由 preload 转发（原代码缺 __pcDownloadProgress，PC 进度条其实不刷新，一并补上）
+  var dlWatch = { lastPct: -1, lastTick: 0, timer: null };
+  function onDlProgress(pct) {
+    if (dlWatch.lastPct !== pct) { dlWatch.lastPct = pct; dlWatch.lastTick = Date.now(); }
+  }
+  window.__apkDownloadProgress = function (pct) { setProgress(pct); onDlProgress(pct); };
+  window.__pcDownloadProgress = function (pct) { setProgress(pct); onDlProgress(pct); };
+
+  // 慢源看门狗：10 秒整数进度无推进 → 判定当前源卡住，自动切下一个（避免直连源下几十分钟）
+  function stopWatchdog() { if (dlWatch.timer) { clearInterval(dlWatch.timer); dlWatch.timer = null; } }
+  function startWatchdog() {
+    stopWatchdog();
+    dlWatch.lastPct = -1; dlWatch.lastTick = Date.now();
+    dlWatch.timer = setInterval(function () {
+      if (Date.now() - dlWatch.lastTick > 10000 && dlWatch.lastPct < 100) tryNextSource('下载源响应过慢');
+    }, 3000);
+  }
+  // 下载源自动回退：镜像失败/卡住 → 切下一个，最后兜底 GitHub 直连
+  function tryNextSource(reason) {
+    stopWatchdog();
+    if (state.urlIndex < state.urls.length - 1) {
+      state.urlIndex++;
+      setInfo('下载源' + state.urlIndex + '较慢/失败，切换备用源…');
+      startDownloadAttempt();
     } else {
       setProgress(null);
-      setInfo('下载失败：' + message);
+      setInfo('下载失败：' + (reason || '所有下载源均不可用'));
     }
-  };
-
-  window.startUpdateDownload = function () {
-    if (!state.latest || !state.asset) {
-      try { window.open(RELEASE_PAGE, '_blank'); } catch (e) { location.href = RELEASE_PAGE; }
-      return;
-    }
-    var url = state.asset.browser_download_url;
+  }
+  function startDownloadAttempt() {
+    var url = state.urls[state.urlIndex] || state.asset.browser_download_url;
     setProgress(0);
-    setInfo('正在下载 v' + state.latest + '…');
+    setInfo('正在下载 v' + state.latest + '… (' + (state.urlIndex + 1) + '/' + state.urls.length + ')');
+    startWatchdog();
     if (state.platform === 'apk') {
       try { window.UpdateBridge.downloadApk(url); }
-      catch (e) { setInfo('下载失败：' + e.message); setProgress(null); }
+      catch (e) { tryNextSource(e.message); }
     } else if (state.platform === 'pc') {
       window.DesktopUpdate.download(url, state.asset.name)
         .then(function (r) {
+          stopWatchdog();
           setProgress(100);
           setInfo('下载完成，点击下面的按钮安装');
           var btn = document.getElementById('update-download-btn');
@@ -17122,8 +21509,29 @@
             btn.onclick = function () { window.DesktopUpdate.openInstaller(r.path); };
           }
         })
-        .catch(function (e) { setInfo('下载失败：' + (e.message || e)); setProgress(null); });
+        .catch(function (e) { tryNextSource(e.message || e); });
     }
+  }
+
+  window.__apkDownloadDone = function (ok, message) {
+    stopWatchdog();
+    if (ok) {
+      setProgress(100);
+      setInfo('下载完成，即将安装…');
+      try { window.UpdateBridge.installApk(); } catch (e) { setInfo('安装失败：' + e.message); }
+    } else {
+      tryNextSource(message);
+    }
+  };
+
+  window.startUpdateDownload = function () {
+    if (!state.latest || !state.asset) {
+      try { window.open(RELEASE_PAGE, '_blank'); } catch (e) { location.href = RELEASE_PAGE; }
+      return;
+    }
+    if (!state.urls.length) state.urls = buildDownloadUrls(state.asset.browser_download_url);
+    state.urlIndex = 0;
+    startDownloadAttempt();
   };
 
   // 启动 3 秒后自动检查（不打断加载）；主菜单版本号可手动检查

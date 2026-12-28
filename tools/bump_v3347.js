@@ -16,7 +16,7 @@ function editExact(rel, pairs) {
 // 源码：精确替换（带 ?v= 的完整串，避免误伤代码里的数字）
 editExact('mobile-app/www/index.html', [
   ['js/game.js?v=156', 'js/game.js?v=156'],
-  ['css/battle-v3.css?v=33', 'css/battle-v3.css?v=33']
+  ['css/battle-v3.css?v=34', 'css/battle-v3.css?v=34']
 ]);
 editExact('mobile-app/www/sw.js', [['mc-card-battle-v1.3.159', 'mc-card-battle-v1.3.159']]);
 editExact('desktop-app/package.json', [['"version": "33.47.0"', '"version": "33.47.0"']]);
@@ -24,7 +24,7 @@ editExact('desktop-app/package.json', [['"version": "33.47.0"', '"version": "33.
 // 测试/工具目录：全局同步新版本串 → 更新后的版本串
 const replacements = [
   ['game.js?v=156', 'game.js?v=156'],
-  ['battle-v3.css?v=33', 'battle-v3.css?v=33'],
+  ['battle-v3.css?v=34', 'battle-v3.css?v=34'],
   ['1.3.159', '1.3.159'],
   ['33.47.0', '33.47.0']
 ];

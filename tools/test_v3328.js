@@ -22,9 +22,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.167', swSrc.includes('mc-card-battle-v1.3.167'));
-report('VER local-server.js?v=144', idxSrc.includes('js/local-server.js?v=144'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
+report('VER local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ================= 静态：服务端 stage 优先 ================= */
 report('S1 真刀按 data.stage 判定（含回退）',
@@ -59,7 +59,7 @@ report('F8 高亮距离按本次 stage（二段5格）',
 const bcss = fs.readFileSync(path.join(WWW, 'css', 'board.css'), 'utf8');
 report('F9 屠杀斩击分批 plan（每批2/1道，共12道）',
   srvSrc.includes('var slashBatchPlan = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]') &&
-  srvSrc.includes('var batchDelay = sBatch * 300')); // v33.34: 300→500
+  srvSrc.includes('var batchDelay = sBatch * CHARA_GENOCIDE_BATCH_MS')); // v33.34: 300→500
 report('F10 斩击动画缩短以匹配0.3秒批间隔',
   bcss.includes('.chara-random-slash {') && bcss.includes('animation: charaRandomSlash .28s'));
 
@@ -86,7 +86,8 @@ function evalServer() {
       id: id, name: id, characterId: 'chara', character: def, alive: true,
       hp: 45, maxHp: 45, armor: 1, attack: 5, team: team || 0,
       skillCooldowns: {}, effects: [], position: { x: x, y: y },
-      damageDealt: 0, isAI: false, level: 1, hand: [], deck: [], discardPile: [], gold: 0
+      damageDealt: 0, isAI: false, level: 1, hand: [], deck: [], discardPile: [], gold: 0,
+      __noSkillCrit: true // v34.04 关闭技能暴击，保持精确伤害断言
     };
   };
   function makeRoom() {
@@ -111,8 +112,8 @@ function evalServer() {
     const { room, chara, foe } = makeRoom();
     chara.charaBladeStage = 2; // 故意制造与输入冲突的翻转状态
     T.handleUseSkill(room, chara, { skillId: 'chara_true_blade', targetX: 4, targetY: 1, stage: 1 });
-    report('U1 点按 stage=1 覆盖翻转状态→一段5伤红刀CD1',
-      foe.hp === 40 && T.charaMarkCount(foe, 'red') === 1 && chara.skillCooldowns.chara_true_blade === 1,
+    report('U1 点按 stage=1 覆盖翻转状态→一段6伤红刀CD1（v33.95 5→6）',
+      foe.hp === 39 && T.charaMarkCount(foe, 'red') === 1 && chara.skillCooldowns.chara_true_blade === 1,
       { hp: foe.hp, red: T.charaMarkCount(foe, 'red'), cd: chara.skillCooldowns.chara_true_blade });
   }
 
@@ -122,8 +123,8 @@ function evalServer() {
     const { room, chara, foe } = makeRoom();
     chara.charaBladeStage = 1;
     T.handleUseSkill(room, chara, { skillId: 'chara_true_blade', targetX: 4, targetY: 1, stage: 2 });
-    report('U2 长按 stage=2 覆盖翻转状态→二段8伤CD2',
-      foe.hp === 37 && T.charaMarkCount(foe, 'red') === 1 && chara.skillCooldowns.chara_true_blade === 2,
+    report('U2 长按 stage=2 覆盖翻转状态→二段9伤CD2（v33.95 8→9）',
+      foe.hp === 36 && T.charaMarkCount(foe, 'red') === 1 && chara.skillCooldowns.chara_true_blade === 2,
       { hp: foe.hp, red: T.charaMarkCount(foe, 'red'), cd: chara.skillCooldowns.chara_true_blade });
   }
 
@@ -132,8 +133,8 @@ function evalServer() {
     const { room, chara, foe } = makeRoom();
     chara.charaSpinStage = 2; // 故意冲突
     T.handleUseSkill(room, chara, { skillId: 'chara_spin_blade', stage: 1 });
-    report('U3 旋刀 stage=1 → 一段6伤白刀CD1（无需选点参数）',
-      foe.hp === 39 && T.charaMarkCount(foe, 'white') === 1 && chara.skillCooldowns.chara_spin_blade === 1,
+    report('U3 旋刀 stage=1 → 一段7伤白刀CD1（v33.95 6→7，无需选点参数）',
+      foe.hp === 38 && T.charaMarkCount(foe, 'white') === 1 && chara.skillCooldowns.chara_spin_blade === 1,
       { hp: foe.hp, white: T.charaMarkCount(foe, 'white'), cd: chara.skillCooldowns.chara_spin_blade });
   }
 
@@ -152,8 +153,8 @@ function evalServer() {
     const { room, chara, foe } = makeRoom();
     chara.charaBladeStage = 2;
     T.handleUseSkill(room, chara, { skillId: 'chara_true_blade', targetX: 4, targetY: 1 });
-    report('U5 无stage回退→按charaBladeStage=2放二段',
-      foe.hp === 37 && chara.skillCooldowns.chara_true_blade === 2,
+    report('U5 无stage回退→按charaBladeStage=2放二段（v33.95 8→9）',
+      foe.hp === 36 && chara.skillCooldowns.chara_true_blade === 2,
       { hp: foe.hp, cd: chara.skillCooldowns.chara_true_blade });
   }
 
@@ -169,9 +170,9 @@ function evalServer() {
     const delays = chara.ws.sent
       .filter(e => e.type === 'fx_event' && e.data && e.data.event === 'chara_slash' && e.data.source === 'genocide')
       .map(e => e.data.delay);
-    // v33.45：12 道严格逐段，每 300ms 一道，每道只显示一次特效
-    const expected = [0, 300, 600, 900, 1200, 1500, 1800, 2100, 2400, 2700, 3000, 3300];
-    report('U6 大招12道斩击逐段delay（0.3秒间隔、每次一道）',
+    // v33.69 大招提速：12 道严格逐段，每 200ms 一道，每道只显示一次特效
+    const expected = [0, 200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200];
+    report('U6 大招12道斩击逐段delay（v33.69 0.2秒间隔、每次一道）',
       JSON.stringify(delays) === JSON.stringify(expected) &&
       foe.effects.some(e => e.type === 'root'),
       { delays, hp: foe.hp, root: foe.effects.some(e => e.type === 'root') });

@@ -32,7 +32,7 @@ check('VER local-server?v=103', 'js/local-server.js?v=103' in idx)
 check('VER pve?v=28', 'js/pve.js?v=28' in idx)
 check('VER board?v=71 style?v=9 audio?v=23 daily?v=2',
       'css/board.css?v=71' in idx and 'css/style.css?v=9' in idx and
-      'js/audio.js?v=23' in idx and 'js/daily.js?v=3' in idx)
+      'js/audio.js?v=23' in idx and 'js/daily.js?v=4' in idx)
 
 # --- 第二幕村民王国 ---
 check('CH1 第八章', "id: 8, name: '村民王国'" in pv and '第二幕 · 星门彼端' in pv)

@@ -53,9 +53,9 @@ console.log('\n---------- S 系列：源码断言 ----------');
 const NEW_CARDS = ['mending', 'protection_book', 'sharpness_book', 'shulker_shell', 'guardian_eye',
   'nether_star', 'snowball', 'thunder_cloud', 'campfire', 'bottle_of_enchanting', 'stonecutter', 'brewing_stand'];
 
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.167）',
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('css/board.css?v=98') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.167'"));
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.246）',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('css/board.css?v=117') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"));
 
 report('S2 12张新卡全部进入 CARD_TEMPLATES（含稀有度）',
   NEW_CARDS.every(id => new RegExp("\\{ id: '" + id + "'").test(serverSrc)) &&
@@ -65,7 +65,10 @@ report('S3 新卡手写分支全部存在（12个 card.id 分支）',
   NEW_CARDS.every(id => serverSrc.includes("card.id === '" + id + "'")));
 
 report('S4 雪球/切石机可被【闪】响应',
-  serverSrc.includes("'snowball', 'stonecutter']"));
+  serverSrc.includes("'snowball', 'stonecutter'") &&
+  serverSrc.includes("'stonecutter', 'tianji_dragon_cannon']"));
+report('S4b v33.95 天机屠龙炮加入可闪避卡牌白名单',
+  /const DODGEABLE_CARDS = \[[^\]]*'tianji_dragon_cannon'\]/.test(serverSrc));
 
 report('S5 效果tick：守卫者之眼/雷云每大回合伤害 + 下界之星回血到期还原 + 保护/修补倒计时',
   serverSrc.includes("e.type === 'guardian_mark'") && serverSrc.includes("e.type === 'thunder_cloud'") &&
@@ -99,7 +102,7 @@ report('S12 广播白名单：handLimitBonus 快照字段',
 report('S13 前端：12卡图标 + 6状态chip + 负面清单扩展',
   NEW_CARDS.every(id => new RegExp("'" + id + "': '" ).test(gameSrc)) &&
   ["'guardian_mark':", "'thunder_cloud':", "'nether_star':", "'mending':", "'protection':", "'sharpness':"].every(s => gameSrc.includes(s)) &&
-  gameSrc.includes("'guardian_mark','thunder_cloud']"));
+  /'guardian_mark','thunder_cloud'(, ?'nihil_breath')?(, ?'dread_root')?\]/.test(gameSrc));
 
 report('S14 前端：营火渲染（kind=campfire → 🔥 + campfire 样式类）+ 自助卡直用 + 营火CSS',
   /trap\.kind === 'campfire'[\s\S]{0,600}🔥/.test(gameSrc) &&
@@ -137,7 +140,14 @@ window.__t = {
     me.elemHitCounters = {}; foe.elemHitCounters = {};
     me._elemBurstTurn = -1; foe._elemBurstTurn = -1;
     me.chargeLevel = 0; foe.chargeLevel = 0;
+    // v33.95 加固：AI 对手固定为普通角色 alex，避免随机被动（免控/霸体/易伤）污染精确断言
+    const alex = (window.CHARACTER_DEFINITIONS || {})['alex'];
+    if (alex) foe.character = alex;
+    foe.characterId = 'alex';
     foe.isAI = true;
+    ['control_immune', 'moth_guard', 'brawlPermanentPoise', 'poise',
+     'skillDamageMult', 'wpnSkillFlat', 'damageAmp', 'critRate', 'dodgeRate',
+     'evasion', 'thorns', 'lifesteal', 'gearPassive', 'wpnPassive'].forEach(k => { delete foe[k]; });
     st.groundTraps = {}; st.blockedTiles = {}; st.summons = []; st.iceShards = [];
     st.weather = { id: 'clear', name: '晴天', icon: '☀️', color: '#ffd24a', desc: '', tip: '', turnsLeft: 3, startTurn: 1 };
     st.weatherDeck = ['clear', 'clear', 'clear', 'clear', 'clear'];
@@ -323,6 +333,9 @@ async function makeGame(page, charId) {
     window.__t.cleanup(r);
     const me = window.__t.me(r), foe = window.__t.foe(r);
     foe.hp = 100; foe.maxHp = 100;
+    // v34.07：锁定随机避免暴击使伤害越界，保证精确伤害断言
+    const origRandom = Math.random;
+    Math.random = () => 0.99;
     const c1 = window.__t.give({ id: 'snowball', name: '雪球', type: 'damage', value: 3, range: 4, rarity: 'common', description: '' });
     me.hand.push(c1);
     T.handleUseCard(r, me, { cardUid: c1.uid, targetId: foe.id });
@@ -336,6 +349,7 @@ async function makeGame(page, charId) {
     T.handleUseCard(r, me, { cardUid: c2.uid, targetId: foe.id });
     const loss2 = 100 - foe.hp;
     const stunned = foe.effects.some(e => e.type === 'stun');
+    Math.random = origRandom;
     return { loss1, chilled, loss2, stunned };
   });
   report('U7 雪球：晴天3伤+受困；寒潮6伤+眩晕1回合',
@@ -413,7 +427,11 @@ async function makeGame(page, charId) {
     const sc = window.__t.give({ id: 'stonecutter', name: '切石机', type: 'damage', value: 8, range: 3, rarity: 'rare', description: '' });
     const arrow = window.__t.give({ id: 'arrow', name: '箭矢', type: 'damage', value: 5, range: 5, rarity: 'common', description: '' });
     me.hand.push(sc); me.hand.push(arrow);
-    T.handleUseCard(r, me, { cardUid: sc.uid, targetId: foe.id });
+    // v34.07：锁定随机避免暴击使伤害超出 12~18 区间，保证精确伤害断言
+    const origRandom = Math.random;
+    Math.random = () => 0.99;
+    try { T.handleUseCard(r, me, { cardUid: sc.uid, targetId: foe.id }); }
+    finally { Math.random = origRandom; }
     return { loss: 100 - foe.hp, handLeft: me.hand.length };
   });
   report('U11 切石机：弃到箭矢(伤害类)→12伤，手牌清空', u11.loss >= 12 && u11.loss <= 18 && u11.handLeft === 0, JSON.stringify(u11));

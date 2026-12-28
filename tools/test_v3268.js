@@ -21,11 +21,11 @@ const vidNormalOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/videos/gacha_n
 const vidSourceOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/videos/gacha_source.mp4'));
 
 // ============ S 系列：源码断言 ============
-report('S1 版本号 bump（local-server v75 / game v86 / pve v11 / pve.css v11 / style v5 / battle-v3 v12 / sw 1.3.167）',
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('js/pve.js?v=43') && htmlSrc.includes('css/pve.css?v=33') &&
-  htmlSrc.includes('css/style.css?v=11') && htmlSrc.includes('css/battle-v3.css?v=33') &&
-  /1.3.167/.test(swSrc));
+report('S1 版本号 bump（local-server v75 / game v86 / pve v11 / pve.css v11 / style v5 / battle-v3 v12 / sw 1.3.246）',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('css/pve.css?v=43') &&
+  htmlSrc.includes('css/style.css?v=27') && htmlSrc.includes('css/battle-v3.css?v=50') &&
+  /1.3.246/.test(swSrc));
 
 report('S2 A营暴击强化：普攻 critRate+0.30 / 暴伤 2.0·心流4.0 / 召唤物路径同步',
   /let attackCritRate = 0\.10 \+ 0\.2 \* \(player\.chargeLevel \|\| 0\);[\s\S]{0,120}const aCampCrit = player\.characterId === 'a_camp';[\s\S]{0,60}if \(aCampCrit\) attackCritRate \+= 0\.30;/.test(serverSrc) &&
@@ -91,7 +91,7 @@ report('S10 局内效果面板右侧化：showCardInfoDock 渲染进 card-info-d
 
 report('S11 角色商店贴图修复：.shop-avatar.piece-img 补 cover 填满',
   styleSrc.includes('.shop-avatar.piece-img') &&
-  /shop-avatar\.piece-img \{[\s\S]{0,200}background-size: cover;/.test(styleSrc));
+  /shop-avatar\.piece-img \{[\s\S]{0,200}background-size: cover(?: !important)?;/.test(styleSrc));
 
 // ============ U 系列：运行时 ============
 global.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
@@ -132,8 +132,8 @@ const T = window.LocalGameServer._test;
 
 // U2 SKIN_DEFINITIONS 精简后长度 3 + 贴图链路不受影响
 {
-  report('U2 皮肤定义 4 款（v32.82 新增罪烨下界领主）+ resolveCharacterImage 贴图链路正常',
-    T.SKIN_DEFINITIONS.length === 8 && // v33.34 新增4款皮肤（3通用击杀 + Chara杀戮之影）
+  report('U2 皮肤定义 9 款（v34.06 新增水墨破阵）+ resolveCharacterImage 贴图链路正常',
+    T.SKIN_DEFINITIONS.length === 9 && // v33.34 +4款（3击杀+Chara）；v34.06 新增水墨破阵=9款
     T.resolveCharacterImage({ equippedSkin: 'skin-steve-angry', character: { id: 'steve', image: 'images/steve.png' } }) === 'images/steve_angry.jpg' &&
     T.resolveCharacterImage({ equippedSkin: null, character: { id: 'steve', image: 'images/steve.png' } }) === 'images/steve.png');
 }

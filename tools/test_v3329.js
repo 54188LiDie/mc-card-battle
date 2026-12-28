@@ -20,14 +20,14 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.167', swSrc.includes('mc-card-battle-v1.3.167'));
-report('VER local-server.js?v=144', idxSrc.includes('js/local-server.js?v=144'));
-report('VER board.css?v=98', idxSrc.includes('css/board.css?v=98'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
+report('VER local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
+report('VER board.css?v=117', idxSrc.includes('css/board.css?v=117'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ================= 静态：血量特例 ================= */
 report('S1 Chara 血量特例源码存在',
-  /def\.id === 'chara'(\s*\|\|\s*def\.id === '[^']+')* \? 1 : HP_BALANCE_MULT/.test(srvSrc) &&
+  /def\.id === 'chara'(\s*\|\|\s*def\.id === '[^']+')*( \|\| def\.id === 'time_traveler')? \? 1 : HP_BALANCE_MULT/.test(srvSrc) &&
   srvSrc.includes('v33.29 Chara 血量特例'));
 
 /* ================= 静态：锐利特效 ================= */

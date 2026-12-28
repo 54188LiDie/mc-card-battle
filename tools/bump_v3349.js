@@ -18,7 +18,7 @@ replaceInFile('mobile-app/www/index.html', [
   ['js/local-server.js?v=137', 'js/local-server.js?v=142'],
   ['js/game.js?v=151', 'js/game.js?v=156'],
   ['css/board.css?v=94', 'css/board.css?v=96'],
-  ['css/battle-v3.css?v=31', 'css/battle-v3.css?v=33']
+  ['css/battle-v3.css?v=31', 'css/battle-v3.css?v=34']
 ]);
 
 // 2. sw.js
@@ -43,7 +43,7 @@ const pairs = [
   ['game.js?v=151', 'game.js?v=156'],
   ['game?v=151', 'game?v=155'],
   ['board.css?v=94', 'board.css?v=96'],
-  ['battle-v3.css?v=31', 'battle-v3.css?v=33'],
+  ['battle-v3.css?v=31', 'battle-v3.css?v=34'],
   ['mc-card-battle-v1.3.160', 'mc-card-battle-v1.3.165'],
   ['1.3.160', '1.3.165'],
   ['1\\.3\\.160', '1\\.3\\.161'],

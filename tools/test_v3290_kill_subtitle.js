@@ -54,7 +54,7 @@ report('S4 showKillSubtitle 入口自身过滤，队友/敌人击杀不会改 DO
 
 report('S5 kill_feedback：调用字幕；「💀击杀!」跳字改为仅玩家击杀；其余特效保持不变',
   /case 'kill_feedback':[\s\S]{0,2200}if \(isPlayerKill\(d\)\) showSkillFloatText\(d\.victimId, '💀击杀!', 'skill-ultimate-golden'\)/.test(gameSrc) &&
-  /case 'kill_feedback':[\s\S]{0,2200}showKillSubtitle\(d\)/.test(gameSrc) &&
+  /case 'kill_feedback':[\s\S]{0,3200}showKillSubtitle\(d\)/.test(gameSrc) &&
   gameSrc.includes("createFireworkBurst(d.victimId, true)") &&
   gameSrc.includes("bc.classList.add('kill-flash')") &&
   gameSrc.includes("kel.classList.add('kill-pulse')") &&
@@ -73,11 +73,11 @@ report('S8 字幕重启动画用双 rAF，函数体内不读布局尺寸',
   /requestAnimationFrame\(function \(\) \{\s*requestAnimationFrame/.test(subFn) &&
   !/void\s+\w+\.offsetWidth/.test(subFn), {});
 
-report('S9 版本号：local-server?v=91 / game?v=105 / board.css?v=98 / sw 1.3.167',
-  htmlSrc.includes('js/local-server.js?v=144') &&
-  htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('css/board.css?v=98') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.167'"), {});
+report('S9 版本号：local-server?v=91 / game?v=105 / board.css?v=117 / sw 1.3.246',
+  htmlSrc.includes('js/local-server.js?v=194') &&
+  htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('css/board.css?v=117') &&
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"), {});
 
 report('S10 暴露可观测测试钩子 __killSubtitle',
   /window\.__killSubtitle\s*=\s*\{[\s\S]{0,180}isPlayerKill: isPlayerKill, show: showKillSubtitle, hide: hideKillSubtitle/.test(gameSrc), {});

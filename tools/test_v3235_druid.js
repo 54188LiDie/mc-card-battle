@@ -47,9 +47,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 console.log('\n---------- S 系列：源码断言 ----------');
 
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / battle-v3?v=10 / sw 1.3.167）',
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('css/board.css?v=98') && htmlSrc.includes('css/battle-v3.css?v=33') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.167'"));
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / battle-v3?v=10 / sw 1.3.246）',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/battle-v3.css?v=50') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.246'"));
 
 report('S2 德鲁伊定义：射手 epic 攻3甲2血40距4 + 四技能 + 大招 + 被动自然亲和',
   serverSrc.includes("'druid': { id: 'druid', name: '德鲁伊', rarity: 'epic', icon: '🌿', class: '射手', image: 'images/druid.jpg', hp: 40, maxHp: 40, attack: 3") &&
@@ -60,7 +60,7 @@ report('S2 德鲁伊定义：射手 epic 攻3甲2血40距4 + 四技能 + 大招 
   serverSrc.includes("ultimate: { id: 'nature_blessing', name: '万物有灵', cd: 6"));
 
 report('S3 AI三处：AI_CHAR_POOL / 商店 / AI_SKILL_PRIORITY + getSkillRange',
-  /'drowned_king', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?\]/.test(serverSrc) &&
+  /'drowned_king', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(serverSrc) &&
   serverSrc.includes("{ id: 'druid', name: '德鲁伊', rarity: 'epic', icon: '🌿', price: 250") &&
   serverSrc.includes("'poison_arrow': 1, 'summon_spirits': 2, 'growth': 3, 'nature_blessing': 4") &&
   serverSrc.includes("'poison_arrow': 4, 'growth': 1, 'summon_spirits': 0, 'nature_blessing': 0"));
@@ -162,6 +162,8 @@ window.__t = {
     me.hp = 999; me.maxHp = 999; foe.hp = 200; foe.maxHp = 200; foe.armor = 0; foe.shield = 0;
     me.effects = []; foe.effects = []; me.hand = []; foe.hand = [];
     me.conductive = 0; foe.conductive = 0; me.shield = 0; me.armor = 0; me.hasIceShield = false;
+    // v34.04 技能可暴击：机制测试关闭技能暴击，保持精确伤害断言确定性
+    me.__noSkillCrit = true; foe.__noSkillCrit = true;
     me.characterId = 'druid';
     me.elemHitCounters = {}; foe.elemHitCounters = {};
     foe._elemBurstTurn = -1; me._elemBurstTurn = -1;
@@ -226,8 +228,8 @@ async function makeGame(page, charId) {
     const me = window.__t.me(room);
     return { id: me.characterId, atk: me.attack, hp: me.hp, maxHp: me.maxHp, range: me.attackRange, armor: me.armor };
   });
-  report('U1 出生面板：攻3/血60(v32.49x1.5)/距4/甲2',
-    u1.id === 'druid' && u1.atk === 3 && u1.hp === 60 && u1.maxHp === 60 && u1.range === 4 && u1.armor === 2, JSON.stringify(u1));
+  report('U1 出生面板：攻5(v34.32射手+60%)/血60(v32.49x1.5)/距4/甲2',
+    u1.id === 'druid' && u1.atk === 5 && u1.hp === 60 && u1.maxHp === 60 && u1.range === 4 && u1.armor === 2, JSON.stringify(u1));
 
   // U2 毒箭：15自然伤+中毒1×5回合+CD2
   const u2 = await page.evaluate(() => {
@@ -257,7 +259,7 @@ async function makeGame(page, charId) {
   });
   report('U3 生长：周围8格全部森林+CD5', u3.forestCount === 8 && u3.cd === 5, JSON.stringify(u3));
 
-  // U4 协同（v32.36削弱）：4个空森林格 → 最多召唤2个（离自己最近的）；CD3
+  // U4 协同（v33.79 改为3只）：4个空森林格 → 最多召唤3个（离自己最近的）；CD3
   const u4 = await page.evaluate(() => {
     const T = window.__t.T(); const room = window.__t.room('1v1');
     const { st, me, foe } = window.__t.base(room);
@@ -270,8 +272,8 @@ async function makeGame(page, charId) {
     const spirits = st.summons.filter(s => s.type === 'spirit_archer');
     return { count: spirits.length, positions: spirits.map(s => s.position.x + ',' + s.position.y), atk: spirits[0] ? spirits[0].attack : 0, hp: spirits[0] ? spirits[0].hp : 0, range: spirits[0] ? spirits[0].range : 0, cd: me.skillCooldowns['summon_spirits'] };
   });
-  report('U4 协同：4空森林格最多召唤2精灵（最近优先）+CD3',
-    u4.count === 2 && u4.atk === 2 && u4.hp === 6 && u4.range === 4 && u4.cd === 3, JSON.stringify(u4));
+  report('U4 协同：4空森林格最多召唤3精灵（v33.79，最近优先）+CD3',
+    u4.count === 3 && u4.atk === 2 && u4.hp === 6 && u4.range === 4 && u4.cd === 3, JSON.stringify(u4));
 
   // U5 精灵行动：4格内攻击+命中附加中毒；召唤物目标走 applySummonDamage
   const u5 = await page.evaluate(() => {

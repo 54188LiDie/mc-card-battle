@@ -11,7 +11,7 @@ const replacements = [
   ['board.css?v=70', 'board.css?v=71'],
   ['style.css?v=8', 'style.css?v=9'],
   ['audio.js?v=22', 'audio.js?v=23'],
-  ['daily.js?v=1', 'daily.js?v=3'],
+  ['daily.js?v=1', 'daily.js?v=4'],
   ['1.3.118', '1.3.119'],
 ];
 

@@ -147,7 +147,7 @@ function report(name, ok, detail) {
     window.__gosSkipStory = true; window.PVE.resetSave();
     return window.PVE.dexCount();
   });
-  report('D1 新存档图鉴为空（v33.44 第三幕扩至 48 种）', dex0.got === 0 && dex0.total === 48, JSON.stringify(dex0));
+  report('D1 新存档图鉴为空（v33.76 扩至 98 种）', dex0.got === 0 && dex0.total === 98, JSON.stringify(dex0));
 
   await page.evaluate(() => { window.PVE.enter(); window.PVE.closeModal(); });
   await page.waitForTimeout(300);
@@ -211,7 +211,7 @@ function report(name, ok, detail) {
       names: Array.from(document.querySelectorAll('#pve-tab-dex .pve-dex-name')).map(e => e.textContent)
     };
   });
-  report('D3 局外图鉴页可查看（48 张卡 / 2 张已解锁，v33.44 +7）', dexUi.active && dexUi.cards === 48 && dexUi.locked === 46,
+  report('D3 局外图鉴页可查看（98 张卡 / 2 张已解锁，v33.76 +34）', dexUi.active && dexUi.cards === 98 && dexUi.locked === 96,
     dexUi.names.join(','));
 
   const dexUrl = await page.evaluate(() => {

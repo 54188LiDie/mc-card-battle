@@ -41,7 +41,7 @@ report('S8 特效定时器受控清理（v33 Canvas引擎 rAF 单循环 + 清场
    gjSrc.includes('window.FX.clear()')), {});
 report('S9 onGameOver 调用清场（雷雨/字幕/特效）',
   (function () {
-    var m = gjSrc.match(/function onGameOver\(data\) \{([\s\S]{0,500})/);
+    var m = gjSrc.match(/function onGameOver\(data\) \{([\s\S]{0,1200})/);
     if (!m) return false;
     return m[1].includes('hideKillSubtitle()') && m[1].includes('syncWeatherAmbient(null)') && m[1].includes('clearAllFxTimers()');
   })(), {});

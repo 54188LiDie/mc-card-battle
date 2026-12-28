@@ -17,19 +17,19 @@ function report(name, ok, detail) {
   else { fail++; console.log('FAIL  ' + name + '  ' + (detail !== undefined ? JSON.stringify(detail) : '')); }
 }
 
-const gm = fs.readFileSync(path.join(WWW, 'js', 'game.js'), 'utf8');
-const srv = fs.readFileSync(path.join(WWW, 'js', 'local-server.js'), 'utf8');
+const gm = fs.readFileSync(path.join(WWW, 'js', 'game.js'), 'utf8').replace(/\r\n/g, '\n').replace(/\r\n/g, '\n');
+const srv = fs.readFileSync(path.join(WWW, 'js', 'local-server.js'), 'utf8').replace(/\r\n/g, '\n').replace(/\r\n/g, '\n');
 const css = fs.readFileSync(path.join(WWW, 'css', 'board.css'), 'utf8');
 const idx = fs.readFileSync(path.join(WWW, 'index.html'), 'utf8');
-const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
+const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8').replace(/\r\n/g, '\n');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER local-server.js?v=144', idx.includes('js/local-server.js?v=144'));
-report('VER game.js?v=158', idx.includes('js/game.js?v=158'));
-report('VER board.css?v=98', idx.includes('css/board.css?v=98'));
-report('VER sw 1.3.167', sw.includes('mc-card-battle-v1.3.167'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER local-server.js?v=194', idx.includes('js/local-server.js?v=194'));
+report('VER js/game.js?v=221', idx.includes('js/game.js?v=221'));
+report('VER board.css?v=117', idx.includes('css/board.css?v=117'));
+report('VER sw 1.3.246', sw.includes('mc-card-battle-v1.3.246'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ============ A. 电脑端按键 ============ */
 report('A1 统一 MISS 入口 respondSansMiss 存在并被导出',
@@ -60,12 +60,12 @@ report('B3 保留五层结构兼容历史断言（JS innerHTML 未删）',
   /el\.innerHTML = '<i class="csw-trail"><\/i><i class="csw-core"><\/i>'/.test(gm));
 
 /* ============ C. 大招斩击节奏 ============ */
-report('C1 服务端批次间隔 500ms（sBatch * 500）', srv.includes('var batchDelay = sBatch * 300'));
+report('C1 服务端批次间隔 500ms（sBatch * 500）', srv.includes('var batchDelay = sBatch * CHARA_GENOCIDE_BATCH_MS'));
 report('C2 前端斩击节点按生命周期清理（v33.40 统一 760+delay）',
-  gm.includes('var cleanupMs = 760 + (delay || 0);') &&
+  gm.includes('var cleanupMs = 480 + (delay || 0);') &&
   gm.includes("if (d.source === 'spin1') cleanupMs = 760 + (delay || 0);") &&
   gm.includes('setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, cleanupMs);'));
-report('C3 CSS 红黑斩击动画 .5s（v33.40 统一 0.5s 演出）', css.includes('animation: charaRedBlackSlash .3s ease-out forwards'));
+report('C3 CSS 红黑斩击动画 .5s（v33.40 统一 0.5s 演出）', css.includes('animation: charaRedBlackSlash .22s ease-out forwards'));
 report('C4 保留 12 道分批计划与 seq 错峰',
   srv.includes('var slashBatchPlan = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]') &&
   srv.includes('seq: i,') &&
@@ -92,15 +92,16 @@ report('D8 公共成功函数真人与 AI 共用',
 report('D9 AI 闪避计数按 state.turn 重置',
   srv.includes('target._aiSansMissTurn !== state.turn') &&
   srv.includes('target._aiSansMissUsed = 0;'));
-report('D10 applyDamage 技能/卡牌路径对 AI 开放',
-  /target\.characterId === 'sans' && target\.alive && !sansMissIsLocked\(target\)\)/.test(srv));
+report('D10 applyDamage 技能/卡牌路径对 AI 开放（v33.96 泛化 isMissResponseTarget）',
+  /!opts\.noMissPrompt && state &&\s*isMissResponseTarget\(target\) && !sansMissIsLocked\(target\)/.test(srv));
 report('D11 gameOver 后不闪避', srv.includes('if (state._gameOver || !state.started) return false;'));
 report('D12 AI 测试钩子导出',
   srv.includes('tryAISansMiss: tryAISansMiss,') && srv.includes('tryUseSkill: tryUseSkill,'));
 
 /* ============ E. MISS 窗口 0.3s ============ */
-report('E1 sansMissWindowMs 普通 300ms / 审判 1000ms',
+report('E1 sansMissWindowMs 普通 300ms / 审判 1000ms（v33.96 含李蝶一号 500ms）',
   /if \(!player\) return 300;/.test(srv) &&
+  /if \(player\.characterId === 'lidie1'\) return 500;/.test(srv) &&
   /return \(player\.judgementTurns > 0\) \? 1000 : 300;/.test(srv));
 
 /* ============ F. 拉回动画 + 旋刀延迟 ============ */

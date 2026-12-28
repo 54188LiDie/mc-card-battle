@@ -25,9 +25,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 /* ==================== S 系列：静态断言 ==================== */
 report('S1 版本 bump（v33.44）',
-  htmlSrc.includes('game.js?v=158') && htmlSrc.includes('local-server.js?v=144') &&
-  htmlSrc.includes('js/pve.js?v=43') && htmlSrc.includes('pve.css?v=33') &&
-  swSrc.includes('1.3.167'));
+  htmlSrc.includes('js/game.js?v=221') && htmlSrc.includes('local-server.js?v=194') &&
+  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('pve.css?v=43') &&
+  swSrc.includes('1.3.246'));
 
 // --- 地狱模式 ---
 report('S2 前端地狱常量与解锁函数',
@@ -144,12 +144,13 @@ report('U6 地狱 BOSS 攻/甲显著高于困难', (() => {
 })());
 
 // ---------- 副本分组运行时 ----------
-report('U7 主线 8 章 + 副本 4 组（v33.44 三幕）', (() => {
+report('U7 主线 9 章 + 副本 5 组（v33.76 三幕 + BOSS挑战）', (() => {
   const m = P.mainChapters(), d = P.dungeonChapters();
   const m1 = P.mainChapters(1), m2 = P.mainChapters(2), m3 = P.mainChapters(3);
   const d1 = P.dungeonChapters(1), d2 = P.dungeonChapters(2);
-  return m.length === 8 && d.length === 4 && m.every(c => !c.dungeon) && d.every(c => c.dungeon) &&
-    m1.length === 5 && m2.length === 2 && m3.length === 1 && d1.length === 2 && d2.length === 2;
+  const d3 = P.dungeonChapters(3);
+  return m.length === 9 && d.length === 5 && m.every(c => !c.dungeon) && d.every(c => c.dungeon) &&
+    m1.length === 5 && m2.length === 2 && m3.length === 2 && d1.length === 2 && d2.length === 2 && d3.length === 1;
 })());
 
 report('U8 主线前置跳过副本（7-1 前置为 4-5）', (() => {

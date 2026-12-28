@@ -22,11 +22,11 @@ const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER local-server.js?v=144', idx.includes('js/local-server.js?v=144'));
-report('VER game.js?v=158', idx.includes('js/game.js?v=158'));
-report('VER board.css?v=98', idx.includes('css/board.css?v=98'));
-report('VER sw 1.3.167', sw.includes('mc-card-battle-v1.3.167'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER local-server.js?v=194', idx.includes('js/local-server.js?v=194'));
+report('VER js/game.js?v=221', idx.includes('js/game.js?v=221'));
+report('VER board.css?v=117', idx.includes('css/board.css?v=117'));
+report('VER sw 1.3.246', sw.includes('mc-card-battle-v1.3.246'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ============ A. 大招逐刀动态百分比伤害 ============ */
 report('A1 新增逐刀延迟结算函数 applyCharaSlashLineDamage',
@@ -44,7 +44,7 @@ report('A4 每刀回调内重新读取目标当前血量（前刀掉血抬高后
   /scheduleCharaSlash\(state, function \(\) \{[\s\S]{0,700}damageFn: function \(t\)/.test(srv));
 report('A5 12 道斩击按顺序分批、同批错峰 220ms（v33.43 增强）',
   srv.includes('var slashBatchPlan = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];') &&
-  srv.includes('var batchDelay = sBatch * 300;') &&
+  srv.includes('var batchDelay = sBatch * CHARA_GENOCIDE_BATCH_MS;') &&
   srv.includes('var slashDelay = batchDelay + (sInBatch > 0 ? CHARA_GENOCIDE_INBATCH_MS : 0);'));
 report('A6 逐刀队列可调度/清扫（含测试 flush 钩子）',
   typeof srv === 'string' && srv.includes('function scheduleCharaSlash(state, fn, delay)') &&
@@ -59,7 +59,7 @@ report('A7 CD 减免判定推迟到最后一道斩击之后',
 
 /* ============ B. 斩击 0.5s 演出 ============ */
 report('B1 红黑斩击动画时长 0.5s 且从 scaleX(0) 完全不可见起手',
-  css.includes('animation: charaRedBlackSlash .3s ease-out forwards;') &&
+  css.includes('animation: charaRedBlackSlash .22s ease-out forwards;') &&
   /@keyframes charaRedBlackSlash \{[\s\S]{0,220}0%[\s\S]{0,160}scaleX\(0\)/.test(css));
 report('B2 0.5s 内刀身变粗（scaleY 递增）并在末帧淡出',
   /@keyframes charaRedBlackSlash \{[\s\S]{0,700}scaleY\(1\.4\)/.test(css) &&
@@ -73,7 +73,7 @@ report('B4 杀戮之影皮肤斩击同样 0.5s 且从不可见到变粗',
   /@keyframes charaShadowSlash \{[\s\S]{0,640}scaleY\(1\.5\)/.test(css));
 report('B5 前端 spin1 不再单独保留 1 秒（统一 760ms 清理）',
   gm.includes('var slashLife = d.life || 500;') &&
-  gm.includes('var cleanupMs = 760 + (delay || 0);') &&
+  gm.includes('var cleanupMs = 480 + (delay || 0);') &&
   gm.includes("if (d.source === 'spin1') cleanupMs = 760 + (delay || 0);") &&
   !gm.includes('cleanupMs = 1160 + (delay || 0);'));
 

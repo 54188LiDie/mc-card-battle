@@ -15,9 +15,9 @@ const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'u
 const img = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/zuiye.jpg'));
 
 // ============ S 系列：源码 ============
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.167）',
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('css/board.css?v=98') && /1.3.167/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.246）',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('css/board.css?v=117') && /1.3.246/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
 report('S2 角色定义：罪烨 战士 攻4甲3血50距2 + 三技能 + 大招崅炎 + 贴图',
   serverSrc.includes("'zui_ye': { id: 'zui_ye', name: '罪烨', rarity: 'epic', icon: '🔥', class: '战士'") &&
   serverSrc.includes('hp: 50, maxHp: 50, attack: 4') && serverSrc.includes('armor: 3, skill:') &&
@@ -25,7 +25,7 @@ report('S2 角色定义：罪烨 战士 攻4甲3血50距2 + 三技能 + 大招�
   serverSrc.includes("id: 'ember_ghost'") && serverSrc.includes("id: 'jun_yan_armor'") &&
   serverSrc.includes("image: 'images/zuiye.jpg'") && img);
 report('S3 AI三处：AI_CHAR_POOL / 商店列表 / 射程表 + 优先级表',
-  /'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?\]/.test(serverSrc) &&
+  /'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(serverSrc) &&
   serverSrc.includes("id: 'zui_ye', name: '罪烨', rarity: 'epic', icon: '🔥', price: 250") &&
   serverSrc.includes("'flame_slash': 2, 'ash_burn': 3, 'ember_ghost': 0, 'jun_yan_armor': 0") &&
   serverSrc.includes("'flame_slash': 1, 'ash_burn': 2, 'ember_ghost': 4, 'jun_yan_armor': 2"));
@@ -100,6 +100,7 @@ function mkRoom() {
   foe.characterId = 'steve'; foe.character = T.createCharacterTemplate('steve');
   const def = T.CHARACTER_DEFINITIONS.zui_ye;
   me.maxHp = def.hp; me.hp = def.hp; me.attack = def.attack; me.armor = def.armor; me.attackRange = def.attackRange;
+  me.__noSkillCrit = true; // v34.25：关闭技能暴击随机，保证精确伤害断言稳定
   return { room, state, me, foe };
 }
 function cleanup(st, me, foe) {

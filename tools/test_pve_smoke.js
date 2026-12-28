@@ -42,31 +42,42 @@ function report(name, ok, detail) {
     stages: window.PVE ? window.PVE.STAGES.length : 0,
     chars: window.PVE ? window.PVE.allCharDefs().length : 0,
     starDmg: window.PVE ? JSON.stringify(window.PVE.STAR_DMG) : '',
-    screens: ['playmode-select', 'gos-home', 'game-screen', 'pve-modal'].map(id => !!document.getElementById(id))
+    screens: ['playmode-select', 'pve-home', 'gos-home', 'game-screen', 'pve-modal'].map(id => !!document.getElementById(id))
   }));
   report('S1 window.PVE 已挂载 + 玩法选择入口存在', src.hasPVE && src.hasPlayMode);
-  report('S2 四个 PVE 屏幕 DOM 齐全', src.screens.every(Boolean), JSON.stringify(src.screens));
-  report('S3 关卡数量 49 关（含第三幕白银之城五关）', src.stages === 49, 'stages=' + src.stages);
+  report('S2 五个 PVE 相关屏幕 DOM 齐全', src.screens.every(Boolean), JSON.stringify(src.screens));
+  report('S3 关卡数量 64 关（含第三幕白银之城五关）', src.stages === 64, 'stages=' + src.stages);
   report('S4 角色池来自 CHARACTER_DEFINITIONS', src.chars >= 8, 'chars=' + src.chars);
   report('S5 星级伤害倍率 3★1.0 / 4★1.2 / 5★1.35 / 6★1.5', src.starDmg === '{"3":1,"4":1.2,"5":1.35,"6":1.5}', src.starDmg);
 
   // ---------- E 系列：入口分流 ----------
   await page.evaluate(() => { window.PVE.resetSave(); window.showScreen('main-menu'); });
   await page.waitForTimeout(300);
-  await page.evaluate(() => { window.showPlayModeSelect(); });
+  await page.evaluate(() => { window.showPvpMode(); });
   await page.waitForTimeout(400);
   const pm = await page.evaluate(() => {
     const el = document.getElementById('playmode-select');
     return {
       active: el.classList.contains('active'),
       cards: el.querySelectorAll('.playmode-card').length,
-      pvpOnclick: (el.querySelector('.playmode-pvp') || {}).getAttribute ? el.querySelector('.playmode-pvp').getAttribute('onclick') : '',
-      pveOnclick: el.querySelector('.playmode-pve').getAttribute('onclick')
+      pvpOnclick: (el.querySelector('.playmode-pvp') || {}).getAttribute ? el.querySelector('.playmode-pvp').getAttribute('onclick') : ''
     };
   });
-  report('E1 玩法选择屏可见 + 两张卡（PVP/PVE）', pm.active && pm.cards === 2, 'cards=' + pm.cards);
+  report('E1 PVP 模式中心可见 + 开始游戏卡', pm.active && pm.cards >= 1, 'cards=' + pm.cards);
   report('E2 PVP 卡分流到排位/休闲选择', /showPvpQueueSelect/.test(pm.pvpOnclick), pm.pvpOnclick);
-  report('E3 PVE 卡分流到 PVE.enter()', /PVE\.enter/.test(pm.pveOnclick), pm.pveOnclick);
+
+  await page.evaluate(() => { window.showPveMode(); });
+  await page.waitForTimeout(350);
+  const pveHome = await page.evaluate(() => {
+    const el = document.getElementById('pve-home');
+    return {
+      active: el.classList.contains('active'),
+      pveOnclick: (el.querySelector('.playmode-pve') || {}).getAttribute ? el.querySelector('.playmode-pve').getAttribute('onclick') : '',
+      hasGacha: el.textContent.includes('共鸣'),
+      hasCharShop: el.textContent.includes('角色商店')
+    };
+  });
+  report('E3 PVE 模式中心独立且共鸣入口在内', pveHome.active && /PVE\.enter/.test(pveHome.pveOnclick) && pveHome.hasGacha && !pveHome.hasCharShop, pveHome);
 
   // ---------- 存档 & 进入 PVE ----------
   await page.evaluate(() => { window.PVE.enter(); });
@@ -314,11 +325,11 @@ function report(name, ok, detail) {
     // 退出回首页
     window.PVE.exit();
     return {
-      home: document.getElementById('main-menu').classList.contains('active'),
+      home: document.getElementById('pve-home').classList.contains('active'),
       pveGone: !document.getElementById('gos-home').classList.contains('active')
     };
   });
-  report('U2 退出 PVE 正确回到首页', u2.home && u2.pveGone, JSON.stringify(u2));
+  report('U2 退出 PVE 正确回到 PVE 模式中心', u2.home && u2.pveGone, JSON.stringify(u2));
 
   report('P0 页面无 JS 错误', errs.length === 0, errs.slice(0, 2).join(' | '));
 

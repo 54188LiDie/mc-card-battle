@@ -14,19 +14,19 @@ function report(name, ok, detail) {
   else { fail++; console.log('FAIL  ' + name + '  ' + (detail !== undefined ? JSON.stringify(detail) : '')); }
 }
 
-const gm = fs.readFileSync(path.join(WWW, 'js', 'game.js'), 'utf8');
-const srv = fs.readFileSync(path.join(WWW, 'js', 'local-server.js'), 'utf8');
+const gm = fs.readFileSync(path.join(WWW, 'js', 'game.js'), 'utf8').replace(/\r\n/g, '\n').replace(/\r\n/g, '\n');
+const srv = fs.readFileSync(path.join(WWW, 'js', 'local-server.js'), 'utf8').replace(/\r\n/g, '\n').replace(/\r\n/g, '\n');
 const css = fs.readFileSync(path.join(WWW, 'css', 'board.css'), 'utf8');
 const idx = fs.readFileSync(path.join(WWW, 'index.html'), 'utf8');
-const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
+const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8').replace(/\r\n/g, '\n');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER local-server.js?v=144', idx.includes('js/local-server.js?v=144'));
-report('VER game.js?v=158', idx.includes('js/game.js?v=158'));
-report('VER board.css?v=98', idx.includes('css/board.css?v=98'));
-report('VER sw 1.3.167', sw.includes('mc-card-battle-v1.3.167'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER local-server.js?v=194', idx.includes('js/local-server.js?v=194'));
+report('VER js/game.js?v=221', idx.includes('js/game.js?v=221'));
+report('VER board.css?v=117', idx.includes('css/board.css?v=117'));
+report('VER sw 1.3.246', sw.includes('mc-card-battle-v1.3.246'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ============ A. 斩击角度/跨度 ============ */
 report('A1 服务端广播原始 angle/span（未 clamp）',
@@ -49,14 +49,14 @@ report('A5 仍使用 clamp 坐标仅作 fallback，不再直接反推角度',
 
 /* ============ B. 相机保护窗口 ============ */
 report('B1 暗幕 1.5s 收起与相机解锁解耦',
-  /\}, 1500\);/.test(gm) &&
+  /\}, 1100\);/.test(gm) &&
   gm.includes("if (cine) { cine.classList.remove('active'); cine.classList.remove('ult-cine-flash'); }") &&
-  gm.includes("State._ultCamActive = false;\n      State._camInteractUntil = 0;\n    }, 4400);"));
+  gm.includes("State._ultCamActive = false;\n      State._camInteractUntil = 0;\n    }, 3000);"));
 report('B2 保护窗口覆盖最后一道斩击 3500ms + 演出',
-  srv.includes('var batchDelay = sBatch * 300;') &&
+  srv.includes('var batchDelay = sBatch * CHARA_GENOCIDE_BATCH_MS;') &&
   srv.includes("slashBatchPlan = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]") &&
   gm.includes('chara_ult_caster camera stable until all 12 slashes') === false &&
-  gm.includes('}, 4400);'));
+  gm.includes('}, 3000);'));
 report('B3 推近仍为无动画瞬间切镜 + 同步 fx 缩放',
   gm.includes('centerCameraOnPiece(el, Math.max(1.25, z0 * 1.15), false);') &&
   gm.includes('syncFxScaleToZoom();'));

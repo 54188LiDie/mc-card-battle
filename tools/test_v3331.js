@@ -25,13 +25,13 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.167', swSrc.includes('mc-card-battle-v1.3.167'));
-report('VER local-server.js?v=144', idxSrc.includes('js/local-server.js?v=144'));
-report('VER game.js?v=158', idxSrc.includes('js/game.js?v=158'));
-report('VER fx-engine.js?v=5', idxSrc.includes('js/fx-engine.js?v=5'));
+report('VER SW v1.3.246', swSrc.includes('mc-card-battle-v1.3.246'));
+report('VER local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
+report('VER js/game.js?v=221', idxSrc.includes('js/game.js?v=221'));
+report('VER fx-engine.js?v=9', idxSrc.includes('js/fx-engine.js?v=9'));
 report('VER story-cg.js?v=2', idxSrc.includes('js/story-cg.js?v=2'));
-report('VER board.css?v=98', idxSrc.includes('css/board.css?v=98'));
-report('VER PC 33.55.0', pkg.version === '33.55.0');
+report('VER board.css?v=117', idxSrc.includes('css/board.css?v=117'));
+report('VER PC 34.32.0', pkg.version === '34.32.0');
 
 /* ============ A. story-cg.js ============ */
 report('A1 统一 dispose 存在且被 finishAndClose 调用（修复正常关闭 keydown 泄漏）',

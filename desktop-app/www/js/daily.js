@@ -46,6 +46,10 @@
     { kind: 'character', id: 'sans',           name: 'Sans',         icon: '💀', cost: 6, legendary: true },
     { kind: 'character', id: 'chara',          name: 'Chara',        icon: '🗡️', cost: 6, legendary: true },
     { kind: 'character', id: 'banana_cat',     name: 'GOS会长香蕉猫', icon: '🐱', cost: 6, legendary: true },
+    // v33.62 蛇刃Him：战令勋章专属兑换（售价 7）
+    { kind: 'character', id: 'snake_him',       name: '蛇刃Him',        icon: '🐍', cost: 7, legendary: true },
+    // v33.97 李蝶一号分身：6★传说，战令勋章兑换（售价 6，与 Sans/Chara/香蕉猫同档）
+    { kind: 'character', id: 'lidie1',          name: '李蝶一号分身',   icon: '🥋', cost: 6, legendary: true },
     // 皮肤
     { kind: 'skin', id: 'skin-steve-angry',      name: '愤怒的史蒂夫', icon: '😤', cost: 2 },
     { kind: 'skin', id: 'skin-enderdragon-mcwar',name: 'MC战纪·末影龙',icon: '🦇', cost: 3 },

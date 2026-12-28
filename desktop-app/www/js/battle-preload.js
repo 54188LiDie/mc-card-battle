@@ -15,7 +15,7 @@
   var CORE_IMGS = [
     'steve.png', 'alex.jpg', 'golem.jpg', 'creeper.jpg', 'zombie.jpg',
     'wither.jpg', 'ender_dragon.jpg', 'villager_king.jpg', 'ch7_entry_cg.jpg',
-    'lidie2.jpg', 'zuiye.jpg', 'drowned_king.jpg', 'entity303_form1.jpg',
+    'lidie2.jpg', 'lidie3.jpg', 'zuiye.jpg', 'drowned_king.jpg', 'drowned_king_wargod.jpg', 'entity303_form1.jpg',
     'boss_storm_p1.jpg', 'splash-logo.png'
   ];
 

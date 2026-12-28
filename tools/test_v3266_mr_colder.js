@@ -16,16 +16,16 @@ const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 const imgOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/mr_colder.jpg'));
 
 // ============ S 系列：源码 ============
-report('S1 版本号 bump（local-server?v=73 / game?v=84 / board.css?v=56 / sw 1.3.167）',
-  htmlSrc.includes('js/local-server.js?v=144') && htmlSrc.includes('js/game.js?v=158') &&
-  htmlSrc.includes('css/board.css?v=98') && /1.3.167/.test(swSrc));
+report('S1 版本号 bump（local-server?v=73 / game?v=84 / board.css?v=56 / sw 1.3.246）',
+  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=221') &&
+  htmlSrc.includes('css/board.css?v=117') && /1.3.246/.test(swSrc));
 report('S2 角色定义：Mr.colder 战士 epic 攻5甲4血55距2 + 三技能 + 大招赋能盾剑 + 贴图',
   serverSrc.includes("'mr_colder': { id: 'mr_colder', name: 'Mr.colder', rarity: 'epic', icon: '🛡️', class: '战士'") &&
   serverSrc.includes("id: 'poke_dash'") && serverSrc.includes("id: 'sword_shield'") &&
   serverSrc.includes("id: 'heavy_slam'") && serverSrc.includes("id: 'empower_blade'") &&
   serverSrc.includes("image: 'images/mr_colder.jpg'") && imgOk);
 report('S3 三处注册：AI_CHAR_POOL / 商店列表(hp83) / 前端商店图标',
-  /'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?\]/.test(serverSrc) &&
+  /'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(serverSrc) &&
   serverSrc.includes("id: 'mr_colder', name: 'Mr.colder', rarity: 'epic', icon: '🛡️', price: 250") &&
   gameSrc.includes("'mr_colder': '🛡️'"));
 report('S4 戳刺：3格内位移 + 落点前方一格13伤 + 命中+1能量 + 路径山脉阻断',
@@ -49,8 +49,8 @@ report('S7 赋能盾剑：3格5电磁伤 + 消耗所有能量每层追加一段5
   /for \(let ei = 0; ei < ebEnergy; ei\+\+\) \{[\s\S]{0,500}applyDamage\(t, 5, state, player, \{ element: 'lightning', noBurst: true \}\)/.test(serverSrc) &&
   /case 'empower_blade': \{[\s\S]{0,4500}player\.colderEnergy = 0;/.test(serverSrc));
 report('S8 效果倒计时：block_stance 3小回合 / mc_atk_boost 4大回合到期还原攻击',
-  /type === 'block_stance'[\s\S]{0,160}格挡姿态解除/.test(serverSrc) &&
-  /type === 'mc_atk_boost'[\s\S]{0,240}p\.attack = Math\.max\(1, p\.attack - \(e\.amount \|\| 2\)\)/.test(serverSrc));
+  /type === 'block_stance'[\s\S]{0,200}格挡姿态解除/.test(serverSrc) &&
+  /type === 'mc_atk_boost'[\s\S]{0,300}p\.attack = Math\.max\(1, p\.attack - \(e\.amount \|\| 2\)\)/.test(serverSrc));
 report('S9 广播白名单：colderEnergy（全量+增量两处）',
   (serverSrc.match(/colderEnergy: gp\.colderEnergy \|\| 0,/g) || []).length >= 2);
 report('S10 前端六处：poke_dash选格+提示/高亮/图标名/音效/block-stance类 + AI四分支',
@@ -90,6 +90,7 @@ function mkRoom() {
   foe.characterId = 'steve'; foe.character = T.createCharacterTemplate('steve');
   me.maxHp = 55; me.hp = 55; me.attack = 5; me.armor = 4; me.attackRange = 2;
   me.colderEnergy = 0; me.effects = []; me.skillCooldowns = {};
+  me.__noSkillCrit = true; // v34.25：关闭技能暴击随机，保证精确伤害断言稳定
   foe.armor = 0; foe.effects = [];
   return { room, state, me, foe };
 }

@@ -261,6 +261,7 @@ body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
 }
 /* --- 左右信息栏：v32.53 浮在棋盘两侧（半透明，不抢地图空间）；v32.54 收窄让地图更大 --- */
 #game-screen .battle-left {
+  --dock-l: min(126px, 15vw);
   position: absolute;
   left: 4px;
   /* v32.90：严格落在顶栏与底栏之间（bottom 由 JS 按底栏实际高度动态对齐），
@@ -307,6 +308,7 @@ body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
    v32.89 防遮挡：右栏改为「顶栏之下、底栏之上」的带状布局，
    不再垂直居中穿越底栏；game.js 会按底栏实际高度动态覆盖 bottom（syncUltSlotSafeArea） */
 #game-screen .battle-right {
+  --dock-r: min(138px, 16vw);
   position: absolute;
   right: 4px;
   top: calc(env(safe-area-inset-top, 0px) + 58px);
@@ -688,7 +690,7 @@ body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
 
 /* v33.30 大招演出优化：暗幕径向光晕脉冲（弥补取消动画推近后的特写感） */
 #ult-cinematic.ult-cine-flash .ult-cine-vignette {
-  animation: ultCineFlash 1.5s ease-out forwards;
+  animation: ultCineFlash 1.1s ease-out forwards; /* v33.69 大招提速 1.5s→1.1s */
 }
 @keyframes ultCineFlash {
   0% { background: radial-gradient(ellipse at center, rgba(255,220,140,0) 12%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.5) 80%, rgba(0,0,0,0.78) 100%); }
@@ -1194,8 +1196,8 @@ body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
   #game-screen .battle-top-right { gap: 4px; flex-wrap: nowrap; }
   #game-screen .self-slot .player-panel { padding: 2px 4px; }
   /* v32.90 左侧栏适度加宽，让非己方角色的血条能看清数值（原来只有 ~37px） */
-  #game-screen .battle-left { width: min(136px, 16vw); }
-  #game-screen .battle-right { width: min(122px, 15vw); }
+  #game-screen .battle-left { width: min(136px, 16vw); --dock-l: min(136px, 16vw); }
+  #game-screen .battle-right { width: min(122px, 15vw); --dock-r: min(122px, 15vw); }
   #game-screen .battle-bottom { padding: 4px 8px calc(4px + env(safe-area-inset-bottom)); }
   #game-screen .player-panel { padding: 2px 4px; gap: 4px; }
   #game-screen .player-avatar-small { width: 24px; height: 24px; font-size: 15px; }
@@ -1241,8 +1243,8 @@ body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
 
 /* ============ PC 大屏（>1400px）放宽 ============ */
 @media (min-width: 1400px) {
-  #game-screen .battle-left { width: min(200px, 16vw); }
-  #game-screen .battle-right { width: min(210px, 17vw); }
+  #game-screen .battle-left { width: min(200px, 16vw); --dock-l: min(200px, 16vw); }
+  #game-screen .battle-right { width: min(210px, 17vw); --dock-r: min(210px, 17vw); }
   #game-screen .self-slot { max-width: 380px; }
   #game-screen .boss-slot { width: min(40vw, 520px); }
 }
@@ -1361,6 +1363,41 @@ body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
 .vfx-particle.vfx-blood {
   background: radial-gradient(circle, #ff8080 0%, #e02020 55%, #8a0e0e 100%);
   box-shadow: 0 0 7px 2px rgba(230, 40, 40, 0.75);
+}
+/* v33.66 大量伤害溅血：重击时喷出的红色血滴 + 地面血溅，屏幕空间长度只用 --fxm。
+   走 fxTake/parkLater 对象池；大颗下拉带重力弧线，小颗四散飞溅。 */
+.vfx-particle.vfx-blood-splash {
+  background: radial-gradient(circle at 38% 32%, #ff9a9a 0%, #e11a1a 46%, #7a0606 100%);
+  box-shadow: 0 0 8px 2px rgba(220, 25, 25, .85), 0 0 3px 1px rgba(120, 0, 0, .9);
+  width: calc(7px * var(--fxm)); height: calc(7px * var(--fxm));
+  border-radius: 60% 40% 55% 45% / 50% 55% 45% 50%;
+  animation: vfxBloodSplash var(--bsd, .78s) cubic-bezier(.14,.62,.3,1) forwards;
+}
+.vfx-particle.vfx-blood-splash.is-heavy {
+  width: calc(11px * var(--fxm)); height: calc(11px * var(--fxm));
+  box-shadow: 0 0 12px 3px rgba(230, 20, 20, .9), 0 0 4px 2px rgba(120, 0, 0, .95);
+}
+@keyframes vfxBloodSplash {
+  0%   { opacity: 0; transform: translate(calc(var(--dx, 0px) * .12), calc(var(--dy, 0px) * .12 - 6px)) scale(calc(.4 * var(--fxm))) rotate(0deg); }
+  14%  { opacity: 1; }
+  55%  { opacity: 1; transform: translate(calc(var(--dx, 0px) * .72), calc(var(--dy, 0px) * .72 - 10px)) scale(calc(1.15 * var(--fxm))) rotate(var(--br, 120deg)); }
+  100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(calc(.55 * var(--fxm))) rotate(var(--br, 220deg)); }
+}
+/* 命中中心血雾：短促红色径向扩散 */
+.vfx-blood-burst {
+  position: absolute; z-index: 67; pointer-events: none; border-radius: 50%;
+  width: calc(46px * var(--fxm)); height: calc(46px * var(--fxm));
+  margin: calc(-23px * var(--fxm)) 0 0 calc(-23px * var(--fxm));
+  background: radial-gradient(circle, rgba(255,90,90,.92) 0%, rgba(210,20,20,.72) 38%, rgba(120,0,0,.35) 62%, transparent 78%);
+  box-shadow: 0 0 22px rgba(220, 30, 30, .8);
+  opacity: 0;
+  animation: vfxBloodBurst .5s cubic-bezier(.12,.7,.3,1) forwards;
+}
+@keyframes vfxBloodBurst {
+  0%   { opacity: 0; transform: scale(calc(.2 * var(--fxm))); }
+  20%  { opacity: 1; transform: scale(calc(1.05 * var(--fxm))); }
+  42%  { opacity: .9; transform: scale(calc(.9 * var(--fxm))); }
+  100% { opacity: 0; transform: scale(calc(1.7 * var(--fxm))); }
 }
 /* 蓝色粒子 */
 .vfx-particle.vfx-blue {
@@ -1490,8 +1527,14 @@ body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
   animation: vfxSkillRing .9s cubic-bezier(.15, .7, .3, 1) forwards;
 }
 @keyframes vfxSkillRing {
-  0% { opacity: 0; transform: scale(.25); }
-  18% { opacity: .95; }
+  /* v33.66 力量感节奏：蓄力压缩 → 爆发冲击 → 顶点停顿 → 余韵消散 */
+  0%   { opacity: 0; transform: scale(.2); }
+  10%  { opacity: .55; transform: scale(.34); }
+  22%  { opacity: 1; transform: scale(.62); }
+  30%  { transform: scale(.58); }          /* 回弹：蓄力反冲 */
+  44%  { opacity: 1; transform: scale(1.35); }
+  55%  { transform: scale(1.22); }         /* 冲击顶点微顿 */
+  72%  { opacity: .7; transform: scale(1.95); }
   100% { opacity: 0; transform: scale(2.6); }
 }
 .vfx-skill-streak {
@@ -1504,9 +1547,12 @@ body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
   animation: vfxSkillStreak .62s ease-out forwards;
 }
 @keyframes vfxSkillStreak {
-  0% { opacity: 0; transform: rotate(var(--rot, -25deg)) scaleX(.15); }
-  28% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(var(--rot, -25deg)) scaleX(1.5); }
+  /* v33.66 打击感：极快出刃 → 命中定格 → 残影拉长 */
+  0%   { opacity: 0; transform: rotate(var(--rot, -25deg)) scaleX(.08); }
+  16%  { opacity: 1; transform: rotate(var(--rot, -25deg)) scaleX(.92); }
+  24%  { transform: rotate(var(--rot, -25deg)) scaleX(.86); }  /* 命中微顿 */
+  40%  { opacity: 1; transform: rotate(var(--rot, -25deg)) scaleX(1.28); }
+  100% { opacity: 0; transform: rotate(var(--rot, -25deg)) scaleX(1.6); }
 }
 /* 九系配色 */
 .vfx-skill-ring.vfx-slash, .vfx-skill-streak.vfx-slash { --vc: #e8f0ff; --vg: rgba(190, 215, 255, .78); }
@@ -1762,8 +1808,8 @@ body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
   #game-screen .boss-slot { width: min(44vw, 240px); }
 
   /* 左右信息栏收窄贴边，字体缩小但保留可滚动 */
-  #game-screen .battle-left { width: min(84px, 20vw); left: 2px; padding: 2px; }
-  #game-screen .battle-right { width: min(92px, 22vw); right: 2px; padding: 2px; }
+  #game-screen .battle-left { width: min(84px, 20vw); --dock-l: min(84px, 20vw); left: 2px; padding: 2px; }
+  #game-screen .battle-right { width: min(92px, 22vw); --dock-r: min(92px, 22vw); right: 2px; padding: 2px; }
   #game-screen .player-panel { padding: 2px 3px; gap: 3px; }
   #game-screen .player-avatar-small { width: 20px; height: 20px; font-size: 12px; }
   #game-screen .player-hp-bar { height: 9px; }
@@ -1789,31 +1835,61 @@ body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
   #game-screen .ult-slot .skill-btn { transform: none !important; }
 }
 
-/* ============ v33.50 八段时间系统 ============ */
+/* ============ v34.17 圆形日相/月相时钟：12点边框 + 日月相图片，无文字 ============ */
 .daynight-indicator {
-  display: inline-flex; align-items: center; gap: 2px;
-  font-size: 12px; font-weight: 700; line-height: 1;
-  padding: 3px 7px; border-radius: 10px; white-space: nowrap;
-  color: #ffe28a; background: linear-gradient(180deg, rgba(255,190,60,.28), rgba(255,150,40,.14));
-  border: 1px solid rgba(255,200,90,.45); text-shadow: 0 1px 2px rgba(0,0,0,.6);
+  --dn-size: clamp(56px, 9vh, 76px);
+  --dn-r: calc(var(--dn-size) / 2 - 4px);
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--dn-size); height: var(--dn-size);
+  flex: 0 0 var(--dn-size);
+  padding: 0; border-radius: 50%; box-sizing: border-box;
+  font-size: 0; white-space: nowrap;
+  border: 1px solid rgba(255,200,90,.55);
+  background: radial-gradient(circle at 50% 50%, rgba(34,26,54,.9), rgba(14,11,30,.96));
+  box-shadow: 0 0 8px rgba(255,190,80,.28), inset 0 0 8px rgba(255,200,90,.12);
 }
-.daynight-indicator[data-phase="dusk"] {
-  color: #ffc4a8; background: linear-gradient(180deg, rgba(255,120,70,.32), rgba(180,60,40,.18));
-  border-color: rgba(255,150,110,.5);
+.dn-clock-dots { position: absolute; inset: 0; pointer-events: none; }
+.dn-dot {
+  position: absolute; left: 50%; top: 50%;
+  width: 4px; height: 4px; margin: -2px 0 0 -2px;
+  border-radius: 50%; background: rgba(255,230,170,.3);
+  transform: rotate(calc(var(--i) * 30deg)) translateY(calc(-1 * var(--dn-r)));
+}
+.dn-dot.active {
+  width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px;
+  background: #ffe27a; box-shadow: 0 0 7px 2px rgba(255,210,90,.85);
+}
+.dn-clock-face {
+  position: absolute; inset: 18%;
+  border-radius: 50%; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.dn-phase-img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.daynight-indicator[data-phase="dusk"],
+.daynight-indicator[data-phase="dawn"] {
+  border-color: rgba(255,150,110,.55);
+  background: radial-gradient(circle at 50% 50%, rgba(62,28,44,.92), rgba(24,12,30,.96));
+  box-shadow: 0 0 8px rgba(255,120,70,.3), inset 0 0 8px rgba(255,140,90,.14);
+}
+.daynight-indicator[data-phase="dusk"] .dn-dot.active,
+.daynight-indicator[data-phase="dawn"] .dn-dot.active {
+  background: #ffa875; box-shadow: 0 0 6px 2px rgba(255,130,80,.85);
 }
 .daynight-indicator[data-phase="ziye"],
 .daynight-indicator[data-phase="midnight"] {
-  color: #cdd8ff; background: linear-gradient(180deg, rgba(120,140,255,.32), rgba(70,80,200,.18));
-  border-color: rgba(150,170,255,.5);
+  border-color: rgba(150,170,255,.55);
+  background: radial-gradient(circle at 50% 50%, rgba(26,34,74,.92), rgba(10,14,36,.96));
+  box-shadow: 0 0 8px rgba(130,155,255,.32), inset 0 0 8px rgba(150,175,255,.14);
 }
-.daynight-indicator[data-phase="dawn"] {
-  color: #ffd9b0; background: linear-gradient(180deg, rgba(255,170,100,.3), rgba(220,100,60,.16));
-  border-color: rgba(255,190,130,.5);
+.daynight-indicator[data-phase="ziye"] .dn-dot.active,
+.daynight-indicator[data-phase="midnight"] .dn-dot.active {
+  background: #cddaff; box-shadow: 0 0 6px 2px rgba(160,185,255,.9);
 }
 .daynight-indicator.daynight-flash { animation: daynightFlash .9s ease-out; }
 @keyframes daynightFlash {
   0% { transform: scale(1); filter: brightness(1); }
-  30% { transform: scale(1.22); filter: brightness(1.7); }
+  30% { transform: scale(1.18); filter: brightness(1.5); }
   100% { transform: scale(1); filter: brightness(1); }
 }
 /* 黑夜氛围：棋盘叠加淡冷色蒙层，不影响点击 */
@@ -1824,5 +1900,1151 @@ body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
   mix-blend-mode: multiply;
 }
 @media (orientation: portrait) {
-  .daynight-indicator { font-size: 10px; padding: 2px 5px; }
+  .daynight-indicator { --dn-size: 68px; }
+}
+
+/* ============================================================================
+ * v33.57 全角色通用技能特效精致化 / v33.65 表现力增强
+ * 坐标取自 pieceCenterInLayer（屏幕空间已含 zoom），长度类只 scale(var(--fxm))，
+ * 严禁再乘 --fxz（见项目铁律）。全部节点走 fxTake/parkLater 对象池，跨局自动清场。
+ * ========================================================================== */
+
+/* 0) v33.65 施法瞬间闪光：角色主色径向爆闪 + 白色高光核心 */
+.vfx-cast-flash {
+  position: absolute; z-index: 65; pointer-events: none; border-radius: 50%;
+  width: 56px; height: 56px; margin: -28px 0 0 -28px;
+  background: radial-gradient(circle, #fff 0%, var(--vc, #c9a8ff) 32%, transparent 72%);
+  box-shadow: 0 0 20px var(--vg, rgba(180,140,255,.8));
+  opacity: 0;
+  animation: vfxCastFlash .52s cubic-bezier(.12,.7,.3,1) forwards;
+}
+.vfx-cast-flash.is-ult { width: 76px; height: 76px; margin: -38px 0 0 -38px; animation-duration: .7s; }
+@keyframes vfxCastFlash {
+  /* v33.66 起手闪：极短蓄光 → 爆闪 → 二段余辉，强化力量感 */
+  0%   { opacity: 0; transform: scale(calc(.2 * var(--fxm))); }
+  9%   { opacity: .85; transform: scale(calc(.55 * var(--fxm))); }
+  15%  { opacity: 1; transform: scale(calc(1.05 * var(--fxm))); }
+  24%  { opacity: .55; transform: scale(calc(.86 * var(--fxm))); }
+  34%  { opacity: .95; transform: scale(calc(1.25 * var(--fxm))); }
+  100% { opacity: 0; transform: scale(calc(1.5 * var(--fxm))); }
+}
+
+/* 0b) v33.65 大招冲击波：双层外扩环，延迟于闪光，强化大招起手 */
+.vfx-ult-shock {
+  position: absolute; z-index: 66; pointer-events: none; border-radius: 50%;
+  width: 84px; height: 84px; margin: -42px 0 0 -42px;
+  border: 2px solid var(--vc, #c9a8ff);
+  box-shadow: 0 0 24px var(--vg, rgba(180,140,255,.8)), inset 0 0 18px var(--vg);
+  opacity: 0;
+  animation: vfxUltShock .95s cubic-bezier(.14,.68,.26,1) forwards;
+}
+.vfx-ult-shock::after {
+  content: ''; position: absolute; inset: 12px; border-radius: 50%;
+  border: 2px dashed var(--vc, #c9a8ff); opacity: .7;
+}
+@keyframes vfxUltShock {
+  /* v33.66 大招冲击波：双段推进（蓄→爆→回弹→再爆），层层递进 */
+  0%   { opacity: 0; transform: scale(calc(.28 * var(--fxm))); }
+  12%  { opacity: 1; transform: scale(calc(.7 * var(--fxm))); }
+  20%  { opacity: .9; transform: scale(calc(.62 * var(--fxm))); }  /* 回弹蓄势 */
+  40%  { opacity: 1; transform: scale(calc(1.35 * var(--fxm))); }
+  52%  { opacity: .7; transform: scale(calc(1.22 * var(--fxm))); }
+  74%  { opacity: .8; transform: scale(calc(1.9 * var(--fxm))); }
+  100% { opacity: 0; transform: scale(calc(2.2 * var(--fxm))); }
+}
+
+/* 1) 施法者脚底旋转符文阵：双层圆环 + 中心角色符号 */
+.vfx-rune {
+  position: absolute; z-index: 61; pointer-events: none;
+  width: 92px; height: 92px; margin: -46px 0 0 -46px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 25px; line-height: 1;
+  color: var(--vc, #c9a8ff);
+  text-shadow: 0 0 10px var(--vg, rgba(180,140,255,.8)), 0 0 20px var(--vg);
+  border-radius: 50%;
+  border: 2px solid var(--vc, #c9a8ff);
+  box-shadow:
+    0 0 20px var(--vg), inset 0 0 18px var(--vg),
+    inset 0 0 0 6px rgba(255,255,255,.06);
+  opacity: 0;
+  animation: vfxRuneSpin 1.1s cubic-bezier(.2,.7,.3,1) forwards;
+}
+.vfx-rune::before,
+.vfx-rune::after {
+  content: ''; position: absolute; border-radius: 50%; pointer-events: none;
+}
+.vfx-rune::before {
+  inset: 9px; border: 1px dashed var(--vc); opacity: .75;
+  animation: vfxRuneCounter 1.1s linear forwards;
+}
+.vfx-rune::after {
+  inset: -7px; border-top: 2px solid var(--vc); border-bottom: 2px solid var(--vc);
+  opacity: .5;
+}
+.vfx-rune.is-ult {
+  width: 118px; height: 118px; margin: -59px 0 0 -59px;
+  font-size: 32px; border-width: 3px;
+  animation-duration: 1.5s;
+}
+@keyframes vfxRuneSpin {
+  /* v33.66 符文阵：先顺时针压缩落下，命中瞬间反冲再逆旋，收尾减速 */
+  0%   { opacity: 0; transform: scale(calc(.28 * var(--fxm))) rotate(-55deg); }
+  14%  { opacity: .95; transform: scale(calc(.82 * var(--fxm))) rotate(-10deg); }
+  22%  { transform: scale(calc(.74 * var(--fxm))) rotate(6deg); }   /* 落地反冲 */
+  46%  { opacity: 1; transform: scale(calc(1.12 * var(--fxm))) rotate(62deg); }
+  70%  { opacity: .85; transform: scale(calc(1.26 * var(--fxm))) rotate(104deg); }
+  100% { opacity: 0; transform: scale(calc(1.35 * var(--fxm))) rotate(140deg); }
+}
+@keyframes vfxRuneCounter {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-300deg); }
+}
+
+/* 2) 施法者上升能量光柱：从脚下冲天，顶部消散 */
+.vfx-pillar {
+  position: absolute; z-index: 60; pointer-events: none;
+  width: 30px; height: 130px; margin: -110px 0 0 -15px;
+  background: linear-gradient(0deg,
+    var(--vg) 0%, transparent 14%,
+    var(--vg) 32%, rgba(255,255,255,.5) 58%, var(--vg) 76%, transparent 100%);
+  border-radius: 50% 50% 40% 40% / 12% 12% 60% 60%;
+  filter: blur(2px);
+  opacity: 0;
+  animation: vfxPillarRise .9s cubic-bezier(.25,.6,.35,1) forwards;
+}
+.vfx-pillar.is-ult {
+  width: 42px; height: 180px; margin: -150px 0 0 -21px;
+  filter: blur(3px) brightness(1.35);
+  animation-duration: 1.2s;
+}
+@keyframes vfxPillarRise {
+  /* v33.66 光柱：急速冲天 → 峰值微顿 → 缓慢收束 */
+  0%   { opacity: 0; transform: scaleY(calc(.12 * var(--fxm))) scaleX(calc(1.2 * var(--fxm))); }
+  16%  { opacity: .95; transform: scaleY(calc(.9 * var(--fxm))) scaleX(var(--fxm)); }
+  26%  { opacity: 1; transform: scaleY(calc(.82 * var(--fxm))) scaleX(calc(.92 * var(--fxm))); }
+  48%  { opacity: .8; transform: scaleY(calc(1.15 * var(--fxm))) scaleX(calc(.8 * var(--fxm))); }
+  72%  { opacity: .6; }
+  100% { opacity: 0; transform: scaleY(calc(1.25 * var(--fxm))) scaleX(calc(.6 * var(--fxm))) translateY(-12px); }
+}
+
+/* 3) 角色符号升腾：从脚下浮起并淡出，左右散开 */
+.vfx-sigil-rise {
+  position: absolute; z-index: 64; pointer-events: none;
+  font-size: 24px; line-height: 1;
+  color: var(--vc, #c9a8ff);
+  text-shadow: 0 0 12px var(--vg), 0 0 24px var(--vg);
+  opacity: 0;
+  animation: vfxSigilRise 1.5s cubic-bezier(.2,.65,.3,1) forwards;
+}
+.vfx-sigil-rise.is-ult { font-size: 30px; animation-duration: 1.8s; }
+@keyframes vfxSigilRise {
+  0%   { opacity: 0; transform: translate(0, 0) scale(calc(.5 * var(--fxm))); }
+  18%  { opacity: 1; }
+  72%  { opacity: .9; }
+  100% { opacity: 0; transform: translate(var(--sx, 0px), -78px) scale(calc(1.15 * var(--fxm))) rotate(18deg); }
+}
+
+/* 4) 命中十字冲击：目标处纵横两道光刃 + 中心爆点 */
+.vfx-hit-cross {
+  position: absolute; z-index: 63; pointer-events: none;
+  width: 96px; height: 96px; margin: -48px 0 0 -48px;
+  opacity: 0;
+}
+/* v33.65 命中外扩冲击环：角色主色双层扩散，补强命中层次 */
+.vfx-hit-halo {
+  position: absolute; z-index: 62; pointer-events: none; border-radius: 50%;
+  width: 54px; height: 54px; margin: -27px 0 0 -27px;
+  border: 2px solid var(--vc, #c9a8ff);
+  box-shadow: 0 0 16px var(--vg, rgba(180,140,255,.8)), inset 0 0 12px var(--vg);
+  opacity: 0;
+  animation: vfxHitHalo .68s cubic-bezier(.16,.7,.3,1) forwards;
+}
+.vfx-hit-halo.is-ult { width: 72px; height: 72px; margin: -36px 0 0 -36px; border-width: 3px; animation-duration: .82s; }
+@keyframes vfxHitHalo {
+  /* v33.66 命中环：快扩 → 顶点回弹 → 慢散，突出命中顿挫 */
+  0%   { opacity: 0; transform: scale(calc(.3 * var(--fxm))); }
+  14%  { opacity: 1; transform: scale(calc(1.1 * var(--fxm))); }
+  24%  { opacity: .9; transform: scale(calc(.98 * var(--fxm))); }
+  50%  { opacity: 1; transform: scale(calc(1.42 * var(--fxm))); }
+  100% { opacity: 0; transform: scale(calc(1.65 * var(--fxm))); }
+}
+.vfx-hit-cross::before,
+.vfx-hit-cross::after {
+  content: ''; position: absolute; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--vc) 45%, #fff 50%, var(--vc) 55%, transparent);
+  box-shadow: 0 0 14px var(--vg);
+}
+.vfx-hit-cross::before {
+  left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px;
+  animation: vfxCrossH .62s cubic-bezier(.15,.7,.3,1) forwards;
+}
+.vfx-hit-cross::after {
+  top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px;
+  background: linear-gradient(0deg, transparent, var(--vc) 45%, #fff 50%, var(--vc) 55%, transparent);
+  animation: vfxCrossV .62s cubic-bezier(.15,.7,.3,1) forwards;
+}
+.vfx-hit-cross.is-ult { width: 128px; height: 128px; margin: -64px 0 0 -64px; }
+.vfx-hit-cross.is-ult::before { height: 5px; margin-top: -2.5px; }
+.vfx-hit-cross.is-ult::after { width: 5px; margin-left: -2.5px; }
+@keyframes vfxCrossH {
+  0%   { opacity: 0; transform: scaleX(calc(.1 * var(--fxm))); }
+  24%  { opacity: 1; }
+  100% { opacity: 0; transform: scaleX(calc(1.25 * var(--fxm))); }
+}
+@keyframes vfxCrossV {
+  0%   { opacity: 0; transform: scaleY(calc(.1 * var(--fxm))); }
+  24%  { opacity: 1; }
+  100% { opacity: 0; transform: scaleY(calc(1.25 * var(--fxm))); }
+}
+
+/* ============ v33.58 史蒂夫【战神之刃】蓝色横扫 + 金色击晕粒子 ============ */
+.wg-blade-sweep {
+  position: absolute; z-index: 62; pointer-events: none;
+  width: 144px; height: 144px; border-radius: 50%;
+  border: 3px solid rgba(120, 218, 255, .95);
+  box-shadow: 0 0 20px rgba(64, 186, 255, .9), inset 0 0 34px rgba(90, 205, 255, .55);
+  opacity: 0;
+  animation: wgSweep .9s cubic-bezier(.16,.72,.25,1) forwards;
+}
+.wg-blade-sweep::before {
+  content: ''; position: absolute; inset: 12px; border-radius: 50%;
+  border-top: 7px solid #dff6ff; border-right: 5px solid rgba(150, 230, 255, .9);
+  border-bottom: 3px solid rgba(70, 180, 255, .5); border-left: 0 solid transparent;
+  filter: drop-shadow(0 0 12px #55c8ff);
+}
+.wg-blade-core {
+  position: absolute; z-index: 63; pointer-events: none;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #b6eaff 28%, rgba(80, 190, 255, .85) 52%, transparent 72%);
+  animation: wgCore .76s ease-out forwards;
+}
+.wg-blade-hit {
+  position: absolute; z-index: 64; pointer-events: none;
+  width: 52px; height: 52px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(105,210,255,.8) 34%, transparent 70%);
+  box-shadow: 0 0 22px rgba(80, 200, 255, .95);
+  animation: wgHit .6s ease-out forwards;
+}
+.wg-stun-mote {
+  position: absolute; z-index: 65; pointer-events: none;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: radial-gradient(circle, #fff7b0 0%, #ffd447 45%, rgba(255, 175, 30, .1) 75%);
+  box-shadow: 0 0 12px #ffd23c;
+  animation: wgMote .9s cubic-bezier(.1,.65,.3,1) forwards;
+}
+.wg-stun-star {
+  position: absolute; z-index: 66; pointer-events: none;
+  width: 36px; height: 36px; line-height: 36px; text-align: center;
+  color: #ffe36a; font-size: 26px; font-weight: 900;
+  text-shadow: 0 0 10px #ffb300, 0 0 22px #ffcc33;
+  animation: wgStar 1.1s ease-out forwards;
+}
+@keyframes wgSweep {
+  0%   { opacity: 0; transform: scale(calc(.2 * var(--fxm))) rotate(-70deg); }
+  18%  { opacity: 1; }
+  70%  { opacity: .95; }
+  100% { opacity: 0; transform: scale(calc(1.45 * var(--fxm))) rotate(90deg); }
+}
+@keyframes wgCore {
+  0%   { opacity: 0; transform: scale(calc(.3 * var(--fxm))); }
+  22%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(calc(1.7 * var(--fxm))); }
+}
+@keyframes wgHit {
+  0%   { opacity: 0; transform: scale(calc(.35 * var(--fxm))); }
+  30%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(calc(1.5 * var(--fxm))); }
+}
+@keyframes wgMote {
+  0%   { opacity: 1; transform: translate(0, 0) scale(calc(1 * var(--fxm))); }
+  100% { opacity: 0; transform: translate(var(--wg-dx), var(--wg-dy)) scale(calc(.25 * var(--fxm))); }
+}
+/* v33.85 战神之刃：大量金色粒子飞散（两波，方块状+圆点，屏幕空间位移仅用 var(--fxm)） */
+.wg-gold-mote {
+  position: absolute; z-index: 66; pointer-events: none;
+  width: 8px; height: 8px;
+  background: radial-gradient(circle, #fffbe0 0%, #ffd447 38%, rgba(255, 165, 20, .1) 78%);
+  box-shadow: 0 0 14px 3px rgba(255, 210, 60, .95);
+  animation: wgGoldFly .92s cubic-bezier(.12,.62,.28,1) forwards;
+}
+.wg-gold-mote-b {
+  width: 6px; height: 6px;
+  background: radial-gradient(circle, #ffffff 0%, #ffe979 40%, rgba(255, 190, 40, .1) 78%);
+  animation-duration: 1.08s;
+}
+@keyframes wgGoldFly {
+  0%   { opacity: 1; transform: translate(0, 0) scale(calc(1.2 * var(--fxm))) rotate(0deg); }
+  60%  { opacity: .95; }
+  100% { opacity: 0; transform: translate(var(--wg-dx), var(--wg-dy)) scale(calc(.2 * var(--fxm))) rotate(220deg); }
+}
+/* v33.85 战神之刃形态技能精致特效（屏幕空间，长度统一用 var(--fxm)，不乘 --fxz） */
+.wg-ww-ring {
+  position: absolute; z-index: 67; pointer-events: none; border-radius: 50%;
+  border: 4px solid #ffd447; box-shadow: 0 0 24px #ffb300, inset 0 0 26px rgba(255,210,60,.6);
+  animation: wgWwRing .72s cubic-bezier(.15,.7,.3,1) forwards;
+}
+.wg-ww-ring2 { border-color: #bdeaff; box-shadow: 0 0 18px #2f9fd8, inset 0 0 18px rgba(120,210,255,.6); animation-delay: .09s; }
+@keyframes wgWvRingFallback { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wgWwRing {
+  0%   { opacity: 0; transform: scale(calc(.25 * var(--fxm))) rotate(0deg); }
+  22%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(calc(1.6 * var(--fxm))) rotate(300deg); }
+}
+.wg-ww-blade {
+  position: absolute; z-index: 68; pointer-events: none; border-radius: 2px;
+  background: linear-gradient(0deg, #fff3b0, #ffbf2a 55%, rgba(255,160,20,0));
+  box-shadow: 0 0 10px #ffcc33;
+  animation: wgGoldFly .64s cubic-bezier(.12,.6,.3,1) forwards;
+}
+.wg-hc-beam {
+  position: absolute; z-index: 69; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,240,160,0) 0%, #fff3b0 40%, #ffd447 72%, #ffffff 100%);
+  box-shadow: 0 0 30px 8px rgba(255,205,60,.85);
+  filter: blur(1px);
+  animation: wgHcBeam .46s cubic-bezier(.2,.8,.3,1) forwards;
+}
+@keyframes wgHcBeam {
+  0%   { opacity: 0; transform: scaleY(calc(.1 * var(--fxm))); }
+  25%  { opacity: 1; transform: scaleY(calc(1 * var(--fxm))); }
+  100% { opacity: 0; transform: scaleY(calc(1.05 * var(--fxm))); }
+}
+.wg-hc-impact {
+  position: absolute; z-index: 69; pointer-events: none; border-radius: 50%;
+  border: 5px solid #ffe36a; box-shadow: 0 0 26px #ffb300, inset 0 0 24px rgba(255,220,80,.7);
+  animation: wgHcImpact .56s ease-out forwards;
+}
+@keyframes wgHcImpact {
+  0%   { opacity: 0; transform: scale(calc(.2 * var(--fxm))); }
+  30%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(calc(1.5 * var(--fxm))); }
+}
+.wg-cur-ring {
+  position: absolute; z-index: 67; pointer-events: none; border-radius: 50%;
+  border: 4px solid #7fd8ff; box-shadow: 0 0 22px #2f9fd8, inset 0 0 20px rgba(120,210,255,.55);
+  animation: wgCurRing .76s ease-out forwards;
+}
+.wg-cur-ring2 { border-color: #ffe36a; box-shadow: 0 0 18px #ffb300; animation-delay: .12s; }
+@keyframes wgCurRing {
+  0%   { opacity: 0; transform: scale(calc(.3 * var(--fxm))); }
+  25%  { opacity: 1; }
+  100% { opacity: 0; transform: scale(calc(2.2 * var(--fxm))); }
+}
+.wg-cur-bolt {
+  position: absolute; z-index: 68; pointer-events: none;
+  background: linear-gradient(180deg, rgba(127,216,255,0), #7fd8ff 30%, #fff 55%, #ffd447 80%, rgba(255,212,71,0));
+  box-shadow: 0 0 14px #4fb8e8;
+  animation: wgCurBolt .46s ease-out forwards;
+}
+@keyframes wgCurBolt {
+  0%   { opacity: 0; transform: scaleY(calc(.2 * var(--fxm))); }
+  35%  { opacity: 1; }
+  100% { opacity: 0; transform: scaleY(calc(1.3 * var(--fxm))); }
+}
+.wg-ind-pillar {
+  position: absolute; z-index: 69; pointer-events: none;
+  background: linear-gradient(180deg, rgba(120,220,255,0) 0%, #bdeaff 45%, #ffe36a 80%, #fff 100%);
+  box-shadow: 0 0 34px 10px rgba(120,200,255,.8);
+  animation: wgHcBeam .62s cubic-bezier(.2,.8,.3,1) forwards;
+}
+.wg-ind-trident {
+  position: absolute; z-index: 69; pointer-events: none;
+  background: linear-gradient(180deg, rgba(189,234,255,0) 0%, #bdeaff 35%, #ffd447 70%, #fff 100%);
+  box-shadow: 0 0 20px 5px rgba(255,212,71,.8);
+  clip-path: polygon(50% 0, 62% 22%, 58% 100%, 42% 100%, 38% 22%);
+  animation: wgIndTrident .5s cubic-bezier(.2,.8,.3,1) forwards;
+}
+@keyframes wgIndTrident {
+  0%   { opacity: 0; transform: translateY(calc(-30 * var(--fxm))) scale(calc(.6 * var(--fxm))); }
+  35%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(0) scale(calc(1 * var(--fxm))); }
+}
+.wg-ind-blast {
+  position: absolute; z-index: 69; pointer-events: none; border-radius: 50%;
+  border: 5px solid #bdeaff; box-shadow: 0 0 28px #2f9fd8, inset 0 0 22px rgba(255,220,80,.6);
+  animation: wgHcImpact .52s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wg-ww-ring, .wg-ww-blade, .wg-hc-beam, .wg-hc-impact, .wg-cur-ring, .wg-cur-bolt,
+  .wg-ind-pillar, .wg-ind-trident, .wg-ind-blast { animation-duration: .4s !important; }
+}
+@keyframes wgStar {
+  0%   { opacity: 0; transform: translateY(8px) scale(calc(.4 * var(--fxm))) rotate(-25deg); }
+  25%  { opacity: 1; transform: translateY(-4px) scale(calc(1.15 * var(--fxm))) rotate(8deg); }
+  70%  { opacity: 1; transform: translateY(-8px) scale(calc(1 * var(--fxm))) rotate(0deg); }
+  100% { opacity: 0; transform: translateY(-22px) scale(calc(.7 * var(--fxm))) rotate(20deg); }
+}
+
+/* ============ v33.61 蛇刃Him：紫黑蛇刃链 / 风暴刀片 / 四形态爆发 ============ */
+.sh-blade-seg {
+  position: absolute; z-index: 70; pointer-events: none; transform-origin: 50% 50%;
+  background: linear-gradient(90deg, rgba(45,8,70,.15) 0%, #2a0538 22%, #8c21c9 58%, #f0c2ff 88%, rgba(255,255,255,.9) 100%);
+  border: 1px solid rgba(226,150,255,.85);
+  border-radius: 3px 10px 10px 3px;
+  box-shadow: 0 0 10px rgba(196,80,255,.9), inset 0 0 6px rgba(255,255,255,.35);
+  animation: shSeg .48s ease-out both;
+}
+.sh-blade-seg::after {
+  content: ''; position: absolute; right: -3px; top: -3px; width: 6px; height: 6px;
+  background: #fff; border-radius: 50%; box-shadow: 0 0 9px 3px rgba(230,150,255,.9);
+}
+.sh-blade-seg.sh-orbit { animation: shOrbit 1.2s linear both; }
+.sh-spark, .sh-energy {
+  position: absolute; z-index: 72; pointer-events: none; border-radius: 2px;
+  background: radial-gradient(circle, #fff 0%, #e6a8ff 35%, rgba(170,45,255,.1) 75%);
+  box-shadow: 0 0 10px rgba(206,90,255,.95);
+  animation: shSpark .85s cubic-bezier(.12,.6,.25,1) both;
+}
+.sh-energy { background: radial-gradient(circle, #fff 0%, #ffe98a 35%, rgba(255,160,30,.15) 75%); box-shadow: 0 0 12px rgba(255,205,90,.95); }
+.sh-transform-ring, .sh-burst-ring, .sh-charge-ring, .sh-bind-ring, .sh-sweep-arc, .sh-storm-ring {
+  position: absolute; z-index: 69; pointer-events: none; border-radius: 50%;
+  transform-origin: 50% 50%;
+}
+.sh-transform-ring {
+  border: 3px solid rgba(220,130,255,.95);
+  box-shadow: 0 0 26px rgba(180,60,255,.9), inset 0 0 34px rgba(130,20,200,.7);
+  animation: shRing .95s cubic-bezier(.16,.7,.25,1) both;
+}
+.sh-transform-core {
+  position: absolute; z-index: 71; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #f0b8ff 22%, rgba(174,54,255,.85) 55%, transparent 74%);
+  animation: shCore .85s ease-out both;
+}
+.sh-burst-ring {
+  border: 4px solid rgba(255,255,255,.85);
+  box-shadow: 0 0 26px rgba(208,95,255,.95), inset 0 0 30px rgba(139,26,214,.7);
+  animation: shRing .8s ease-out both;
+}
+.sh-burst-hit, .sh-hit-core {
+  position: absolute; z-index: 71; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #f3c2ff 26%, rgba(163,48,255,.85) 58%, transparent 74%);
+  box-shadow: 0 0 22px rgba(200,90,255,.95);
+  animation: shCore .7s ease-out both;
+}
+.sh-charge-ring {
+  border: 3px dashed rgba(255,232,150,.95);
+  box-shadow: 0 0 20px rgba(255,190,70,.8), inset 0 0 22px rgba(255,140,40,.5);
+  animation: shCharge .85s linear both;
+}
+.sh-bind-ring {
+  border: 3px solid rgba(200,120,255,.9);
+  box-shadow: 0 0 24px rgba(177,70,255,.85), inset 0 0 26px rgba(120,20,190,.55);
+  animation: shBind 1.1s ease-out both;
+}
+.sh-sweep-arc {
+  border: 6px solid transparent; border-top-color: #fff; border-right-color: rgba(220,140,255,.9);
+  box-shadow: 0 0 26px rgba(193,72,255,.9);
+  animation: shSweep .85s cubic-bezier(.16,.72,.25,1) both;
+}
+.sh-storm-ring {
+  border: 3px solid rgba(210,110,255,.9);
+  box-shadow: 0 0 34px rgba(190,60,255,.95), inset 0 0 40px rgba(120,10,190,.75);
+  animation: shStorm 1.3s ease-out both;
+}
+.sh-storm-blade {
+  position: absolute; z-index: 70; pointer-events: none; transform-origin: 50% 50%;
+  background: linear-gradient(90deg, rgba(30,0,45,.2), #5c0b80 30%, #b53af0 65%, #fff 100%);
+  border: 1px solid rgba(230,155,255,.8); border-radius: 3px 9px 9px 3px;
+  box-shadow: 0 0 12px rgba(200,70,255,.9);
+  animation: shStormBlade 1.1s ease-in both;
+}
+/* v33.65 噬魂·蛇刃解放大招：紫黑剑雨放大——剑刃 12×34 → 20×56，剑身/护手同比加宽 */
+.sh-sword-rain {
+  position: absolute; z-index: 73; pointer-events: none; transform-origin: 50% 12%;
+  animation: shSwordFall 1.2s cubic-bezier(.28,.5,.42,1) both;
+}
+.sh-sword-rain::before {
+  content: ''; position: absolute; left: 7px; top: 0; width: 6px; height: 42px;
+  background: linear-gradient(180deg, #fff 0%, #e6a8ff 18%, #a826e0 55%, #3d0756 100%);
+  clip-path: polygon(50% 0, 100% 22%, 100% 100%, 0 100%, 0 22%);
+  box-shadow: 0 0 15px rgba(202,74,255,.95), 0 0 30px rgba(142,20,220,.7);
+}
+.sh-sword-rain::after {
+  content: ''; position: absolute; left: 2px; top: 41px; width: 16px; height: 5px;
+  background: linear-gradient(90deg, #6a0f91, #f0c2ff 50%, #6a0f91);
+  border-radius: 2px; box-shadow: 0 0 11px rgba(214,120,255,.95);
+}
+@keyframes shSeg {
+  0% { opacity: 0; transform: rotate(var(--sh-rot)) scale(calc(.25 * var(--fxm))) translateX(-16px); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--sh-rot)) scale(calc(1 * var(--fxm))) translateX(8px); }
+}
+@keyframes shOrbit {
+  0% { opacity: 0; transform: rotate(var(--sh-rot)) scale(calc(.5 * var(--fxm))); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(calc(var(--sh-rot) + 360deg)) scale(calc(1.05 * var(--fxm))); }
+}
+@keyframes shSpark {
+  0% { opacity: 1; transform: translate(0,0) scale(calc(1 * var(--fxm))); }
+  100% { opacity: 0; transform: translate(var(--sh-dx), var(--sh-dy)) scale(calc(.2 * var(--fxm))); }
+}
+@keyframes shRing {
+  0% { opacity: 0; transform: scale(calc(.2 * var(--fxm))); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: scale(calc(1.6 * var(--fxm))); }
+}
+@keyframes shCore {
+  0% { opacity: 0; transform: scale(calc(.25 * var(--fxm))); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: scale(calc(1.7 * var(--fxm))); }
+}
+@keyframes shCharge {
+  0% { opacity: 0; transform: rotate(0deg) scale(calc(.5 * var(--fxm))); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(240deg) scale(calc(1.35 * var(--fxm))); }
+}
+@keyframes shBind {
+  0% { opacity: 0; transform: scale(calc(.6 * var(--fxm))); }
+  25% { opacity: 1; }
+  70% { opacity: .9; }
+  100% { opacity: 0; transform: scale(calc(1.25 * var(--fxm))); }
+}
+@keyframes shSweep {
+  0% { opacity: 0; transform: scale(calc(.3 * var(--fxm))) rotate(-80deg); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: scale(calc(1.35 * var(--fxm))) rotate(100deg); }
+}
+@keyframes shStorm {
+  0% { opacity: 0; transform: scale(calc(.25 * var(--fxm))); }
+  18% { opacity: 1; }
+  72% { opacity: .95; }
+  100% { opacity: 0; transform: scale(calc(1.3 * var(--fxm))); }
+}
+@keyframes shStormBlade {
+  0% { opacity: 0; transform: translateY(-26px) rotate(var(--sh-rot)) scale(calc(.2 * var(--fxm))); }
+  22% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(20px) rotate(var(--sh-rot)) scale(calc(1.1 * var(--fxm))); }
+}
+@keyframes shSwordFall {
+  0% { opacity: 0; transform: translate(var(--sh-drift), -82px) rotate(var(--sh-rot)) scale(calc(.75 * var(--fxm))); }
+  14% { opacity: 1; }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--sh-drift) * 1.5), 216px) rotate(calc(var(--sh-rot) + 14deg)) scale(calc(1.18 * var(--fxm))); }
+}
+
+/* ==========================================================================
+ * v33.90 漫画风技能特效（按角色风格族差异化）
+ * - 放射集中线：漫画张力核心，主色→白渐变 + 粗描边，径向挖空中心露出角色
+ * - 星形爆点：clip-path 多角星，白芯 + 风格族渐变，命中瞬间的「击」感
+ * - 墨色冲击环：黑色粗描边 + 角色色内环
+ * 全部节点走 fxTake/parkLater 对象池；坐标为屏幕空间，长度类只用 --fxm。
+ * 风格族 mf-slash/flame/frost/void/holy/arcane 各有独立形状/配色语言。
+ * ========================================================================== */
+
+/* 1) 放射集中线：conic-gradient 集中线 + 径向挖空中心 */
+.vfx-manga-lines {
+  position: absolute; z-index: 64; pointer-events: none;
+  width: 132px; height: 132px; margin: -66px 0 0 -66px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from var(--mrot, 0deg),
+    transparent 0deg 6deg,
+    var(--vc, #fff) 6deg 7.2deg,
+    #fff 7.2deg 8deg,
+    var(--vc, #fff) 8deg 9.2deg,
+    transparent 9.2deg 16deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 22%, #000 34% 66%, transparent 80%);
+  mask: radial-gradient(circle, transparent 0 22%, #000 34% 66%, transparent 80%);
+  opacity: 0;
+  filter: drop-shadow(0 0 3px var(--vc)) drop-shadow(0 0 1px #000);
+  animation: vfxMangaLines .58s cubic-bezier(.1,.72,.25,1) forwards;
+}
+.vfx-manga-lines.is-ult { width: 178px; height: 178px; margin: -89px 0 0 -89px; animation-duration: .74s; }
+@keyframes vfxMangaLines {
+  0%   { opacity: 0; transform: rotate(var(--mrot, 0deg)) scale(calc(.28 * var(--fxm))); }
+  16%  { opacity: 1; }
+  100% { opacity: 0; transform: rotate(calc(var(--mrot, 0deg) + 20deg)) scale(calc(1.32 * var(--fxm))); }
+}
+
+/* 2) 星形爆点：多角星 clip-path + 白芯高光 */
+.vfx-manga-star {
+  position: absolute; z-index: 67; pointer-events: none;
+  width: 62px; height: 62px; margin: -31px 0 0 -31px;
+  background:
+    radial-gradient(circle at 50% 50%, #fff 0 14%, var(--vc, #fff) 26%, var(--vg, rgba(200,120,255,.8)) 60%, transparent 74%);
+  clip-path: polygon(50% 0%, 61% 34%, 96% 24%, 70% 50%, 96% 76%, 61% 66%, 50% 100%, 39% 66%, 4% 76%, 30% 50%, 4% 24%, 39% 34%);
+  filter: drop-shadow(0 0 6px var(--vc));
+  opacity: 0;
+  animation: vfxMangaStar .52s cubic-bezier(.1,.8,.2,1) forwards;
+}
+.vfx-manga-star.is-ult { width: 84px; height: 84px; margin: -42px 0 0 -42px; animation-duration: .66s; }
+@keyframes vfxMangaStar {
+  0%   { opacity: 0; transform: rotate(calc(var(--mrot, 0deg) - 25deg)) scale(calc(.15 * var(--fxm))); }
+  22%  { opacity: 1; transform: rotate(var(--mrot, 0deg)) scale(calc(1.12 * var(--fxm))); }
+  38%  { transform: scale(calc(.94 * var(--fxm))); }
+  100% { opacity: 0; transform: rotate(calc(var(--mrot, 0deg) + 15deg)) scale(calc(1.3 * var(--fxm))); }
+}
+
+/* 3) 墨色描边冲击环：黑粗边 + 主色内环，漫画「击」的顿挫 */
+.vfx-manga-ring {
+  position: absolute; z-index: 65; pointer-events: none; border-radius: 50%;
+  width: 58px; height: 58px; margin: -29px 0 0 -29px;
+  border: 4px solid #0a0a12;
+  box-shadow:
+    0 0 0 2px var(--vc, #fff),
+    inset 0 0 0 2px var(--vc, #fff),
+    0 0 14px var(--vg, rgba(200,120,255,.8));
+  opacity: 0;
+  animation: vfxMangaRing .56s cubic-bezier(.14,.74,.26,1) forwards;
+}
+.vfx-manga-ring.is-ult { width: 80px; height: 80px; margin: -40px 0 0 -40px; border-width: 5px; animation-duration: .7s; }
+@keyframes vfxMangaRing {
+  0%   { opacity: 0; transform: scale(calc(.3 * var(--fxm))); }
+  18%  { opacity: 1; transform: scale(calc(1.15 * var(--fxm))); }
+  30%  { transform: scale(calc(.98 * var(--fxm))); }
+  100% { opacity: 0; transform: scale(calc(1.55 * var(--fxm))); }
+}
+
+/* ---- 风格族差异化：斩击 V 字刀锋 / 烈焰爆星 / 冰霜棱面 / 虚空墨裂 / 圣光四芒 / 奥术符线 ---- */
+
+/* 斩击族：集中线更锐利（更窄更密），星形拉长成刀锋菱形 */
+.vfx-manga-lines.mf-slash {
+  background: repeating-conic-gradient(from var(--mrot, 0deg),
+    transparent 0deg 5deg, var(--vc) 5deg 6deg, #fff 6deg 6.6deg, var(--vc) 6.6deg 7.6deg, transparent 7.6deg 12deg);
+}
+.vfx-manga-star.mf-slash {
+  clip-path: polygon(50% 0%, 60% 44%, 100% 50%, 60% 56%, 50% 100%, 40% 56%, 0% 50%, 40% 44%);
+  border-radius: 0;
+}
+.vfx-manga-ring.mf-slash { border-radius: 40% 60% 55% 45% / 55% 45% 60% 40%; }
+
+/* 烈焰族：集中线呈爆燃放射（更粗、暖白芯），星形更多尖角 */
+.vfx-manga-lines.mf-flame {
+  background: repeating-conic-gradient(from var(--mrot, 0deg),
+    transparent 0deg 8deg, #ff9a3c 8deg 9.4deg, #fff2b0 9.4deg 10.4deg, var(--vc) 10.4deg 12deg, transparent 12deg 20deg);
+}
+.vfx-manga-star.mf-flame {
+  clip-path: polygon(50% 0%, 62% 30%, 88% 12%, 72% 44%, 100% 56%, 68% 62%, 80% 92%, 52% 72%, 26% 98%, 32% 64%, 0% 58%, 30% 44%, 12% 14%, 42% 32%);
+}
+.vfx-manga-ring.mf-flame { border-color: #2a1206; box-shadow: 0 0 0 2px #ffb347, inset 0 0 0 2px #ff7a2f, 0 0 16px var(--vg); }
+
+/* 冰霜族：集中线呈棱面折线，星形为六角结晶 */
+.vfx-manga-lines.mf-frost {
+  background: repeating-conic-gradient(from var(--mrot, 0deg),
+    transparent 0deg 10deg, #bff0ff 10deg 11deg, #fff 11deg 11.6deg, transparent 11.6deg 22deg);
+}
+.vfx-manga-star.mf-frost {
+  clip-path: polygon(50% 0%, 75% 14%, 100% 50%, 75% 86%, 50% 100%, 25% 86%, 0% 50%, 25% 14%);
+}
+.vfx-manga-ring.mf-frost { border-radius: 18%; border-color: #0b2230; box-shadow: 0 0 0 2px #a8ecff, inset 0 0 0 2px #dff9ff, 0 0 14px var(--vg); }
+
+/* 虚空族：集中线为稀疏墨裂，星形破碎不规则，环带墨晕 */
+.vfx-manga-lines.mf-void {
+  background: repeating-conic-gradient(from var(--mrot, 0deg),
+    transparent 0deg 14deg, #000 14deg 15.6deg, var(--vc) 15.6deg 16.2deg, transparent 16.2deg 30deg);
+  filter: drop-shadow(0 0 4px var(--vc));
+}
+.vfx-manga-star.mf-void {
+  clip-path: polygon(50% 2%, 64% 30%, 96% 20%, 70% 48%, 98% 74%, 62% 64%, 46% 100%, 38% 66%, 2% 80%, 30% 50%, 6% 22%, 40% 34%);
+}
+.vfx-manga-ring.mf-void {
+  border-color: #000;
+  box-shadow: 0 0 0 3px rgba(20,0,30,.9), inset 0 0 10px #000, 0 0 18px var(--vg);
+}
+
+/* 圣光族：集中线为四向光芒，星形为正四芒十字星 */
+.vfx-manga-lines.mf-holy {
+  background: repeating-conic-gradient(from var(--mrot, 0deg),
+    transparent 0deg 16deg, #fff6c8 16deg 17deg, #fff 17deg 18deg, #ffe08a 18deg 19deg, transparent 19deg 40deg);
+  filter: drop-shadow(0 0 6px #ffdf8a);
+}
+.vfx-manga-star.mf-holy {
+  clip-path: polygon(50% 0%, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0% 50%, 42% 42%);
+}
+.vfx-manga-ring.mf-holy { border-color: #6b4a12; box-shadow: 0 0 0 3px #ffe9a0, inset 0 0 10px #fff2c0, 0 0 18px rgba(255,215,90,.8); }
+
+/* 奥术族（默认）：均匀能量集中线 + 八角星 */
+.vfx-manga-lines.mf-arcane { /* 使用基础样式 */ }
+.vfx-manga-star.mf-arcane {
+  clip-path: polygon(50% 0%, 68% 22%, 100% 30%, 80% 58%, 92% 92%, 50% 76%, 8% 92%, 20% 58%, 0% 30%, 32% 22%);
+}
+
+/* ==========================================================================
+ * v33.91 角色专属普攻演出 + 重击强化（贴合场景：低饱和半透明、短促、不遮棋子）
+ * 坐标取 pieceCenterInLayer（屏幕空间已含 zoom），长度类只用 --fxm，节点走对象池。
+ * 每个角色按 family(af-*) 得到差异化刀光色调，颜色取 --vc/--vg（角色主题）。
+ * ========================================================================== */
+
+/* 1) 角色专属弧形刀光：沿攻击方向的细弧，半透明渐变，短促扫过 */
+.vfx-atk-arc {
+  position: absolute; z-index: 62; pointer-events: none;
+  width: 84px; height: 84px; margin: -42px 0 0 -42px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  border-top-color: var(--vc, #cfe8ff);
+  border-right-color: var(--vg, rgba(180,220,255,.7));
+  filter: drop-shadow(0 0 3px var(--vg, rgba(180,220,255,.7)));
+  opacity: 0;
+  animation: vfxAtkArc .38s cubic-bezier(.15,.7,.25,1) forwards;
+}
+.vfx-atk-arc.is-heavy { border-width: 4px; animation-duration: .46s; }
+@keyframes vfxAtkArc {
+  0%   { opacity: 0; transform: rotate(calc(var(--aang, 0deg) - 46deg)) scale(calc(.5 * var(--fxm))); }
+  28%  { opacity: .85; }
+  100% { opacity: 0; transform: rotate(calc(var(--aang, 0deg) + 44deg)) scale(calc(1.18 * var(--fxm))); }
+}
+/* 风格族刀光差异：斩击细锐 / 烈焰粗暖 / 冰霜棱 / 虚空墨裂 / 圣光十字芒 / 奥术符弧 */
+.vfx-atk-arc.af-slash  { border-style: solid; border-width: 2px; border-top-width: 4px; }
+.vfx-atk-arc.af-flame  { border-top-color: #ffb060; border-right-color: var(--vg); border-width: 5px; }
+.vfx-atk-arc.af-frost  { border-radius: 22%; border-top-color: #dff7ff; }
+.vfx-atk-arc.af-void   { border-top-color: #1a0a22; border-right-color: var(--vc); filter: drop-shadow(0 0 4px var(--vc)); }
+.vfx-atk-arc.af-holy   { border-top-color: #fff0b8; border-width: 2px; filter: drop-shadow(0 0 5px #ffe08a); }
+.vfx-atk-arc.af-arcane { border-style: dashed; }
+
+/* 2) 角色专属 sigil 命中钉：角色符号短促浮现，半透明、不压伤害字 */
+.vfx-atk-sigil {
+  position: absolute; z-index: 60; pointer-events: none;
+  font-size: 17px; font-weight: 900; line-height: 1;
+  color: var(--vc, #fff);
+  text-shadow: 0 0 6px var(--vg, rgba(180,220,255,.8)), 0 1px 2px rgba(0,0,0,.7);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  animation: vfxAtkSigil .5s ease-out forwards;
+}
+.vfx-atk-sigil.is-heavy { font-size: 21px; }
+@keyframes vfxAtkSigil {
+  0%   { opacity: 0; transform: translate(-50%, -30%) scale(calc(.4 * var(--fxm))); }
+  30%  { opacity: .9; transform: translate(-50%, -55%) scale(calc(1.06 * var(--fxm))); }
+  100% { opacity: 0; transform: translate(-50%, -95%) scale(calc(.86 * var(--fxm))); }
+}
+
+/* 3) 重击强化：星爆 + 双层集中线 + 冲击环（仅在暴击/高伤触发，短促收束） */
+.vfx-heavy-star {
+  position: absolute; z-index: 63; pointer-events: none;
+  width: 76px; height: 76px; margin: -38px 0 0 -38px;
+  background: radial-gradient(circle at 50% 50%, #fff 0 10%, var(--vc) 24%, var(--vg) 52%, transparent 70%);
+  clip-path: polygon(50% 0%, 61% 34%, 96% 24%, 70% 50%, 96% 76%, 61% 66%, 50% 100%, 39% 66%, 4% 76%, 30% 50%, 4% 24%, 39% 34%);
+  filter: drop-shadow(0 0 4px var(--vc));
+  opacity: 0;
+  animation: vfxHeavyStar .5s cubic-bezier(.12,.78,.22,1) forwards;
+}
+.vfx-heavy-star.is-crit { width: 92px; height: 92px; margin: -46px 0 0 -46px; animation-duration: .56s; }
+@keyframes vfxHeavyStar {
+  0%   { opacity: 0; transform: rotate(calc(var(--mrot, 0deg) - 22deg)) scale(calc(.18 * var(--fxm))); }
+  26%  { opacity: .92; transform: rotate(var(--mrot, 0deg)) scale(calc(1.1 * var(--fxm))); }
+  100% { opacity: 0; transform: rotate(calc(var(--mrot, 0deg) + 14deg)) scale(calc(1.28 * var(--fxm))); }
+}
+.vfx-heavy-lines {
+  position: absolute; z-index: 61; pointer-events: none;
+  width: 116px; height: 116px; margin: -58px 0 0 -58px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from var(--mrot, 0deg),
+    transparent 0deg 8deg, var(--vc) 8deg 8.8deg, rgba(255,255,255,.8) 8.8deg 9.4deg, transparent 9.4deg 18deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 26%, #000 40% 66%, transparent 78%);
+  mask: radial-gradient(circle, transparent 0 26%, #000 40% 66%, transparent 78%);
+  opacity: 0;
+  filter: drop-shadow(0 0 2px var(--vc));
+  animation: vfxHeavyLines .54s cubic-bezier(.12,.72,.24,1) forwards;
+}
+.vfx-heavy-lines.is-inner { animation-duration: .48s; opacity: 0; }
+@keyframes vfxHeavyLines {
+  0%   { opacity: 0; transform: rotate(var(--mrot, 0deg)) scale(calc(.32 * var(--fxm))); }
+  20%  { opacity: .7; }
+  100% { opacity: 0; transform: rotate(calc(var(--mrot, 0deg) + 16deg)) scale(calc(1.22 * var(--fxm))); }
+}
+.vfx-heavy-ring {
+  position: absolute; z-index: 62; pointer-events: none; border-radius: 50%;
+  width: 60px; height: 60px; margin: -30px 0 0 -30px;
+  border: 3px solid rgba(12,12,18,.72);
+  box-shadow: 0 0 0 2px var(--vc), inset 0 0 0 2px var(--vg), 0 0 10px var(--vg);
+  opacity: 0;
+  animation: vfxHeavyRing .5s cubic-bezier(.14,.74,.26,1) forwards;
+}
+@keyframes vfxHeavyRing {
+  0%   { opacity: 0; transform: scale(calc(.35 * var(--fxm))); }
+  22%  { opacity: .85; transform: scale(calc(1.08 * var(--fxm))); }
+  100% { opacity: 0; transform: scale(calc(1.42 * var(--fxm))); }
+}
+/* 重击星爆风格族差异化形状 */
+.vfx-heavy-star.hf-slash  { clip-path: polygon(50% 0%, 60% 44%, 100% 50%, 60% 56%, 50% 100%, 40% 56%, 0% 50%, 40% 44%); }
+.vfx-heavy-star.hf-flame  { clip-path: polygon(50% 0%, 62% 30%, 88% 12%, 72% 44%, 100% 56%, 68% 62%, 80% 92%, 52% 72%, 26% 98%, 32% 64%, 0% 58%, 30% 44%, 12% 14%, 42% 32%); }
+.vfx-heavy-star.hf-frost  { clip-path: polygon(50% 0%, 75% 14%, 100% 50%, 75% 86%, 50% 100%, 25% 86%, 0% 50%, 25% 14%); }
+.vfx-heavy-star.hf-void   { clip-path: polygon(50% 2%, 64% 30%, 96% 20%, 70% 48%, 98% 74%, 62% 64%, 46% 100%, 38% 66%, 2% 80%, 30% 50%, 6% 22%, 40% 34%); }
+.vfx-heavy-star.hf-holy   { clip-path: polygon(50% 0%, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0% 50%, 42% 42%); }
+.vfx-heavy-ring.hf-frost  { border-radius: 20%; }
+.vfx-heavy-ring.hf-void   { border-color: #000; }
+
+/* 减少特效偏好：缩短时长，符文/符号不再旋转升腾 */
+@media (prefers-reduced-motion: reduce) {
+  .vfx-rune, .vfx-rune.is-ult { animation-duration: .55s !important; }
+  .vfx-rune::before { animation: none !important; }
+  .vfx-pillar, .vfx-pillar.is-ult { animation-duration: .45s !important; }
+  .vfx-sigil-rise, .vfx-sigil-rise.is-ult { animation-duration: .6s !important; }
+  .vfx-cast-flash, .vfx-cast-flash.is-ult, .vfx-ult-shock,
+  .vfx-hit-halo, .vfx-hit-halo.is-ult { animation-duration: .4s !important; }
+  .wg-blade-sweep, .wg-blade-core, .wg-blade-hit, .wg-stun-mote, .wg-stun-star { animation-duration: .45s !important; }
+  .sh-blade-seg, .sh-spark, .sh-energy, .sh-transform-ring, .sh-transform-core,
+  .sh-burst-ring, .sh-burst-hit, .sh-charge-ring, .sh-bind-ring, .sh-sweep-arc,
+  .sh-storm-ring, .sh-storm-blade, .sh-sword-rain, .sh-hit-core { animation-duration: .4s !important; }
+  /* v33.90 漫画风特效缩短 */
+  .vfx-manga-lines, .vfx-manga-lines.is-ult,
+  .vfx-manga-star, .vfx-manga-star.is-ult,
+  .vfx-manga-ring, .vfx-manga-ring.is-ult { animation-duration: .38s !important; }
+  /* v33.91 角色普攻/重击特效缩短 */
+  .vfx-atk-arc, .vfx-atk-arc.is-heavy,
+  .vfx-atk-sigil, .vfx-atk-sigil.is-heavy,
+  .vfx-heavy-star, .vfx-heavy-star.is-crit,
+  .vfx-heavy-lines, .vfx-heavy-lines.is-inner,
+  .vfx-heavy-ring { animation-duration: .32s !important; }
+}
+
+/* ============================================================================
+ * v34.12 局内字幕半透明纯文字 + 天气右上角 / 时间左上角
+ * ========================================================================== */
+/* 时间左上、天气右上：与血条/功能键同行排列，不增加顶栏高度（保住棋盘占屏比） */
+#game-screen .battle-top-left {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 4px;
+}
+#game-screen .battle-top-left #self-slot { max-width: calc(100% - 98px); }
+#game-screen .battle-top-right {
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+#game-screen .battle-top-left .daynight-indicator {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+#game-screen .battle-top-right .weather-banner {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  transform: none;
+  margin: 0;
+  padding: 2px 8px;
+  font-size: clamp(10px, 1.5vh, 12px);
+  gap: 4px;
+  pointer-events: auto;
+}
+#game-screen .battle-top-right .weather-banner .weather-icon { font-size: 13px; }
+#game-screen .battle-top-right .weather-banner .weather-turns { font-size: 10px; }
+#game-screen .battle-top-right .weather-banner.weather-flash { animation: weatherFlashCorner 1.1s ease-out; }
+@keyframes weatherFlashCorner {
+  0%   { transform: scale(.8); opacity: 0; }
+  25%  { transform: scale(1.16); opacity: 1; }
+  60%  { transform: scale(1); }
+  100% { transform: scale(1); }
+}
+/* 时间与血条同行，左侧队友栏保持原高度起点 */
+#game-screen .battle-left { top: calc(env(safe-area-inset-top, 0px) + 56px); }
+
+/* v34.23 时间界面与血条左部嵌合：圆形时间盘压入血条左端，成为一体化徽章 */
+#game-screen .battle-top-left {
+  --dn-size: clamp(56px, 9vh, 76px);
+  gap: 0;
+}
+#game-screen .battle-top-left .daynight-indicator {
+  margin-top: 0;
+  margin-right: -12px;
+  z-index: 3;
+}
+#game-screen .battle-top-left #self-slot {
+  max-width: calc(100% - var(--dn-size) + 12px);
+  position: relative;
+}
+#game-screen .battle-top-left #self-slot .player-panel {
+  padding-left: calc(var(--dn-size) - 12px);
+  border-top-left-radius: 24px;
+  border-bottom-left-radius: 24px;
+  box-shadow: 0 0 0 1px rgba(255, 200, 90, .22), inset 0 0 12px rgba(255, 200, 90, .05);
+}
+@media (orientation: portrait) {
+  #game-screen .battle-top-left { --dn-size: 68px; }
+}
+
+/* 局内统一字幕层：所有系统提示与玩家聊天都是半透明纯文字，无底板/描边/气泡 */
+#game-screen .battle-subtitle {
+  position: absolute;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(76vw, 820px);
+  z-index: 78;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+#game-screen .battle-subtitle-line {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 1px 6px;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: clamp(11px, 1.75vh, 15px);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.65);
+  white-space: normal;
+  word-break: break-word;
+  max-width: 100%;
+  animation: battleSubtitleIn 0.18s ease-out;
+  transition: opacity 0.35s ease;
+}
+#game-screen .battle-subtitle-line.kind-error { color: rgba(255, 168, 160, 0.82); }
+#game-screen .battle-subtitle-line.kind-success { color: rgba(160, 255, 178, 0.82); }
+#game-screen .battle-subtitle-line.kind-info { color: rgba(178, 222, 255, 0.82); }
+#game-screen .battle-subtitle-line.kind-chat { color: rgba(255, 236, 188, 0.82); }
+#game-screen .battle-subtitle-line.kind-chat-mine { color: rgba(188, 224, 255, 0.82); }
+#game-screen .battle-subtitle-line.fading { opacity: 0; }
+@keyframes battleSubtitleIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+/* 局内隐藏旧 MC 方框 toast（保留 DOM 文本供测试/无障碍读取） */
+#game-screen.active ~ #toast { display: none !important; }
+
+/* 聊天面板与战斗日志：系统提示/聊天记录统一半透明纯文字 */
+#game-screen .chat-bar,
+#game-screen .battle-log {
+  background: rgba(10, 10, 22, 0.42);
+  border: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+#game-screen .chat-msg {
+  padding: 1px 0;
+  border-radius: 0;
+  background: transparent;
+  color: rgba(235, 240, 255, 0.78);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+#game-screen .chat-msg.mine {
+  background: transparent;
+  color: rgba(188, 224, 255, 0.82);
+}
+#game-screen .chat-msg.ai {
+  background: transparent;
+  border-left: none;
+  color: rgba(255, 185, 175, 0.82);
+}
+#game-screen .chat-msg.ai .chat-msg-name { color: rgba(255, 150, 140, 0.9); }
+#game-screen .log-entry {
+  border-bottom: none;
+  color: rgba(235, 240, 255, 0.78);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+#game-screen .log-entry.log-damage { color: rgba(255, 168, 152, 0.85); }
+#game-screen .log-entry.log-heal { color: rgba(150, 255, 168, 0.85); }
+#game-screen .log-entry.log-skill { color: rgba(175, 210, 255, 0.85); }
+#game-screen .log-entry.log-system { color: rgba(255, 234, 180, 0.85); }
+
+/* ============================================================================
+ * v34.29 局内 UI 边缘嵌合：消除悬浮剥离感与重叠
+ * 左右信息栏贴棋盘左右缘；顶栏/底栏内部相邻组件共享边缘；提示不压棋盘
+ * ========================================================================== */
+#game-screen .battle-left {
+  left: max(2px, calc(50% - var(--board-w, 480px) / 2 - var(--dock-l, 126px)));
+  padding: 0;
+}
+#game-screen .battle-right {
+  right: max(2px, calc(50% - var(--board-w, 480px) / 2 - var(--dock-r, 138px)));
+  padding: 0;
+  gap: 0;
+}
+/* 面向棋盘一侧拉直边角，与棋盘边框对接成一体 HUD */
+#game-screen .battle-left .player-panel { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: none; }
+#game-screen .card-info-dock { border-top-left-radius: 0; border-bottom-left-radius: 0; border-right: none; border-bottom: none; }
+#game-screen .ult-slot .skill-btn.ultimate { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+
+/* 顶栏：时间盘+血条、回合胶囊+结束回合、功能键+天气 边缘连体 */
+#game-screen .battle-top { gap: 0; }
+#game-screen .battle-top-left .self-slot .player-panel + .player-panel {
+  margin-top: -1px;
+  border-top: none;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+#game-screen .battle-top-center .turn-info { border-radius: 999px 0 0 999px; padding-right: 0; }
+#game-screen .battle-top-center .turn-info #end-turn-btn { border-radius: 0 8px 8px 0; margin-left: 8px; }
+#game-screen .battle-top-right { gap: 0; }
+#game-screen .battle-top-right > .mc-btn { border-radius: 0; }
+#game-screen .battle-top-right > .mc-btn:first-child { border-radius: 8px 0 0 8px; }
+#game-screen .battle-top-right > .weather-banner { border-radius: 0 8px 8px 0; border-left: none; }
+
+/* 底栏：行动按钮 | 手牌 | 技能/普攻 三段连续，提示贴手牌上沿不压棋盘 */
+#game-screen .battle-bottom { gap: 0; padding-left: 6px; padding-right: 6px; }
+#game-screen .battle-bottom-center { gap: 0; }
+#game-screen .action-hint { margin-bottom: 0; border-radius: 10px 10px 0 0; }
+#game-screen .action-buttons { gap: 0; }
+#game-screen .action-buttons .action-btn { border-radius: 0; }
+#game-screen .action-buttons .action-btn:first-child { border-radius: 8px 0 0 8px; }
+#game-screen .action-buttons .action-btn:last-child { border-radius: 0 8px 8px 0; }
+#game-screen .hand-area { border-radius: 0; margin: 0 -1px; }
+#game-screen .battle-bottom-right { gap: 0; }
+#game-screen .skills-bar { gap: 0; }
+#game-screen .skills-bar .skill-btn { border-radius: 0; }
+#game-screen .skills-bar .skill-btn:first-child { border-radius: 8px 0 0 8px; }
+#game-screen .skills-bar .skill-btn:last-child { border-radius: 0 8px 8px 0; }
+#game-screen .battle-bottom-right .attack-btn-main { border-radius: 0 8px 8px 0; }
+@media (orientation: landscape) and (min-height: 621px) {
+  #game-screen .action-buttons .action-btn:first-child { border-radius: 8px 8px 0 0; }
+  #game-screen .action-buttons .action-btn:last-child { border-radius: 0 0 8px 8px; }
+}
+
+/* 竖屏旋转提示：改为顶栏下方小胶囊，不再压住血条 */
+@media (orientation: portrait) {
+  #game-screen #rotate-hint {
+    inset: auto;
+    top: calc(var(--hud-top-h, 90px) + var(--boss-h, 0px) + 4px);
+    left: 50%;
+    height: auto;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 92vw;
+    padding: 2px 10px;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    background: rgba(10, 10, 22, .84);
+    border: 1px solid rgba(120, 120, 170, .45);
+    border-radius: 999px;
+  }
+  #game-screen #rotate-hint .rotate-icon { font-size: 12px; }
+  #game-screen #rotate-hint .rotate-text { font-size: 11px; }
+  #game-screen #rotate-hint .rotate-sub { display: none; }
+}
+
+/* ============================================================================
+ * v34.30 上方 UI 边缘渐变过渡 + 卡牌信息/大招靠屏幕最右
+ * 保留 v34.29 几何嵌合与无重叠，把硬直角/硬切边改为圆角+渐隐羽化
+ * ========================================================================== */
+/* 顶栏下缘：整条 HUD 向棋盘柔和渐隐，消除方盒切边 */
+#game-screen .battle-top::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -20px;
+  height: 26px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(8, 8, 18, .32) 0%, rgba(8, 8, 18, .12) 45%, rgba(8, 8, 18, 0) 100%);
+  z-index: -1;
+}
+/* 顶栏内相邻控件：共享小圆角过渡 + 柔化描边，取消 mc-btn 像素硬边，改为柔和渐变 */
+#game-screen .battle-top .player-panel,
+#game-screen .battle-top .turn-info,
+#game-screen .battle-top .mc-btn,
+#game-screen .battle-top .weather-banner {
+  border-color: rgba(130, 140, 185, .34);
+  box-shadow: 0 2px 10px rgba(6, 6, 16, .24), inset 0 1px 0 rgba(255, 255, 255, .07);
+}
+#game-screen .battle-top .mc-btn,
+#game-screen .battle-top-center .turn-info #end-turn-btn {
+  border: 1px solid rgba(150, 160, 205, .38) !important;
+  background: linear-gradient(180deg, rgba(56, 58, 92, .84) 0%, rgba(28, 30, 52, .76) 100%) !important;
+  box-shadow: 0 2px 12px rgba(6, 6, 16, .28), inset 0 1px 0 rgba(255, 255, 255, .1);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
+  border-radius: 10px;
+}
+#game-screen .battle-top-center .turn-info #end-turn-btn {
+  border-color: rgba(255, 130, 130, .48) !important;
+  background: linear-gradient(180deg, rgba(196, 62, 68, .92) 0%, rgba(132, 34, 44, .88) 100%) !important;
+}
+#game-screen .battle-top-right > .mc-btn:first-child { border-radius: 12px 5px 5px 12px; }
+#game-screen .battle-top-right > .mc-btn:last-of-type:not(:first-child) { border-radius: 5px 12px 12px 5px; }
+#game-screen .battle-top .player-panel.current-turn {
+  border-color: var(--mc-gold, #ffc857);
+  box-shadow: 0 0 10px rgba(255, 200, 87, .42);
+}
+#game-screen .battle-top-left .self-slot .player-panel { border-radius: 12px; }
+#game-screen .battle-top-left .self-slot .player-panel + .player-panel {
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+}
+#game-screen .battle-top-center .turn-info { border-radius: 999px 6px 6px 999px; }
+#game-screen .battle-top-center .turn-info #end-turn-btn {
+  border-radius: 6px 12px 12px 6px;
+  border-color: rgba(255, 150, 150, .42);
+}
+#game-screen .battle-top-right > .mc-btn { border-radius: 5px; }
+#game-screen .battle-top-right > .mc-btn:first-child { border-radius: 12px 5px 5px 12px; }
+#game-screen .battle-top-right > .mc-btn:last-of-type:not(:first-child) { border-radius: 5px 12px 12px 5px; }
+#game-screen .battle-top-right > .weather-banner {
+  border-radius: 5px 999px 999px 5px;
+  border-left: 1px solid rgba(130, 140, 185, .26);
+}
+/* 左右信息栏：朝屏幕外缘实、朝棋盘侧渐隐，避免悬浮剥离 */
+#game-screen .battle-left {
+  left: max(2px, calc(50% + var(--board-shift-x, 0px) - var(--board-w, 480px) / 2 - var(--dock-l, 126px)));
+  background: linear-gradient(to right, rgba(8, 8, 18, .34) 0%, rgba(8, 8, 18, .14) 70%, rgba(8, 8, 18, 0) 100%);
+}
+#game-screen .battle-right {
+  right: max(2px, env(safe-area-inset-right, 0px));
+  background: linear-gradient(to left, rgba(8, 8, 18, .34) 0%, rgba(8, 8, 18, .14) 70%, rgba(8, 8, 18, 0) 100%);
+}
+/* 卡牌信息与大招贴最右后，朝棋盘（左）侧做柔和过渡 */
+#game-screen .battle-left .player-panel { border-radius: 10px 5px 5px 10px; border-right: 1px solid rgba(120, 130, 175, .22); }
+#game-screen .card-info-dock {
+  border-radius: 5px 12px 12px 5px;
+  border-right: 1px solid rgba(90, 90, 140, .32);
+  border-bottom: 1px solid rgba(90, 90, 140, .26);
+  box-shadow: 0 4px 14px rgba(6, 6, 16, .24), inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+#game-screen .ult-slot .skill-btn.ultimate { border-radius: 5px 12px 12px 5px; }
+
+/* v34.30 矮横屏回补棋盘高度：压缩顶/底留白，保持边缘过渡与不重叠 */
+@media (orientation: landscape) and (max-height: 560px) {
+  #game-screen .battle-top { padding-top: calc(2px + env(safe-area-inset-top)); padding-bottom: 2px; }
+  #game-screen .battle-top .player-panel { padding: 2px 5px; }
+  #game-screen .battle-top-center .turn-info { padding-top: 1px; padding-bottom: 1px; }
+  #game-screen .battle-bottom { padding-top: 2px; padding-bottom: calc(2px + env(safe-area-inset-bottom)); }
+  #game-screen .action-hint { padding: 1px 8px; font-size: 10px; }
+}
+
+/* ============================================================================
+ * v34.31 发牌特效：开局整手牌依次飞入 / 每次抽卡新牌从牌堆滑入
+ * 用相对终点的 translate，保持手牌布局尺寸不变；动画结束移除 class 不干扰 hover
+ * ========================================================================== */
+@keyframes cardDealIn {
+  0% {
+    opacity: 0;
+    transform: translate(var(--deal-dx, 104px), var(--deal-dy, -64px)) rotate(16deg) scale(.72);
+    filter: brightness(1.5);
+  }
+  62% { opacity: 1; filter: brightness(1.14); }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    filter: brightness(1);
+  }
+}
+#game-screen .hand-area .card.card-dealing {
+  animation: cardDealIn .42s cubic-bezier(.18, .82, .28, 1) both;
+  animation-delay: calc(var(--deal-i, 0) * 62ms);
+  z-index: 6;
+}
+#game-screen .hand-area.dealing-opening .card.card-dealing {
+  animation-duration: .48s;
+  animation-delay: calc(var(--deal-i, 0) * 78ms);
+}
+/* 发牌瞬间放开裁剪，让卡牌从牌堆方向完整飞入 */
+#game-screen .hand-area.dealing-flash { overflow: visible; }
+/* 牌堆侧（手牌右缘）一次性微光扫过，强化「刚发出一张/一手牌」的反馈 */
+#game-screen .hand-area.dealing-flash::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  right: 2px;
+  width: 44px;
+  pointer-events: none;
+  border-radius: 8px;
+  background: linear-gradient(to left, rgba(255, 222, 140, .42), rgba(255, 222, 140, 0));
+  animation: handDealFlash .55s ease-out forwards;
+  z-index: 8;
+}
+#game-screen .hand-area.dealing-opening.dealing-flash::after { animation-duration: .95s; }
+@keyframes handDealFlash {
+  0% { opacity: 0; transform: translateX(10px) scaleX(.7); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-26px) scaleX(1.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #game-screen .hand-area .card.card-dealing,
+  #game-screen .hand-area.dealing-flash::after { animation-duration: .01ms !important; animation-delay: 0ms !important; }
 }

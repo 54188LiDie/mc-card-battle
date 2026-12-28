@@ -7,7 +7,7 @@ const replacements = [
   ['local-server.js?v=119', 'local-server.js?v=120'],
   ['game.js?v=133', 'game.js?v=134'],
   ['board.css?v=79', 'board.css?v=80'],
-  ['battle-v3.css?v=29', 'battle-v3.css?v=33'],
+  ['battle-v3.css?v=29', 'battle-v3.css?v=34'],
   ['1.3.141', '1.3.142']
 ];
 
