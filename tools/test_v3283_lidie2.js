@@ -117,7 +117,7 @@ report('S12 v32.84 前端清理：不再引用 lidie2Charges 充能显示',
   htmlSrc.includes('js/game.js?v=224') &&
   htmlSrc.includes('js/local-server.js?v=195') &&
   htmlSrc.includes('css/board.css?v=118') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.249'"));
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.250'"));
 
 
 /* ==================== 运行时 ==================== */

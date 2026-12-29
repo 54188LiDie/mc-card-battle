@@ -6,7 +6,7 @@ const SRC = path.join(ROOT, 'mobile-app', 'www');
 
 const FILES = [
   'index.html', 'sw.js',
-  'js/game.js', 'js/points.js', 'js/account.js',
+  'js/game.js', 'js/points.js', 'js/daily.js', 'js/account.js',
   'js/local-server.js', 'js/audio.js', 'css/board.css',
   'images/necro_knight.webp', 'images/him_anim.webp'
 ];

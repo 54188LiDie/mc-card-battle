@@ -15,9 +15,9 @@ const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'u
 const img = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/zuiye.jpg'));
 
 // ============ S 系列：源码 ============
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.249）',
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.250）',
   htmlSrc.includes('js/local-server.js?v=195') && htmlSrc.includes('js/game.js?v=224') &&
-  htmlSrc.includes('css/board.css?v=118') && /1.3.249/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
+  htmlSrc.includes('css/board.css?v=118') && /1.3.250/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
 report('S2 角色定义：罪烨 战士 攻4甲3血50距2 + 三技能 + 大招崅炎 + 贴图',
   serverSrc.includes("'zui_ye': { id: 'zui_ye', name: '罪烨', rarity: 'epic', icon: '🔥', class: '战士'") &&
   serverSrc.includes('hp: 50, maxHp: 50, attack: 4') && serverSrc.includes('armor: 3, skill:') &&

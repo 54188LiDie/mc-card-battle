@@ -104,7 +104,7 @@ const server = require('http').createServer((req, res) => {
         'Access-Control-Allow-Origin': '*',
         'Cache-Control': 'no-cache'
       });
-      res.end(JSON.stringify({ ok: true, name: '破晓之战S7执行者', game: 'poxiaozhans5', players: wss.clients.size, version: 'v33.46' }));
+      res.end(JSON.stringify({ ok: true, name: '破晓之战S7执行者', game: 'poxiaozhans5', players: wss.clients.size, version: '1.0.0' }));
       return;
     }
     if (urlPath === '/') urlPath = '/index.html';

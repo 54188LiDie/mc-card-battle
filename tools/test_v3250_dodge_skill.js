@@ -2,7 +2,7 @@
  * v32.50 闪避快捷键直闪 + 技能点目标即释放 + 流畅度优化
  *
  * 覆盖：
- *  S1 版本号 bump（local-server v66 / game v72 / battle-v3 v6 / sw 1.3.249）
+ *  S1 版本号 bump（local-server v66 / game v72 / battle-v3 v6 / sw 1.3.250）
  *  S2 服务端 dodge_request 分支 + handleDodgeRequest 存在 + 三处受击询问读 dodgeArmed
  *  S3 前端 requestDodge/updateDodgeArmedUI/releaseSkillNow/SKILL_NEEDS_CONFIRM 存在
  *  S4 快捷键 S 在"非我回合"判定之前处理（直闪根因修复）
@@ -60,9 +60,9 @@ const serverSrc = fs.readFileSync(path.join(WWW, 'js', 'local-server.js'), 'utf8
 const cssSrc = fs.readFileSync(path.join(WWW, 'css', 'battle-v3.css'), 'utf8');
 
 // ================= 静态 =================
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / battle-v3?v=10 / sw 1.3.249）',
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / battle-v3?v=10 / sw 1.3.250）',
   html.includes('js/local-server.js?v=195') && html.includes('js/game.js?v=224') &&
-  html.includes('css/battle-v3.css?v=50') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.249'"));
+  html.includes('css/battle-v3.css?v=50') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.250'"));
 
 report('S2 服务端 dodge_request 路由 + handleDodgeRequest + 三处受击点读 dodgeArmed',
   serverSrc.includes("case 'dodge_request':") &&

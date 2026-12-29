@@ -21,7 +21,7 @@ const htmlPairs = [
   ['js/local-server.js?v=172', 'js/local-server.js?v=173'],
   ['js/game.js?v=191', 'js/game.js?v=192'],
   ['js/points.js?v=5', 'js/points.js?v=6'],
-  ['js/daily.js?v=4', 'js/daily.js?v=5'],
+  ['js/daily.js?v=4', 'js/daily.js?v=6'],
   ['v33.96 · 点击检查更新', 'v33.97 · 点击检查更新']
 ];
 const wwwFiles = ['mobile-app/www/index.html', 'mobile-app/android/app/src/main/assets/public/index.html',
@@ -53,8 +53,8 @@ const pairs = [
   ['game.js?v=191', 'game.js?v=192'],
   ['js/points.js?v=5', 'js/points.js?v=6'],
   ['points.js?v=5', 'points.js?v=6'],
-  ['js/daily.js?v=4', 'js/daily.js?v=5'],
-  ['daily.js?v=4', 'daily.js?v=5'],
+  ['js/daily.js?v=4', 'js/daily.js?v=6'],
+  ['daily.js?v=4', 'daily.js?v=6'],
   ['33.96.0', '33.97.0'],
   ['v33.96 · 点击检查更新', 'v33.97 · 点击检查更新'],
   // 裸 idx.includes('v33.96') 等断言（test_v3359/test_v3360）

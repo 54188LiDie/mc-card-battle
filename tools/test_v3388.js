@@ -29,7 +29,7 @@ report('A1 v33.95 版本与资源串五端源码一致',
   html.includes('v1.0 · 点击检查更新') &&
   html.includes('css/style.css?v=27') && html.includes('css/pve.css?v=43') &&
   html.includes('js/game.js?v=224') && html.includes('js/pve.js?v=60') &&
-  html.includes('js/points.js?v=9') && swSrc.includes('mc-card-battle-v1.3.249'),
+  html.includes('js/points.js?v=10') && swSrc.includes('mc-card-battle-v1.3.250'),
   { len: html.length });
 
 const mainMenu = (html.match(/<div id="main-menu"[\s\S]*?(?=<div id="playmode-select")/) || [''])[0];

@@ -39,7 +39,7 @@ function loadSandbox() {
 
 /* ---------- 源码结构 ---------- */
 report('S1 版本串与 points.js?v=7 入包',
-  html.includes('v1.0 · 点击检查更新') && html.includes('js/points.js?v=9'));
+  html.includes('v1.0 · 点击检查更新') && html.includes('js/points.js?v=10'));
 report('S2 authorMacOf / claimedCodes / 双通道识别入包',
   pointsSrc.includes('function authorMacOf') &&
   pointsSrc.includes("MAC_SECRET + '|AUTHOR|'") &&

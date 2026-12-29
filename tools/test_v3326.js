@@ -24,7 +24,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 const img = path.join(WWW, 'images', 'chara.jpg');
 
 /* ================= 版本 & 资源 ================= */
-report('VER SW v1.3.249', swSrc.includes('mc-card-battle-v1.3.249'));
+report('VER SW v1.3.250', swSrc.includes('mc-card-battle-v1.3.250'));
 report('VER local-server.js?v=195', idxSrc.includes('js/local-server.js?v=195'));
 report('VER js/game.js?v=224', idxSrc.includes('js/game.js?v=224'));
 report('VER board.css?v=118 / battle-v3.css?v=50',

@@ -202,6 +202,16 @@
     return { barProgress: s.barProgress, medals: s.medals, redeemed: (s.redeemed || []).slice() };
   }
 
+  // v1.0 点券兑换战令勋章：仅允许正向整数发放，立即落盘
+  function grantMedals(n) {
+    var v = parseInt(n, 10);
+    if (!(v > 0)) return { ok: false, error: '勋章数量无效' };
+    var s = state();
+    s.medals = (parseInt(s.medals, 10) || 0) + v;
+    save();
+    return { ok: true, medals: s.medals, gained: v };
+  }
+
   function resetSave() {
     try { if (global.localStorage) global.localStorage.removeItem(SAVE_KEY); } catch (e) {}
     S = null;
@@ -213,7 +223,7 @@
     QUEST_DEFS: QUEST_DEFS,
     SHOP: SHOP,
     load: load, save: save, state: state, ensureToday: ensureToday,
-    report: report, claim: claim, isReady: isReady, redeem: redeem,
+    report: report, claim: claim, isReady: isReady, redeem: redeem, grantMedals: grantMedals,
     getView: getView, getSummary: getSummary, shopItem: shopItem, redeemKey: redeemKey,
     resetSave: resetSave, todayStr: todayStr,
     // v32.98 测试钩子
@@ -223,7 +233,7 @@
       getSummary: getSummary, resetSave: resetSave, QUEST_DEFS: QUEST_DEFS, SHOP: SHOP,
       _setDate: function (d) { state().date = d; save(); },
       _setProgress: function (id, n) { state().progress[id] = n; save(); },
-      _grantMedals: function (n) { state().medals += n; save(); }
+      _grantMedals: grantMedals
     }
   };
 

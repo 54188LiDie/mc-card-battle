@@ -29,9 +29,9 @@ const pkg = fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf
 report('V1 index 引入 CG 样式与脚本',
   html.includes('css/story-cg.css?v=1') && html.includes('js/story-cg.js?v=2'),
   { css: html.includes('css/story-cg.css?v=1'), js: html.includes('js/story-cg.js?v=2') });
-report('V2 版本 bump（pve32 / pve.css28 / sw1.3.249 / PC1.0.0）',
+report('V2 版本 bump（pve32 / pve.css28 / sw1.3.250 / PC1.0.0）',
   html.includes('pve.js?v=60') && html.includes('css/pve.css?v=43') &&
-  sw.includes('mc-card-battle-v1.3.249') && pkg.includes('"version": "1.0.0"'));
+  sw.includes('mc-card-battle-v1.3.250') && pkg.includes('"version": "1.0.0"'));
 report('V3 SW 预缓存 CG 资源',
   sw.includes('/public/js/story-cg.js') && sw.includes('/public/css/story-cg.css'));
 const arts = ['01_gate_descent.jpg', '02_moat_standoff.jpg', '03_ironleg_testimony.jpg',

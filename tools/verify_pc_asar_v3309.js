@@ -33,7 +33,7 @@ check('VER 全部资源 query',
   idx.includes('game.js?v=121') && idx.includes('local-server.js?v=104') &&
   idx.includes('pve.js?v=29') && idx.includes('pve.css?v=26') &&
   idx.includes('board.css?v=71') && idx.includes('style.css?v=9') &&
-  idx.includes('audio.js?v=23') && idx.includes('daily.js?v=5'));
+  idx.includes('audio.js?v=23') && idx.includes('daily.js?v=6'));
 
 // 第二幕
 check('CH1 第八章村民王国', pv.includes("id: 8, name: '村民王国'") && pv.includes('第二幕 · 星门彼端'));

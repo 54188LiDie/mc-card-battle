@@ -28,7 +28,7 @@ report('A1 版本串 bump v34.23',
   /js\/fx-engine\.js\?v=9/.test(html) &&
   /js\/role3d\.js\?v=1/.test(html) &&
   /js\/game\.js\?v=(21[4-9]|22[0-9])/.test(html) &&
-  /mc-card-battle-v1\.3\.2(3[789]|4[0-9])|mc-card-battle-v1\.3\.249/.test(sw) &&
+  /mc-card-battle-v1\.3\.2(3[789]|4[0-9])|mc-card-battle-v1\.3\.250/.test(sw) &&
   /v34\.(2[3456789]|3[0-9]) · 点击检查更新|v1\.0 · 点击检查更新/.test(html) &&
   /versionCode 342[3456789]|versionCode 343[0-9]|versionCode 100/.test(gradle) && /versionName "34\.(2[3456789]|3[0-9])"|versionName "1\.0"/.test(gradle));
 

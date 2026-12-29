@@ -18,9 +18,9 @@ const lsSrc = fs.readFileSync(path.join(WWW, 'js', 'local-server.js'), 'utf8').r
 const gjSrc = fs.readFileSync(path.join(WWW, 'js', 'game.js'), 'utf8').replace(/\r\n/g, '\n').replace(/\r\n/g, '\n');
 
 /* ==================== 静态 ==================== */
-report('S1 版本号 bump（local-server?v=92 / game?v=106 / sw 1.3.249）',
+report('S1 版本号 bump（local-server?v=92 / game?v=106 / sw 1.3.250）',
   htmlSrc.includes('js/local-server.js?v=195') && htmlSrc.includes('js/game.js?v=224') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.249'"), {});
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.250'"), {});
 
 report('S2 被动·血蚀共生加强：流血/侵蚀≥3层引爆 = 清层数 + 10+已损10%真伤 + 各附1层',
   lsSrc.includes('function detonate303Stacks(target, state, p303, type)') &&

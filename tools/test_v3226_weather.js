@@ -238,7 +238,7 @@ report('S40 CSS 有祭坛 / 天候横幅 / 难度按钮样式',
   boardCss.includes('.board-cell.altar') && boardCss.includes('.board-cell.terrain-flash') &&
   m2Css.includes('.weather-banner') && m2Css.includes('.difficulty-btn'));
 
-report('S41 sw 缓存版本已 bump（1.3.49）', /mc-card-battle-v1\.3\.58|mc-card-battle-v1\.3\.249/.test(swSrc));
+report('S41 sw 缓存版本已 bump（1.3.49）', /mc-card-battle-v1\.3\.58|mc-card-battle-v1\.3\.250/.test(swSrc));
 
 // ============================================================
 // U 系列：真实运行时
