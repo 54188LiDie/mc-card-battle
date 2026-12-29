@@ -21,12 +21,12 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ================= 版本 ================= */
 report('VER v33.66 bump',
-  swSrc.includes('mc-card-battle-v1.3.247') &&
-  htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/pve.css?v=43') &&
-  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
-  htmlSrc.includes('js/pve.js?v=60') && pkg.version === '34.33.0' &&
-  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"') &&
-  htmlSrc.includes('v34.33 · 点击检查更新'));
+  swSrc.includes('mc-card-battle-v1.3.249') &&
+  htmlSrc.includes('css/board.css?v=118') && htmlSrc.includes('css/pve.css?v=43') &&
+  htmlSrc.includes('js/local-server.js?v=195') && htmlSrc.includes('js/game.js?v=224') &&
+  htmlSrc.includes('js/pve.js?v=60') && /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle) &&
+  htmlSrc.includes('v1.0 · 点击检查更新'));
 
 /* ================= 静态：服务端定义与逻辑 ================= */
 report('S1 河豚乔定义：PVP史诗/PVE5星、坦克 攻2甲5血65距1、四技能',
@@ -37,8 +37,8 @@ report('S2 芥末定义：法师 攻4甲2血35距1、四技能/大招',
   ["id: 'mustard_arm'", "id: 'mustard_slam'", "id: 'mustard_heart'", "id: 'mustard_summon'"].every(s => lsSrc.includes(s)));
 report('S3 新角色注册：商店 + AI池 + 血量特例',
   ["id: 'puffer_joe', name: '河豚乔'", "id: 'mustard', name: '芥末'"].every(s => lsSrc.includes(s)) &&
-  /AI_CHAR_POOL = \[[^\]]*'puffer_joe', 'mustard'(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(lsSrc) &&
-  /def\.id === 'puffer_joe' \|\| def\.id === 'mustard'( \|\| def\.id === 'snake_him')?( \|\| def\.id === 'ssr')?( \|\| def\.id === 'lidie3')?( \|\| def\.id === 'lidie1')?( \|\| def\.id === 'null_lord')?( \|\| def\.id === 'dread_lord')?( \|\| def\.id === 'time_traveler')? \? 1 : HP_BALANCE_MULT/.test(lsSrc));
+  /AI_CHAR_POOL = \[[^\]]*'puffer_joe', 'mustard'(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?(, '[a-z_0-9]+')*\]/.test(lsSrc) &&
+  /def\.id === 'puffer_joe' \|\| def\.id === 'mustard'( \|\| def\.id === 'snake_him')?( \|\| def\.id === 'ssr')?( \|\| def\.id === 'lidie3')?( \|\| def\.id === 'lidie1')?( \|\| def\.id === 'null_lord')?( \|\| def\.id === 'dread_lord')?( \|\| def\.id === 'time_traveler')?( \|\| def\.id === '[a-z_0-9]+')* \? 1 : HP_BALANCE_MULT/.test(lsSrc));
 report('S4 河豚乔四技能 case 齐备（弹跳/浪涛/毒刺/巨大化）',
   ["case 'puffer_bounce':", "case 'puffer_wave':", "case 'puffer_spike':", "case 'puffer_giant':"].every(s => lsSrc.includes(s)));
 report('S5 芥末四技能 case 齐备（臂/砸/心/召唤收回）',

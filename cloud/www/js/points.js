@@ -23,6 +23,12 @@
   var CONSENT_KEY = 'mc_points_adult_v1';
   var MAC_SECRET = 'pdzs7-3386-lidie';
   var QR_IMAGE = 'images/recharge_qr.jpg';
+  // v1.0 双安装包：玩家版不含作者兑换码生成工具；作者工具版（及网页/PC 开发版）内置
+  var BUILD_MODE = (global.UpdateBridge && typeof global.UpdateBridge.getBuildMode === 'function')
+    ? String(global.UpdateBridge.getBuildMode() || 'player')
+    : String(global.__BUILD_MODE__ || 'web');
+  var HAS_AUTHOR_TOOL = BUILD_MODE !== 'player';
+  global.__HAS_AUTHOR_TOOL__ = HAS_AUTHOR_TOOL;
 
   // 1 元 = 10 点券；档位越大赠送越多（v33.87）
   var PACKAGES = [
@@ -412,7 +418,7 @@
         '<button class="pts-tab' + (tab === 'recharge' ? ' on' : '') + '" onclick="PointsUI.setTab(\'recharge\')">充值</button>' +
         '<button class="pts-tab' + (tab === 'shop' ? ' on' : '') + '" onclick="PointsUI.setTab(\'shop\')">点券商城</button>' +
         '<button class="pts-tab' + (tab === 'orders' ? ' on' : '') + '" onclick="PointsUI.setTab(\'orders\')">订单记录</button>' +
-        '<button class="pts-tab' + (tab === 'author' ? ' on' : '') + '" onclick="PointsUI.setTab(\'author\')">作者工具</button>' +
+        (HAS_AUTHOR_TOOL ? '<button class="pts-tab' + (tab === 'author' ? ' on' : '') + '" onclick="PointsUI.setTab(\'author\')">作者工具</button>' : '') +
         '<button class="pts-tab' + (tab === 'notice' ? ' on' : '') + '" onclick="PointsUI.setTab(\'notice\')">未成年人告示</button>' +
         '</div>';
 
@@ -529,6 +535,7 @@
     }
 
     function renderAuthor(d) {
+      if (!HAS_AUTHOR_TOOL) return '<div class="pts-empty">作者工具仅在作者工具安装包提供。</div>';
       var unlocked = isAuthorUnlocked();
       var pending = d.orders.filter(function (o) { return o.status !== 'claimed'; }).slice(0, 12);
       var h = '<div class="pts-author-panel">';

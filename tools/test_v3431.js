@@ -21,12 +21,12 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 
 /* ===== A. 版本串 ===== */
 report('A1 版本串 bump v34.31',
-  /js\/game\.js\?v=(221|222)/.test(html) &&
+  /js\/game\.js\?v=(221|222|223|22[4-9]|2[3-9][0-9])/.test(html) &&
   /css\/battle-v3\.css\?v=50/.test(html) &&
-  /mc-card-battle-v1\.3\.24(6|7)/.test(sw) &&
-  /v34\.(32|33) · 点击检查更新/.test(html) &&
-  pkg.version === '34.33.0' &&
-  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
+  /mc-card-battle-v1\.3\.24(6|7|8|9)|mc-card-battle-v1\.3\.2[5-9][0-9]/.test(sw) &&
+  /v(34\.(3[2-9])|1\.0) · 点击检查更新/.test(html) &&
+  /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle));
 
 /* ===== B. 开局与抽卡发牌特效 ===== */
 report('B1 手牌 uid 差分识别开局整手牌与单张抽卡',

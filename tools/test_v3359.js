@@ -49,8 +49,8 @@ report('V6 版本 bump 到 v33.72', (function () {
   const idx = fs.readFileSync(path.join(WWW, 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
   const pc = fs.readFileSync(path.join(__dirname, '..', 'desktop-app', 'package.json'), 'utf8');
-  return idx.includes('js/audio.js?v=31') && /v34\.(0[0-9]|1[0-9])/.test(idx) &&
-    sw.includes('mc-card-battle-v1.3.247') && pc.includes('"version": "34.33.0"');
+  return idx.includes('js/audio.js?v=32') && /v34\.(0[0-9]|1[0-9])/.test(idx) &&
+    sw.includes('mc-card-battle-v1.3.249') && pc.includes('"version": "1.0.0"');
 })());
 
 console.log('\n结果: ' + pass + '/' + (pass + fail));

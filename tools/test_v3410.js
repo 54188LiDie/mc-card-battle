@@ -31,9 +31,9 @@ report('A1 NULL角色定义：刺客/攻7血45甲3距2/四技能ID',
   /id: 'null_spread'/.test(ls) && /id: 'null_reign'/.test(ls));
 
 report('A2 三处注册：AI池/商店/HP倍率例外',
-  /'snake_him', 'ssr', 'null_lord', 'dread_lord'(, 'time_traveler')?\]/.test(ls) &&
+  /'snake_him', 'ssr', 'null_lord', 'dread_lord'(, 'time_traveler')?(, '[a-z_0-9]+')*\]/.test(ls) &&
   /ownedCharacters\.includes\('null_lord'\)/.test(ls) &&
-  /def\.id === 'null_lord'( \|\| def\.id === 'dread_lord')?( \|\| def\.id === 'time_traveler')? \? 1 : HP_BALANCE_MULT/.test(ls));
+  /def\.id === 'null_lord'( \|\| def\.id === 'dread_lord')?( \|\| def\.id === 'time_traveler')?( \|\| def\.id === '[a-z_0-9]+')* \? 1 : HP_BALANCE_MULT/.test(ls));
 
 report('A3 nullReignTurns 初始化 + 两处广播字段',
   /nullReignTurns: charData\.id === 'null_lord' \? 0 : undefined/.test(ls) &&
@@ -107,7 +107,7 @@ report('B7 版本串已 bump 到 v34.10',
   /js\/game\.js\?v=2[0-9][0-9]/.test(html) &&
   /css\/style\.css\?v=2[0-9]/.test(html) &&
   /mc-card-battle-v1\.3\.2[0-9][0-9]/.test(sw) &&
-  /v34\.(1[0-9]|[2-9][0-9]) · 点击检查更新/.test(html));
+  /v34\.(1[0-9]|[2-9][0-9]) · 点击检查更新|v1\.0 · 点击检查更新/.test(html));
 
 /* ===================== C. 运行时环境 ===================== */
 const store = {};

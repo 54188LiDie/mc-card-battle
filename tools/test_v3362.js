@@ -22,13 +22,13 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ================= 版本 ================= */
 report('VER v33.66 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.247') &&
+  sw.includes('mc-card-battle-v1.3.249') &&
   html.includes('js/daily.js?v=5') && html.includes('js/pve.js?v=60') &&
-  html.includes('js/local-server.js?v=194') && html.includes('js/game.js?v=222') &&
-  html.includes('js/audio.js?v=31') && html.includes('css/battle-v3.css?v=50') &&
-  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
-  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"') &&
-  html.includes('v34.33 · 点击检查更新'));
+  html.includes('js/local-server.js?v=195') && html.includes('js/game.js?v=224') &&
+  html.includes('js/audio.js?v=32') && html.includes('css/battle-v3.css?v=50') &&
+  /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) && cloudPkg.version === '1.0.0' &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle) &&
+  html.includes('v1.0 · 点击检查更新'));
 
 /* ================= 战令勋章商店 ================= */
 function loadDaily() {

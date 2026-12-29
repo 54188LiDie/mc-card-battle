@@ -22,12 +22,12 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ================= 版本 ================= */
 report('VER v33.66 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.247') &&
-  html.includes('css/battle-v3.css?v=50') && html.includes('js/audio.js?v=31') &&
-  html.includes('js/local-server.js?v=194') && html.includes('js/game.js?v=222') &&
-  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
-  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"') &&
-  html.includes('v34.33 · 点击检查更新'));
+  sw.includes('mc-card-battle-v1.3.249') &&
+  html.includes('css/battle-v3.css?v=50') && html.includes('js/audio.js?v=32') &&
+  html.includes('js/local-server.js?v=195') && html.includes('js/game.js?v=224') &&
+  /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) && cloudPkg.version === '1.0.0' &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle) &&
+  html.includes('v1.0 · 点击检查更新'));
 
 /* ================= 角色定义 ================= */
 const defBlock = (ls.match(/'snake_him': \{ id: 'snake_him'[\s\S]*?\n  \};/) || [])[0] || '';
@@ -44,7 +44,7 @@ report('D3 四张形态贴图存在且非空',
   }));
 report('D4 商店与 AI 池已注册',
   /\{ id: 'snake_him', name: '蛇刃Him'/.test(ls) &&
-  /'puffer_joe', 'mustard', 'snake_him', 'ssr'(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(ls));
+  /'puffer_joe', 'mustard', 'snake_him', 'ssr'(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?(, '[a-z_0-9]+')*\]/.test(ls));
 
 /* ================= 形态逻辑（vm 功能断言） ================= */
 function loadServer() {

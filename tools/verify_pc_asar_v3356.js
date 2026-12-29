@@ -32,7 +32,7 @@ check('VER SW v1.3.168', sw.includes('mc-card-battle-v1.3.168'));
 check('VER 全部资源 query',
   idx.includes('game.js?v=159') && idx.includes('local-server.js?v=144') &&
   idx.includes('pve.js?v=43') && idx.includes('pve.css?v=43') &&
-  idx.includes('board.css?v=117') && idx.includes('battle-v3.css?v=33') && idx.includes('style.css?v=13') &&
+  idx.includes('board.css?v=118') && idx.includes('battle-v3.css?v=33') && idx.includes('style.css?v=13') &&
   idx.includes('audio.js?v=24') && idx.includes('daily.js?v=5'));
 
 // v33.10 过场 CG + 进局预加载

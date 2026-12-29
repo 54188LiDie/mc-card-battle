@@ -22,9 +22,9 @@ const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'u
 const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 
 // ============ S 系列：静态 ============
-report('S1 版本号 bump（game?v=84 / board.css?v=56 / style.css?v=4 / sw 1.3.247）',
-  htmlSrc.includes('js/game.js?v=222') && htmlSrc.includes('board.css?v=117') &&
-  htmlSrc.includes('style.css?v=27') && swSrc.includes('1.3.247'));
+report('S1 版本号 bump（game?v=84 / board.css?v=56 / style.css?v=4 / sw 1.3.249）',
+  htmlSrc.includes('js/game.js?v=224') && htmlSrc.includes('board.css?v=118') &&
+  htmlSrc.includes('style.css?v=27') && swSrc.includes('1.3.249'));
 
 report('S2 角色定义：末影龙 攻5甲3血60距3 + 四技能CD(3/3/2/9)',
   serverSrc.includes("'ender_dragon': { id: 'ender_dragon', name: '末影龙', rarity: 'legendary', icon: '🐉', class: '法师', image: 'images/ender_dragon.jpg', hp: 60, maxHp: 60, attack: 5, chargedAttack: 8, attackRange: 3, moveRange: 2, armor: 3") &&
@@ -35,7 +35,7 @@ report('S2 角色定义：末影龙 攻5甲3血60距3 + 四技能CD(3/3/2/9)',
 
 report('S3 商店/图鉴/AI池/皮肤定义',
   serverSrc.includes("{ id: 'ender_dragon', name: '末影龙', rarity: 'legendary', icon: '🐉', price: 500") &&
-  /'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(serverSrc) &&
+  /'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?(, '[a-z_0-9]+')*\]/.test(serverSrc) &&
   serverSrc.includes("{ id: 'skin-enderdragon-mcwar', name: 'MC战纪', charId: 'ender_dragon', icon: '🦇', price: 800, rarity: 'legendary', image: 'images/ender_dragon_mcwar.jpg', fx: '龙息敌人环绕粒子 · 吞噬爆血粒子' }"));
 
 report('S4 皮肤购买门禁（角色未解锁禁止购买）',

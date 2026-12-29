@@ -27,11 +27,11 @@ const genSrc = fs.readFileSync(path.join(ROOT, 'tools', 'gen_points_code_v3386.j
 
 /* ============ 版本与资源 ============ */
 report('VER v33.95 版本串五端一致',
-  sw.includes('mc-card-battle-v1.3.247') &&
-  html.includes('js/points.js?v=8') && html.includes('css/style.css?v=27') &&
-  html.includes('js/account.js?v=2') && html.includes('v34.33 · 点击检查更新') &&
-  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
-  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
+  sw.includes('mc-card-battle-v1.3.249') &&
+  html.includes('js/points.js?v=9') && html.includes('css/style.css?v=27') &&
+  html.includes('js/account.js?v=3') && html.includes('v1.0 · 点击检查更新') &&
+  /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) && cloudPkg.version === '1.0.0' &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle));
 report('RES 充值二维码入包',
   fs.existsSync(path.join(WWW, 'images', 'recharge_qr.jpg')) &&
   pointsSrc.includes("images/recharge_qr.jpg"));

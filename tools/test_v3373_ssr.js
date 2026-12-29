@@ -20,11 +20,11 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ================= 版本 ================= */
 report('VER v33.73 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.247') &&
-  html.includes('js/game.js?v=222') && html.includes('js/local-server.js?v=194') &&
-  html.includes('v34.33 · 点击检查更新') &&
-  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
-  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
+  sw.includes('mc-card-battle-v1.3.249') &&
+  html.includes('js/game.js?v=224') && html.includes('js/local-server.js?v=195') &&
+  html.includes('v1.0 · 点击检查更新') &&
+  /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) && cloudPkg.version === '1.0.0' &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle));
 
 /* ================= 静态：角色注册 ================= */
 report('C1 贴图落地', fs.existsSync(path.join(WWW, 'images', 'ssr.jpg')) && fs.statSync(path.join(WWW, 'images', 'ssr.jpg')).size > 10000);
@@ -36,7 +36,7 @@ report('C3 四技能定义齐全（鼻涕弹/制造/拍腿/喷嚏炮）',
 report('C4 三处注册（CHARACTER_DEFINITIONS / 商店 / AI池）',
   /CHARACTER_DEFINITIONS[\s\S]*?'ssr': \{ id: 'ssr'/.test(ls) &&
   /\{ id: 'ssr', name: 'SSR'/.test(ls) &&
-  /AI_CHAR_POOL = \[[^\]]*'ssr'(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(ls));
+  /AI_CHAR_POOL = \[[^\]]*'ssr'(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?(, '[a-z_0-9]+')*\]/.test(ls));
 report('C5 前端白名单（图标/技能名/主题/状态栏）',
   gj.includes('snot_bullet:') && gj.includes("'snot_bullet': '鼻涕弹'") &&
   /ssr:\s*\{ main:'#5cff9d'/.test(gj) && gj.includes('鼻涕纸') && gj.includes('喷嚏炮蓄力'));

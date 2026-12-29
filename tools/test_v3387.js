@@ -46,7 +46,7 @@ sandbox.PVE = {
 };
 
 report('VER v33.95 版本与资源串',
-  html.includes('v34.33 · 点击检查更新') && html.includes('js/points.js?v=8') &&
+  html.includes('v1.0 · 点击检查更新') && html.includes('js/points.js?v=9') &&
   html.includes('css/style.css?v=27') &&
   html.includes('onclick="PointsUI.open(\'recharge\',\'pvp\')"') &&
   html.includes('onclick="PointsUI.open(\'recharge\',\'pve\')"'));

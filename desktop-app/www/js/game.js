@@ -5147,7 +5147,14 @@
     const layer = $('pieces-layer');
     const cellSize = State.cellSize;
     const offset = cellSize + 1;
-    const traps = State.game.groundTraps || {};
+    const traps = Object.assign({}, State.game.groundTraps || {});
+    // v34.35 死灵骑士·亡灵之刃地块（与地面陷阱共用渲染层）
+    Object.keys(State.game.undeadBlades || {}).forEach(bk => {
+      if (!traps[bk]) {
+        const bp = bk.split(',').map(Number);
+        traps[bk] = { kind: 'undead_blade', x: bp[0], y: bp[1], ownerId: State.game.undeadBlades[bk].ownerId };
+      }
+    });
     const activeKeys = new Set();
 
     Object.keys(traps).forEach(key => {
@@ -5166,15 +5173,21 @@
       el.style.top = (parseInt(parts[1]) * offset) + 'px';
       el.style.width = cellSize + 'px';
       el.style.height = cellSize + 'px';
-      // v32.28 营火 / v32.31 溺尸王三叉戟 / v32.32 唤魔者地刺重做：独立图标与样式
+      // v32.28 营火 / v32.31 溺尸王三叉戟 / v32.32 唤魔者地刺重做 / v34.34 雷击地块 / v34.35 亡灵之刃：独立图标与样式
       const isCampfire = trap.kind === 'campfire';
       const isTrident = trap.kind === 'trident';
+      const isThunder = trap.kind === 'thunder_strike';
+      const isUndeadBlade = trap.kind === 'undead_blade';
       el.classList.toggle('ground-trap-campfire', !!isCampfire);
       el.classList.toggle('ground-trap-trident', !!isTrident);
-      el.classList.toggle('ground-trap-spike', !isCampfire && !isTrident);
+      el.classList.toggle('ground-trap-thunder', !!isThunder);
+      el.classList.toggle('ground-trap-undead-blade', !!isUndeadBlade);
+      el.classList.toggle('ground-trap-spike', !isCampfire && !isTrident && !isThunder && !isUndeadBlade);
       let newHtml;
       if (isCampfire) newHtml = `<div class="ground-trap-icon">🔥</div><span class="ground-trap-turns">${trap.duration || 0}</span>`;
       else if (isTrident) newHtml = `<div class="ground-trap-icon">🔱</div>`;
+      else if (isThunder) newHtml = `<div class="ground-trap-icon">🌩️</div><span class="ground-trap-turns">${trap.duration || 0}</span>`;
+      else if (isUndeadBlade) newHtml = `<div class="ground-trap-icon">🗡️</div>`;
       // v32.32 地刺重做：金属尖刺从地面升起的视觉 + 剩余回合角标
       else newHtml = `<div class="spike-fx"><span class="spike-left"></span><span class="spike-mid"></span><span class="spike-right"></span></div><span class="ground-trap-turns">${trap.duration || 0}</span>`;
       if (el.innerHTML !== newHtml) el.innerHTML = newHtml;
@@ -5634,6 +5647,26 @@
     // v32.31 溺尸王：导电层数常显（任意单位被附加导电都显示）
     if ((p.conductive || 0) > 0) {
       chips.push({ icon: '🔱', text: '导电' + p.conductive, label: '导电 ' + p.conductive + ' 层（溺尸王远程普攻每层+15伤害；三叉戟狂欢每层+20%伤害；雷雨天气近链/近戟每大回合受4电磁伤害）', good: false });
+    }
+    // v34.34 溺尸王（战神之刃）：赋电 / 超载 / 权限解锁状态常显
+    if (p.wargodEmpower) {
+      chips.push({ icon: '⚡', text: '赋电', label: '赋电：下一次普攻命中后电流电击目标周围2格敌人（目标生命上限12%）', good: true });
+    }
+    // v34.35 死灵骑士 / Him 状态
+    if ((p.nkLiberationTurns || 0) > 0) {
+      chips.push({ icon: '💀', text: '灵魂解放 ' + p.nkLiberationTurns, label: '灵魂解放：基础攻击+3、移动+1、普攻4格冲刺', good: true });
+    }
+    if (p.himPossessed) {
+      chips.push({ icon: '✨', text: '神之意志', label: 'Him（动画人生）附身：基础数值+20%', good: true });
+    }
+    if (p.effects && p.effects.some(e => e.type === 'vulnerable' && e.source === 'him_lightning')) {
+      chips.push({ icon: '⚡', text: '法术脆弱50%', label: '法术脆弱：受到的法术/技能伤害+50%', good: false });
+    }
+    if ((p.wargodOverloadTurns || 0) > 0) {
+      chips.push({ icon: '🔋', text: '超载', label: '超载：所有伤害转为可暴击电磁伤害，暴击率+20%，持续1大回合', good: true });
+    }
+    if ((p.wargodNextAtkRange || 0) > 0) {
+      chips.push({ icon: '🗡️', text: '距+1', label: '权限解锁：下一次攻击距离+1', good: true });
     }
     // v32.32 冰术师：冰盾激活常显（激活期间受到的伤害视为冰属性）
     if (p.hasIceShield && (p.shield || 0) > 0) {
@@ -7042,6 +7075,9 @@
     sha:            { main:'#c86bff', glow:'rgba(180,90,255,.85)', rgb:'195,110,255', family:'rage',    sigil:'rage' },
     baizhou:        { main:'#e8f0ff', glow:'rgba(220,235,255,.85)',rgb:'235,242,255', family:'steel',   sigil:'dagger' },
     drowned_king:   { main:'#4fd8ff', glow:'rgba(60,200,255,.85)', rgb:'80,215,255',  family:'storm',   sigil:'trident' },
+    drowned_king_wargod: { main:'#7ce8ff', glow:'rgba(120,230,255,.9)', rgb:'110,225,255', family:'storm', sigil:'blade' },
+    necro_knight: { main:'#ff2b45', glow:'rgba(180,12,32,.92)', rgb:'235,25,48', family:'blood', sigil:'blade' },
+    him_anim: { main:'#7cd8ff', glow:'rgba(235,250,255,.95)', rgb:'120,215,255', family:'storm', sigil:'bolt' },
     ice_mage:       { main:'#a8ecff', glow:'rgba(130,225,255,.85)',rgb:'170,235,255', family:'frost',   sigil:'snow' },
     druid:          { main:'#9be870', glow:'rgba(120,225,90,.85)', rgb:'155,230,115', family:'nature',  sigil:'leaf' },
     wanderer:       { main:'#d9c9a3', glow:'rgba(220,200,150,.8)', rgb:'220,205,165', family:'adventure', sigil:'cloak' },
@@ -9103,15 +9139,27 @@
     if (skillId === 'dread_parry') showToast('👁️【死亡弹反】被攻击时0.6秒内点击弹反，成功后发射2发13灼热穿透黑激光', 'info');
     // v34.18 时间行者：时光倒流无需选目标，直接释放
     if (skillId === 'tt_rewind_heal') showToast('💠【时光倒流】周围3格友军恢复上回合损失血量，所有技能CD-1', 'info');
+    // v34.34 溺尸王（战神之刃）：三个即时技能给出范围/效果提示
+    if (skillId === 'wg_sweep') showToast('🌀【横扫】转动战神之刃，对周围2格目标造成20伤害', 'info');
+    if (skillId === 'wg_empower') showToast('⚡【赋电】强化下一次普攻：命中后电流击目标周围2格敌人（12%目标生命上限）', 'info');
+    if (skillId === 'wg_overload') showToast('🔋【超载】所有伤害转为可暴击电磁伤害，暴击率+20%，持续1大回合', 'info');
+    // v34.35 死灵骑士 / Him（动画人生）
+    if (skillId === 'nk_death_blade') showToast('🩸【亡灵之刃】点击周围1格地块投刃：格上敌人7伤并留下亡灵之刃', 'info');
+    if (skillId === 'nk_phantom_charge') showToast('👻【幽灵冲锋】点击3格内落点：位移并在前方1格投刃7伤', 'info');
+    if (skillId === 'nk_soul_recall') showToast('🩸【回魂引】召回最近亡灵之刃，路径3+15%已损血量伤害并触发被动', 'info');
+    if (skillId === 'nk_soul_liberation') showToast('💀【灵魂解放】4回合基础攻+3/移速+1，普攻变4格冲刺', 'info');
+    if (skillId === 'him_lightning') showToast('⚡【闪电】4格内所有敌人8电磁伤害并附加50%法术脆弱', 'info');
+    if (skillId === 'him_thunder_fall') showToast('🌩️【落雷】点击4格内地块：其上目标受到20电磁伤害', 'info');
+    if (skillId === 'him_undead_legion') showToast('💀【不死军团】随机召唤1名不死军团成员助战2回合', 'info');
 
     // 末影珍珠/赐盾/尖牙/闪现/血袭突刺/A营破防(突刺形态)/凋灵之首/冲撞/303腥风/瞬身刀/火矢/瞬步/爆炸箭/史蒂夫矿车 需要选择目标位置（乱流v30.5改为即时AOE无需选目标）
-    if (skillId === 'ender_pearl' || skillId === 'grant_shield' || skillId === 'fangs' || skillId === 'flash_dash' || skillId === 'blood_assault' || skillId === 'wither_skull' || skillId === 'charge_dash' || skillId === 'gale_dash' || skillId === 'flash_blade' || skillId === 'storm_flight' || skillId === 'fire_arrow' || skillId === 'blink_step' || skillId === 'blink_teleport' || skillId === 'dragon_breath' || skillId === 'illusion_clone' || skillId === 'lightning_rod' || skillId === 'riptide' || skillId === 'ice_chunk_impact' || skillId === 'ice_ult' || skillId === 'poison_arrow' || skillId === 'frost_fall' || skillId === 'creeper_soul_swap' || skillId === 'flame_slash' || skillId === 'fine_snow' || skillId === 'ash_burn' || skillId === 'ender_breath' || skillId === 'dragon_ram' || skillId === 'spit_out' || skillId === 'poke_dash' || skillId === 'blink_strike' || skillId === 'dash_slash' || skillId === 'blade_edge' || skillId === 'minecart' || skillId === 'bone_blaster' || skillId === 'bone_spike' || skillId === 'chara_true_blade' || skillId === 'chara_genocide' || (skillId === 'chara_spin_blade' && (State.charaCastStage || 1) === 2) || (skillId === 'arrow_ult' && State.pendingUltMode === 'explosion') || (skillId === 'form_strike' && (myPlayer.formState || 'break') !== 'smash') || skillId === 'tv_grab' || skillId === 'tv_charged_fist' || skillId === 'tv_suplex' || skillId === 'star_thrust' || skillId === 'midnight_slash' || skillId === 'mustard_slam' || skillId === 'sh_dash' || skillId === 'snot_bullet' || skillId === 'sneeze_cannon' || skillId === 'blackhole_orb' || skillId === 'antimatter_nuke' || skillId === 'wg_whirlwind' || skillId === 'ld1_dash' || skillId === 'ld1_flame_dash' || skillId === 'ld1_edge' || skillId === 'ld1_flower_spear' || skillId === 'ld1_five_thunder' || skillId === 'ld1_fire_ring' || skillId === 'ld1_thunder_thrust' || skillId === 'null_smoke' || skillId === 'dread_orb' || skillId === 'dread_hand' || skillId === 'tt_portal') {
+    if (skillId === 'ender_pearl' || skillId === 'grant_shield' || skillId === 'fangs' || skillId === 'flash_dash' || skillId === 'blood_assault' || skillId === 'wither_skull' || skillId === 'charge_dash' || skillId === 'gale_dash' || skillId === 'flash_blade' || skillId === 'storm_flight' || skillId === 'fire_arrow' || skillId === 'blink_step' || skillId === 'blink_teleport' || skillId === 'dragon_breath' || skillId === 'illusion_clone' || skillId === 'lightning_rod' || skillId === 'riptide' || skillId === 'ice_chunk_impact' || skillId === 'ice_ult' || skillId === 'poison_arrow' || skillId === 'frost_fall' || skillId === 'creeper_soul_swap' || skillId === 'flame_slash' || skillId === 'fine_snow' || skillId === 'ash_burn' || skillId === 'ender_breath' || skillId === 'dragon_ram' || skillId === 'spit_out' || skillId === 'poke_dash' || skillId === 'blink_strike' || skillId === 'dash_slash' || skillId === 'blade_edge' || skillId === 'minecart' || skillId === 'bone_blaster' || skillId === 'bone_spike' || skillId === 'chara_true_blade' || skillId === 'chara_genocide' || (skillId === 'chara_spin_blade' && (State.charaCastStage || 1) === 2) || (skillId === 'arrow_ult' && State.pendingUltMode === 'explosion') || (skillId === 'form_strike' && (myPlayer.formState || 'break') !== 'smash') || skillId === 'tv_grab' || skillId === 'tv_charged_fist' || skillId === 'tv_suplex' || skillId === 'star_thrust' || skillId === 'midnight_slash' || skillId === 'mustard_slam' || skillId === 'sh_dash' || skillId === 'snot_bullet' || skillId === 'sneeze_cannon' || skillId === 'blackhole_orb' || skillId === 'antimatter_nuke' || skillId === 'wg_whirlwind' || skillId === 'ld1_dash' || skillId === 'ld1_flame_dash' || skillId === 'ld1_edge' || skillId === 'ld1_flower_spear' || skillId === 'ld1_five_thunder' || skillId === 'ld1_fire_ring' || skillId === 'ld1_thunder_thrust' || skillId === 'null_smoke' || skillId === 'dread_orb' || skillId === 'dread_hand' || skillId === 'tt_portal' || skillId === 'wg_thunder_strike' || skillId === 'nk_death_blade' || skillId === 'nk_phantom_charge' || skillId === 'him_thunder_fall') {
       // v34.07 自动索敌：仅对"指定敌方位置"的攻击型地块技能自动选敌；位移/方向类不自动
       var AUTO_CELL_ATTACK = { fire_arrow: 1, frost_fall: 1, ice_ult: 1, ld1_five_thunder: 1,
         dragon_breath: 1, ender_breath: 1, poison_arrow: 1, ash_burn: 1, fine_snow: 1,
         flame_slash: 1, ice_chunk_impact: 1, lightning_rod: 1, moonfall: 1,
         ld1_edge: 1, ld1_flower_spear: 1,
-        dread_orb: 1, dread_hand: 1 };
+        dread_orb: 1, dread_hand: 1, wg_thunder_strike: 1, nk_death_blade: 1, him_thunder_fall: 1 };
       if (AUTO_CELL_ATTACK[skillId] && tryAutoCastSkill(skillId, true)) return;
       requestPauseTurnTimer(); // 选目标期间暂停回合计时
       State.actionMode = 'skill_target';
@@ -9152,6 +9200,10 @@
       else if (skillId === 'arrow_ult') hintText = '💣【爆炸箭】点击棋盘选择落点（4格内，周围2格敌人10伤+点燃5回合）';
       else if (skillId === 'lightning_rod') hintText = '⚡【引雷】点击棋盘选择落点（4格内，7电磁伤害+1层导电，落点留三叉戟；雷雨+30%攻真伤+2层导电）';
       else if (skillId === 'wg_whirlwind') hintText = '🌀【旋风斩】点击棋盘选择位移落点（3格内，落点周围2格敌人各15电磁伤害）';
+      else if (skillId === 'wg_thunder_strike') hintText = '🌩️【雷击】点击棋盘选择落点（4格内）：此地块上目标每回合受20电磁伤害，持续6回合';
+      else if (skillId === 'nk_death_blade') hintText = '🩸【亡灵之刃】点击周围1格地块：投刃标记，格上敌人7伤';
+      else if (skillId === 'nk_phantom_charge') hintText = '👻【幽灵冲锋】点击3格内落点：位移3格并在前方1格投刃7伤';
+      else if (skillId === 'him_thunder_fall') hintText = '🌩️【落雷】点击4格内地块：其上目标受到20电磁伤害';
       else if (skillId === 'blackhole_orb') hintText = '🕳️【黑洞能量体】点击棋盘选择落点（4格内）：每回合吸引周围3格敌人移1格，2回合后爆炸25电磁伤（距离衰减）+10%易伤';
       else if (skillId === 'antimatter_nuke') {
         var nukeFuse = State.pendingUltMode >= 2 && State.pendingUltMode <= 5 ? State.pendingUltMode : 3;
@@ -9843,6 +9895,29 @@
             const foe = State.game.players.some(p => p.alive && p.id !== myPlayer.id && !feSameTeam(p, myPlayer) && p.position.x === x && p.position.y === y);
             if (foe) highlightCell(x, y, 'danger');
           }
+        }
+      }
+    }
+
+    // v34.35 死灵骑士 / Him（动画人生）选点高亮
+    if (skillId === 'nk_death_blade' || skillId === 'nk_phantom_charge' || skillId === 'him_thunder_fall') {
+      const nkRange = skillId === 'nk_death_blade' ? 1 : (skillId === 'nk_phantom_charge' ? 3 : 4);
+      for (let x = 0; x < boardCols(); x++) for (let y = 0; y < boardRows(); y++) {
+        const d = Math.abs(x - px) + Math.abs(y - py);
+        if (d < 1 || d > nkRange) continue;
+        if (!(State.game.board[y] && State.game.board[y][x])) continue;
+        highlightCell(x, y, d === 1 ? 'danger' : 'move');
+      }
+    }
+    // v34.34 溺尸王（战神之刃）·雷击（4格落点，有敌人标红）
+    if (skillId === 'wg_thunder_strike') {
+      for (let x = 0; x < boardCols(); x++) {
+        for (let y = 0; y < boardRows(); y++) {
+          const dist = Math.abs(x - px) + Math.abs(y - py);
+          if (dist < 1 || dist > 4) continue;
+          if (!(State.game.board[y] && State.game.board[y][x])) continue;
+          const enemyHere = State.game.players.some(p => p.alive && p.id !== myPlayer.id && !feSameTeam(p, myPlayer) && p.position.x === x && p.position.y === y);
+          highlightCell(x, y, enemyHere ? 'danger' : 'move');
         }
       }
     }
@@ -10958,6 +11033,10 @@
       'lightning_rod': '⚡', 'riptide': '🌊', 'drowned_form_switch': '🔄', 'trident_carnival': '🎊',
       // v33.85 溺尸王·战神之刃形态专属技能
       'wg_whirlwind': '🌀', 'wg_heavy_chop': '🪓', 'wg_current': '⚡', 'wg_induction': '🔱',
+      // v34.34 溺尸王（战神之刃）独立角色
+      'wg_sweep': '🌀', 'wg_empower': '⚡', 'wg_overload': '🔋', 'wg_thunder_strike': '🌩️',
+      'nk_death_blade': '🗡️', 'nk_phantom_charge': '👻', 'nk_soul_recall': '🩸', 'nk_soul_liberation': '💀',
+      'him_lightning': '⚡', 'him_thunder_fall': '🌩️', 'him_undead_legion': '💀', 'him_god_will': '✨',
       'ice_wall': '🧊', 'ice_chunk_impact': '🎯', 'ice_shield': '🛡️', 'ice_ult': '🌨️', 'slow_arrow': '🏹', 'wanderer_cloak': '🧥', 'fine_snow': '🌨️', 'frost_fall': '❄️', 'creeper_copy': '👥', 'creeper_vanish': '👻', 'creeper_blast': '💥', 'creeper_soul_swap': '🌀', 'flame_slash': '🔥', 'ash_burn': '⚔️', 'ember_ghost': '👻', 'jun_yan_armor': '🗡️',
       'poke_dash': '🗡️', 'sword_shield': '🛡️', 'heavy_slam': '🔨', 'empower_blade': '⚡',
       // v33.96 李蝶一号分身（三形态）
@@ -11019,6 +11098,10 @@
     'lightning_rod': '引雷', 'riptide': '激流', 'drowned_form_switch': '转换', 'trident_carnival': '三叉戟狂欢',
     // v33.85 溺尸王·战神之刃形态专属技能
     'wg_whirlwind': '旋风斩', 'wg_heavy_chop': '重劈', 'wg_current': '电磁', 'wg_induction': '引电',
+    // v34.34 溺尸王（战神之刃）独立角色
+    'wg_sweep': '横扫', 'wg_empower': '赋电', 'wg_overload': '超载', 'wg_thunder_strike': '雷击',
+    'nk_death_blade': '亡灵之刃', 'nk_phantom_charge': '幽灵冲锋', 'nk_soul_recall': '回魂引', 'nk_soul_liberation': '灵魂解放',
+    'him_lightning': '闪电', 'him_thunder_fall': '落雷', 'him_undead_legion': '不死军团', 'him_god_will': '神之意志',
     'ice_wall': '冰墙', 'ice_chunk_impact': '冰块冲击', 'ice_shield': '冰盾', 'ice_ult': '冰冰冰', 'slow_arrow': '缓慢之箭', 'wanderer_cloak': '流浪斗篷', 'fine_snow': '细雪', 'frost_fall': '落霜', 'creeper_copy': '复制', 'creeper_vanish': '隐匿', 'creeper_blast': '自爆', 'creeper_soul_swap': '魂移', 'flame_slash': '炎斩', 'ash_burn': '焚烬', 'ember_ghost': '余火', 'jun_yan_armor': '崅炎',
     'poke_dash': '戳刺', 'sword_shield': '剑盾', 'heavy_slam': '重击', 'empower_blade': '赋能盾剑',
     'ender_breath': '龙息', 'dragon_ram': '冲撞', 'wing_flap': '振翼', 'roar': '咆哮', 'devour': '吞噬', 'spit_out': '吐出',
@@ -11131,6 +11214,17 @@
       case 'wg_heavy_chop': AudioSystem.play('slashHeavy'); setTimeout(function(){ AudioSystem.play('impactBig'); }, 100); break;
       case 'wg_current': AudioSystem.play('lightning'); break;
       case 'wg_induction': AudioSystem.play('lightning'); setTimeout(function(){ AudioSystem.play('explosionEpic'); }, 140); break;
+      // —— v34.34 溺尸王（战神之刃）独立角色 ——
+      case 'wg_sweep': AudioSystem.play('slashHeavy'); AudioSystem.play('whooshFast'); break;
+      case 'wg_empower': AudioSystem.play('lightning'); break;
+      case 'wg_overload': AudioSystem.play('lightning'); setTimeout(function(){ AudioSystem.play('magic3'); }, 90); break;
+      case 'wg_thunder_strike': AudioSystem.play('lightning'); setTimeout(function(){ AudioSystem.play('explosionEpic'); }, 160); break;
+      case 'nk_death_blade': case 'nk_phantom_charge': case 'nk_soul_recall':
+        AudioSystem.play('slashHeavy'); setTimeout(function(){ AudioSystem.play('magic3'); }, 90); break;
+      case 'nk_soul_liberation': AudioSystem.play('explosionEpic'); setTimeout(function(){ AudioSystem.play('slashHeavy'); }, 140); break;
+      case 'him_lightning': case 'him_thunder_fall':
+        AudioSystem.play('lightning'); setTimeout(function(){ AudioSystem.play('explosionEpic'); }, 120); break;
+      case 'him_undead_legion': AudioSystem.play('magic3'); break;
       // —— v32.32 冰术师 ——
       case 'ice_wall': AudioSystem.play('magic3'); AudioSystem.play('freeze'); break;
       case 'poison_arrow': AudioSystem.play('arrowShot'); AudioSystem.play('hit2'); break;
@@ -13606,6 +13700,20 @@
       case 'wg_whirlwind':
         playWargodWhirlwindFx(d);
         break;
+      // ===== v34.34 溺尸王（战神之刃）独立角色技能演出 =====
+      case 'wg_sweep':
+      case 'wg_empower':
+      case 'wg_overload':
+      case 'wg_thunder_strike':
+      case 'wg_empower_splash':
+      case 'wg_thunder_strike_tick':
+        playWargodStandaloneFx(event, d);
+        break;
+      case 'nk_blade_place': case 'nk_blade_pickup': case 'nk_passive': case 'nk_blade_recall':
+      case 'nk_phantom_charge': case 'nk_soul_liberation': case 'nk_liberation_dash':
+      case 'him_lightning': case 'him_thunder_fall': case 'him_legion': case 'him_possess': case 'him_revive':
+        playNecroHimFx(event, d);
+        break;
       case 'wg_heavy_chop':
         playWargodHeavyChopFx(d);
         break;
@@ -14932,7 +15040,7 @@
       var dkKey = (d && d.turn !== undefined ? d.turn : '') + '|' + (d && d.currentPlayerId ? d.currentPlayerId : '');
       if (dkKey && dkKey !== _lastDrownedVoiceKey) {
         _lastDrownedVoiceKey = dkKey;
-        var dkAlive = (State.game.players || []).some(function (p) { return p && p.alive && p.characterId === 'drowned_king'; });
+        var dkAlive = (State.game.players || []).some(function (p) { return p && p.alive && (p.characterId === 'drowned_king' || p.characterId === 'drowned_king_wargod'); });
         if (dkAlive && Math.random() < 0.1 && AudioSystem.playVoice) {
           AudioSystem.playVoice('drowned_king', 'idle', { volume: 0.72 });
         }
@@ -17435,6 +17543,108 @@
         setTimeout(function () { showSkillFloatText(d.playerId, '🔱 引电·齐射!', 'skill-movement'); }, 60);
         // 形态还原后强制重绘棋子贴图
         setTimeout(function () { if (typeof renderPlayers === 'function') renderPlayers(); }, 260);
+      }
+    } catch (e) {}
+  }
+  // ============ v34.35 死灵骑士（血红+黑） / Him（蓝色闪电+白色闪光）演出 ============
+  function playNecroHimFx(ev, d) {
+    try {
+      d = d || {};
+      var isNecro = ev.indexOf('nk_') === 0;
+      var oc = d.playerId ? pieceCenterInLayer(d.playerId) : null;
+      var cc = (typeof d.x === 'number' && typeof d.y === 'number') ? fxCellCenter(d.x, d.y) : null;
+      var pt = cc || oc;
+      var layer = $('effects-layer');
+      if (pt && layer) {
+        var box = bcFxEl(isNecro ? 'fx-necro-blade' : 'fx-him-bolt', 0, 0, 0, 0, 0, 700);
+        if (box) {
+          if (isNecro) {
+            var slashes = ev === 'nk_passive' || ev === 'nk_soul_liberation' ? 3 : 2;
+            var html = '';
+            for (var i = 0; i < slashes; i++) {
+              html += '<div class="fx-necro-slash" style="left:' + (pt.x - 65) + 'px;top:' + (pt.y - 9 + (i - 1) * 16) +
+                'px;animation-delay:' + (i * 70) + 'ms;transform:rotate(' + (-25 + i * 25) + 'deg)"></div>';
+            }
+            box.innerHTML = html;
+            setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 820);
+            if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(pt.x, pt.y, 'blood', 16, { speed: 200, sizeMul: 1.1 });
+          } else {
+            var bolts = ev === 'him_lightning' || ev === 'him_thunder_fall' ? 4 : 2;
+            var hb = '<div class="fx-him-flash" style="left:' + (pt.x - 60) + 'px;top:' + (pt.y - 60) + 'px"></div>';
+            for (var j = 0; j < bolts; j++) {
+              hb += '<div class="fx-him-arc" style="left:' + (pt.x - 40 + j * 24) + 'px;top:' + (pt.y - 60) +
+                'px;animation-delay:' + (j * 55) + 'ms"></div>';
+            }
+            box.innerHTML = hb;
+            setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 720);
+            if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(pt.x, pt.y, 'thunder', 18, { speed: 220, sizeMul: 1.1 });
+          }
+        }
+      }
+      var labels = {
+        nk_blade_place: '🗡️ 亡灵之刃', nk_blade_pickup: '🩸 拾刃斩!', nk_passive: '🩸 拾刃斩!',
+        nk_blade_recall: '🩸 回魂引!', nk_phantom_charge: '👻 幽灵冲锋!', nk_soul_liberation: '💀 灵魂解放!',
+        nk_liberation_dash: '🩸 灵魂冲刺!', him_lightning: '⚡ 闪电!', him_thunder_fall: '🌩️ 落雷!',
+        him_legion: '💀 不死军团!', him_possess: '✨ 神之意志', him_revive: '✨ 神之复活!'
+      };
+      if (labels[ev] && d.playerId) showSkillFloatText(d.playerId, labels[ev], 'skill-movement');
+    } catch (e) {}
+  }
+  // ============ v34.34 溺尸王（战神之刃）独立角色：横扫 / 赋电 / 超载 / 雷击演出 ============
+  function playWargodStandaloneFx(ev, d) {
+    try {
+      var oc = pieceCenterInLayer(d.playerId);
+      if (ev === 'wg_sweep') {
+        if (oc) {
+          bcFxEl('wg-ww-ring', oc.x - 62, oc.y - 62, 124, 124, 0, 720);
+          bcFxEl('wg-ww-ring wg-ww-ring2', oc.x - 44, oc.y - 44, 88, 88, 90, 640);
+          for (var i = 0; i < 12; i++) {
+            var a = (i / 12) * Math.PI * 2;
+            bcFxEl('wg-ww-blade', oc.x - 5, oc.y - 5, 10, 10, i * 20, 620,
+              { '--wg-dx': Math.cos(a) * 76 + 'px', '--wg-dy': Math.sin(a) * 76 + 'px' });
+          }
+          if (window.FX && typeof window.FX.burst === 'function') {
+            window.FX.burst(oc.x, oc.y, 'magic', 22, { speed: 240, sizeMul: 1.2, gravity: 40 });
+          }
+        }
+        if (d.playerId) showSkillFloatText(d.playerId, '🌀 横扫!', 'skill-movement');
+      } else if (ev === 'wg_empower') {
+        if (oc) {
+          bcFxEl('wg-cur-ring', oc.x - 30, oc.y - 30, 60, 60, 0, 760);
+          createParticlesById(d.playerId, 'lightning', 18);
+        }
+        if (d.playerId) showSkillFloatText(d.playerId, '⚡ 赋电!', 'skill-movement');
+      } else if (ev === 'wg_overload') {
+        if (oc) {
+          bcFxEl('wg-cur-ring', oc.x - 34, oc.y - 34, 68, 68, 0, 760);
+          bcFxEl('wg-cur-ring wg-cur-ring2', oc.x - 22, oc.y - 22, 44, 44, 120, 700);
+          createParticlesById(d.playerId, 'lightning', 24);
+        }
+        if (d.playerId) showSkillFloatText(d.playerId, '🔋 超载!', 'skill-movement');
+      } else if (ev === 'wg_thunder_strike') {
+        var tc = _wgFxCell(d.x, d.y);
+        if (tc) {
+          bcFxEl('wg-hc-beam', tc.x - 18, tc.y - 150, 36, 170, 0, 560);
+          bcFxEl('wg-hc-impact', tc.x - 46, tc.y - 46, 92, 92, 110, 620);
+          if (window.FX && typeof window.FX.burst === 'function') {
+            window.FX.burst(tc.x, tc.y, 'lightning', 24, { speed: 220, sizeMul: 1.25, gravity: 50 });
+          }
+        }
+        if (d.playerId) showSkillFloatText(d.playerId, '🌩️ 雷击!', 'skill-movement');
+      } else if (ev === 'wg_empower_splash') {
+        (d.hits || []).forEach(function (h, i) {
+          setTimeout(function () {
+            var hc = pieceCenterInLayer(h.id) || (h.x !== undefined ? _wgFxCell(h.x, h.y) : null);
+            if (hc) bcFxEl('wg-cur-bolt', hc.x - 10, hc.y - 30, 20, 60, 0, 460);
+            if (h.damage > 0) showSkillFloatText(h.id, '-' + h.damage + ' ⚡', 'float-elem-lightning');
+            if (h.id && typeof createParticlesById === 'function') createParticlesById(h.id, 'lightning', 10);
+          }, 80 + i * 60);
+        });
+      } else if (ev === 'wg_thunder_strike_tick') {
+        var zc = _wgFxCell(d.x, d.y) || pieceCenterInLayer(d.targetId);
+        if (zc) bcFxEl('wg-cur-bolt', zc.x - 10, zc.y - 30, 20, 60, 0, 460);
+        if (d.damage > 0) showSkillFloatText(d.targetId, '-' + d.damage + ' ⚡', 'float-elem-lightning');
+        createParticlesById(d.targetId, 'lightning', 12);
       }
     } catch (e) {}
   }
@@ -21330,6 +21540,14 @@
   var HOT_RAW = 'https://raw.githubusercontent.com/' + UPDATE_REPO + '/main/';
   var HOT_MANIFEST_URLS = DL_MIRRORS.map(function (m) { return (m || '') + HOT_RAW + 'hotupdate/manifest.json'; });
   var HOT_FILE_BASES = DL_MIRRORS.map(function (m) { return (m || '') + HOT_RAW + 'mobile-app/www/'; });
+  // v1.0 双安装包：player=启动有更新即强制更新（不可跳过）；author=不启动强制更新；网页/PC 维持原逻辑
+  var BUILD_MODE = (window.UpdateBridge && typeof window.UpdateBridge.getBuildMode === 'function')
+    ? String(window.UpdateBridge.getBuildMode() || 'player')
+    : String(window.__BUILD_MODE__ || 'web');
+  var FORCE_UPDATE = BUILD_MODE === 'player';
+  window.__BUILD_MODE__ = BUILD_MODE;
+  window.__FORCE_UPDATE__ = FORCE_UPDATE;
+  function isAuthorEdition() { return BUILD_MODE === 'author'; }
 
   function hotSupported() {
     var p = detectPlatform();
@@ -21525,10 +21743,19 @@
   function pickAsset(release, platform) {
     var assets = (release && release.assets) || [];
     var ext = platform === 'apk' ? '.apk' : '.exe';
+    var candidates = [];
     for (var i = 0; i < assets.length; i++) {
-      if (String(assets[i].name || '').toLowerCase().endsWith(ext)) return assets[i];
+      if (String(assets[i].name || '').toLowerCase().endsWith(ext)) candidates.push(assets[i]);
     }
-    return null;
+    if (platform === 'apk' && candidates.length > 1) {
+      var wantAuthor = isAuthorEdition();
+      var prefer = candidates.find(function (a) {
+        var n = String(a.name || '').toLowerCase();
+        return wantAuthor ? /author|作者/.test(n) : !/author|作者/.test(n);
+      });
+      return prefer || candidates[0];
+    }
+    return candidates[0] || null;
   }
 
   function setInfo(text) {
@@ -21548,12 +21775,29 @@
   }
 
   window.closeUpdateOverlay = function () {
+    // 玩家安装包发现更新后不可关闭、不可跳过
+    if (FORCE_UPDATE) return;
     var o = document.getElementById('update-overlay');
     if (o) o.style.display = 'none';
   };
+  function showForceRetry(msg) {
+    setDiff('');
+    setProgress(null);
+    setInfo(msg || '检查更新失败，请连接网络后重试。玩家安装包必须完成更新才能进入游戏。');
+    setNotes('');
+    var btn = document.getElementById('update-download-btn');
+    if (btn) {
+      var span = btn.querySelector('.btn-text');
+      if (span) span.textContent = '重新检查';
+      btn.onclick = function () { window.checkForUpdate(true); };
+    }
+    showUpdateOverlay(true);
+  }
 
   window.checkForUpdate = function (manual) {
     state.platform = detectPlatform();
+    // 作者工具版：不启动强制更新（仅保留手动检查，且可关闭）
+    if (isAuthorEdition() && !manual) return;
     // 网页版无安装包，直接跳发布页
     if (state.platform === 'web') {
       if (manual) {
@@ -21562,8 +21806,8 @@
       }
       return;
     }
-    // 启动检查限每天一次；手动检查忽略
-    if (!manual) {
+    // 玩家版每次启动都检查；其余平台启动检查限每天一次，手动检查忽略
+    if (!manual && !FORCE_UPDATE) {
       var last = 0;
       try { last = parseInt(localStorage.getItem(CHECK_KEY) || '0', 10) || 0; } catch (e) {}
       if (Date.now() - last < 24 * 3600 * 1000) return;
@@ -21604,6 +21848,7 @@
         })
         .catch(function () {
           clearTimeout(timer);
+          if (FORCE_UPDATE) { showForceRetry(); return; }
           if (manual) { setInfo('检查更新失败，请检查网络后重试'); showUpdateOverlay(false); }
         });
     });
@@ -21632,6 +21877,8 @@
     if (state.asset) {
       startDownloadAttempt();
       if (reason) setInfo(reason + '。正在自动下载完整安装包 v' + latest + '…');
+    } else if (FORCE_UPDATE) {
+      showForceRetry('新版本 v' + latest + ' 已发布，但当前没有匹配的玩家安装包，请稍后重试。');
     }
   }
 
@@ -21639,8 +21886,11 @@
     var o = document.getElementById('update-overlay');
     if (!o) return;
     o.style.display = 'flex';
+    var cancel = document.getElementById('update-cancel-btn');
+    if (cancel) cancel.style.display = FORCE_UPDATE ? 'none' : '';
     var btn = document.getElementById('update-download-btn');
     if (btn) btn.style.display = '';
+    try { document.body.classList.toggle('force-update-mode', FORCE_UPDATE); } catch (e) {}
   }
 
   // 进度回调：APK 由 Java 反射调用，PC 由 preload 转发（原代码缺 __pcDownloadProgress，PC 进度条其实不刷新，一并补上）

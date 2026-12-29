@@ -244,7 +244,7 @@ function getRandomAIName(used = []) {
 
 // ============ v31.2：AI 选人优化 ============
 // AI 角色池（不含BOSS）
-const AI_CHAR_POOL = ['steve', 'banana_cat', 'alex', 'golem_golden', 'evoker', 'piglin_priest', 'blood_abyss', 'a_camp', 'wither', 'entity303', 'lidie4', 'lidie2', 'lidie1', 'twilight_lich', 'illusionist', 'sha', 'baizhou', 'drowned_king', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king', 'sans', 'chara', 'tv_yi', 'puffer_joe', 'mustard', 'snake_him', 'ssr', 'null_lord', 'dread_lord', 'time_traveler'];
+const AI_CHAR_POOL = ['steve', 'banana_cat', 'alex', 'golem_golden', 'evoker', 'piglin_priest', 'blood_abyss', 'a_camp', 'wither', 'entity303', 'lidie4', 'lidie2', 'lidie1', 'twilight_lich', 'illusionist', 'sha', 'baizhou', 'drowned_king', 'drowned_king_wargod', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king', 'sans', 'chara', 'tv_yi', 'puffer_joe', 'mustard', 'snake_him', 'ssr', 'null_lord', 'dread_lord', 'time_traveler', 'necro_knight', 'him_anim'];
 
 // 为 AI 分配角色：尽量每个 AI 角色都不同，也不会与玩家（或已占用）角色重复
 // forced：玩家指定的角色列表（优先采用，风暴猎人模式可选队友用）
@@ -1981,6 +1981,11 @@ function createGameState(room) {
       steveBladeStolen: false,
       // v33.82 溺尸王战神之刃：单局触发次数 / 形态状态 / 快照
       warGodTriggered: 0, drownedWarGodForm: false, warGodTurnsLeft: 0, warGodBackup: null, warGodPending: false,
+      // v34.34 溺尸王（战神之刃）独立角色：赋电强普 / 超载剩余大回合 / 技能后下次攻击距离+1
+      wargodEmpower: false, wargodOverloadTurns: 0, wargodNextAtkRange: 0,
+      // v34.35 死灵骑士 / Him（动画人生）
+      nkLiberationTurns: 0,
+      himPossessed: false, himPossessHostId: null, himPendingRevive: false,
       // v33.84 创世之刃·锋芒：普攻命中叠层 [{expireTurn}]，每层+10%自身攻击，最多5层，持续5大回合
       genesisStacks: [],
       // v33.61 蛇刃Him 四形态：black → liberated → devoured → yohun（曜魂无技能）
@@ -2374,14 +2379,22 @@ const CHARACTER_DEFINITIONS = {
   ],
   ultimate: { id: 'time_stop', name: '时停', cd: 5, description: '时间静止：立即刷新合金匕首与鱼竿的冷却；消耗周围3格内单位身上的所有剑气，每层造成10%易伤和3点伤害（易伤持续2个大回合）；随后自己3回合内获得4点护甲', icon: '⏱️' } },
 
-  // === v32.31 新角色：溺尸王（射手/战士·双形态） ===
-  'drowned_king': { id: 'drowned_king', name: '溺尸王', rarity: 'epic', icon: '🔱', class: '射手/战士', image: 'images/drowned_king.jpg', hp: 30, maxHp: 30, attack: 5, chargedAttack: 7, attackRange: 2, moveRange: 2, armor: 4, skill: '引雷', passive: '雷雨之王', description: '深海三叉戟之主。双形态：近战形态（距离2）护甲+50%、激流伤害+10%；远程形态（距离4）额外+25%攻击、普攻附带10%真伤、对导电目标每层+15伤害。三技能【转换】切换形态并获得20点护盾。技能命中附加导电（可叠层）：雷雨天气下导电目标彼此相距2格内或距场上三叉戟2格内，每大回合受4点电磁伤害', abilities: [
+  // === v32.31 新角色：溺尸王（基础形态·射手） / v34.34 与战神之刃拆分为两个独立角色 ===
+  'drowned_king': { id: 'drowned_king', name: '溺尸王', rarity: 'epic', icon: '🔱', class: '射手', image: 'images/drowned_king.jpg', hp: 30, maxHp: 30, attack: 5, chargedAttack: 7, attackRange: 2, moveRange: 2, armor: 4, skill: '引雷', passive: '雷雨之王', description: '深海三叉戟之主（基础形态）。近战形态（距离2）护甲+50%、激流伤害+10%；远程形态（距离4）额外+25%攻击、普攻附带10%真伤、对导电目标每层+15伤害。三技能【转换】切换形态并获得20点护盾。技能命中附加导电（可叠层）：雷雨天气下导电目标彼此相距2格内或距场上三叉戟2格内，每大回合受4点电磁伤害', abilities: [
     { id: 'lightning_rod', name: '引雷', cd: 2, description: '向4格内一个地图块投掷引雷三叉戟：对其上的目标造成7点电磁伤害并附加1层导电；雷雨天气下追加30%攻击力的真实伤害并额外附加1层导电，落点留下三叉戟（可被大招引爆；场上最多5把，超出不再滞留）', icon: '⚡' },
     { id: 'riptide', name: '激流', cd: 0, description: '处于水域地块时发动（雷雨天气无需在水中）：顺激流位移最多6格，对沿途所有敌人造成7伤害（近战形态+10%）。无冷却；每次使用后【引雷】冷却缩短1回合', icon: '🌊' },
     { id: 'drowned_form_switch', name: '转换', cd: 2, description: '近战⇄远程形态切换：近战（距离2）护甲+50%、激流伤害+10%；远程（距离4）额外+25%攻击、普攻附带10%真伤、对导电目标每层+15伤害；切换时获得20点护盾', icon: '🔄' }
   ],
-  // v33.82 三叉戟狂欢升级：CD 3→2；释放消耗自身25%最大生命；若自伤致死则化身【战神之刃】
-  ultimate: { id: 'trident_carnival', name: '三叉戟狂欢', cd: 2, description: '引爆场上所有三叉戟（最多5把）：每把对周围2格内敌人造成18点电磁伤害，目标每有1层导电伤害+20%；释放消耗自身25%最大生命，若因此阵亡则化身【战神之刃】；引爆后三叉戟消失（蓝色粒子扩散特效）', icon: '🎊' } },
+  // v34.34：不再消耗自身生命，也不再切换/化身形态，仅引爆三叉戟
+  ultimate: { id: 'trident_carnival', name: '三叉戟狂欢', cd: 2, description: '引爆场上所有三叉戟（最多5把）：每把对周围2格内敌人造成18点电磁伤害，目标每有1层导电伤害+20%；引爆后三叉戟消失（蓝色粒子扩散特效），不消耗自身生命、不切换形态', icon: '🎊' } },
+
+  // === v34.34 溺尸王（战神之刃）：独立战士角色（由原形态拆出，数值与技能组全部重做） ===
+  'drowned_king_wargod': { id: 'drowned_king_wargod', name: '溺尸王（战神之刃）', rarity: 'epic', icon: '⚔️', class: '战士', image: 'images/drowned_king_wargod.jpg', hp: 65, maxHp: 65, attack: 12, chargedAttack: 14, attackRange: 1, moveRange: 2, armor: 2, skill: '横扫', passive: '权限解锁', description: '执掌战神之刃的溺尸王（攻12/血65/甲2/距1）。被动·权限解锁：每次使用技能使下一次攻击距离+1。【横扫】周围2格20伤；【赋电】强化下次普攻，命中后电流电击目标周围2格敌人（12%目标生命上限）；【超载】全部伤害转为可暴击电磁伤害、暴击率+20%，持续1大回合；大招【雷击】对一格降下落雷，每回合20电磁伤害，持续6回合', abilities: [
+    { id: 'wg_sweep', name: '横扫', cd: 4, description: '转动战神之刃，对自身周围2格内的所有敌人造成20点伤害', icon: '🌀' },
+    { id: 'wg_empower', name: '赋电', cd: 4, description: '强化下一次普攻：命中目标后产生电流攻击目标周围2格的敌人，各造成目标血量上限12%的伤害', icon: '⚡' },
+    { id: 'wg_overload', name: '超载', cd: 3, description: '强化自身，将自身所有伤害变为电磁伤害（可暴击，提升20%暴击率），持续1大回合', icon: '🔋' }
+  ],
+  ultimate: { id: 'wg_thunder_strike', name: '雷击', cd: 7, description: '战神之刃锁死了权限，溺尸王调动自身力量，对4格内一个地块降下落雷：此地块上的目标每回合受到20点电磁伤害，持续6回合', icon: '🌩️' } },
 
   // === v32.32 新角色：冰术师（法师） ===
   'ice_mage': { id: 'ice_mage', name: '冰术师', rarity: 'epic', icon: '❄️', class: '法师', image: 'images/ice_mage.jpg', hp: 45, maxHp: 45, attack: 2, chargedAttack: 4, attackRange: 3, moveRange: 2, armor: 0, skill: '冰墙', passive: '霜寒体质', description: '极寒法师。攻击距离3。被动·霜寒体质：受到的冰属性伤害降低33%，但受到的火属性伤害增加10%。冰盾激活期间受到的未指定元素伤害也视为冰属性', abilities: [
@@ -2564,7 +2577,7 @@ const CHARACTER_DEFINITIONS = {
       { id: 'dread_hand', name: '死亡之手', cd: 4, description: '对3格内1块地块使用，造成4灼热伤害并点燃，附加禁锢1大回合；禁锢期间每受1次伤害使此技能CD-1', icon: '✋' },
       { id: 'dread_parry', name: '死亡弹反', cd: 0, description: '被攻击时0.6秒内点击弹反：成功后对攻击者发射2发13灼热伤害的黑色穿透激光（无CD）', icon: '⚡' }
     ],
-    ultimate: { id: 'dread_eye', name: '恐惧之眼', cd: 5, description: '凝视1个目标，其每次受伤叠加1层恐惧，5层后带入6×6岩浆地狱空间单挑（50%减伤/25%冷却缩减/免疫岩浆），胜者返回主战场原位', icon: '👁️' } },
+    ultimate: { id: 'dread_eye', name: '恐惧之眼', cd: 5, description: '凝视1个目标，其每次受伤叠加1层恐惧，5层后带入6×6岩浆地狱空间单挑（50%减伤/25%冷却缩减/免疫岩浆，最多5回合无人死亡则双方退出），胜者返回主战场原位', icon: '👁️' } },
 
   // === v34.18 新角色：时间行者（辅助·金色时之钟） ===
   'time_traveler': { id: 'time_traveler', name: '时间行者', rarity: 'epic', icon: '⏳', class: '辅助', image: 'images/time_traveler.jpg',
@@ -2576,7 +2589,31 @@ const CHARACTER_DEFINITIONS = {
       { id: 'tt_portal', name: '传送门', cd: 4, description: '在原地及5格内指定地块各留一座传送门，队友进入可传送到另一门，存在2个大回合', icon: '🌀' },
       { id: 'tt_rewind_heal', name: '时光倒流', cd: 3, description: '为周围3格友军恢复上回合损失的血量，并使所有技能CD-1', icon: '💠' }
     ],
-    ultimate: { id: 'tt_chaos_timeline', name: '错乱时空', cd: 7, description: '将游戏倒流回过去3回合内任意一回合（恢复所有角色状态与位置），刷新队友大招并恢复队友30%生命', icon: '🕰️' } }
+    ultimate: { id: 'tt_chaos_timeline', name: '错乱时空', cd: 7, description: '将游戏倒流回过去3回合内任意一回合（恢复所有角色状态与位置），刷新队友大招并恢复队友30%生命', icon: '🕰️' } },
+
+  // === v34.35 新角色：死灵骑士（刺客/战士·血红黑亡灵之刃） ===
+  'necro_knight': { id: 'necro_knight', name: '死灵骑士', rarity: 'epic', icon: '🩸', class: '刺客/战士', image: 'images/necro_knight.webp',
+    hp: 55, maxHp: 55, attack: 4, chargedAttack: 6, attackRange: 1, moveRange: 2, armor: 3,
+    skill: '亡灵之刃', passive: '拾刃斩',
+    description: '【死灵骑士】血红黑色亡灵骑士（攻4血55甲3距1）。亡灵之刃(cd2)：向1格地块投出亡灵之刃并标记，对格上敌人造成7伤害。幽灵冲锋(cd2)：位移3格，在落点前方1格投出亡灵之刃造成7伤害。回魂引(cd2)：召回最近的亡灵之刃，对路径上目标造成3+15%已损血量伤害，并触发一次被动攻击。大招灵魂解放(cd6)：4回合内基础攻击+3（可增伤）、移动+1；被动：踏入亡灵之刃地块自动拾取，对周围2格敌人各造成10伤害、每命中1个回复5血；灵魂解放时普攻变为4格冲刺，路径目标受2倍普攻伤害，若经过亡灵之刃则在落点触发15伤害与8回血。',
+    abilities: [
+      { id: 'nk_death_blade', name: '亡灵之刃', cd: 2, description: '向1格地块投出亡灵之刃并标记该地块，若其上有敌方单位则造成7点伤害', icon: '🗡️' },
+      { id: 'nk_phantom_charge', name: '幽灵冲锋', cd: 2, description: '位移最多3格，并在落点前方一格投出亡灵之刃，对格上敌人造成7点伤害', icon: '👻' },
+      { id: 'nk_soul_recall', name: '回魂引', cd: 2, description: '召回离自己最近的亡灵之刃：对路径上的目标造成3+15%已损血量伤害，召回后触发一次被动攻击', icon: '🩸' }
+    ],
+    ultimate: { id: 'nk_soul_liberation', name: '灵魂解放', cd: 6, description: '进入灵魂解放形态：获得3点基础攻击加成（可增伤）、移动速度+1，持续4回合；期间普攻变为4格冲刺（路径2倍普攻伤害，经过亡灵之刃落点触发15伤害+8回血）', icon: '💀' } },
+
+  // === v34.35 新角色：Him（动画人生·蓝色闪电/白色闪光） ===
+  'him_anim': { id: 'him_anim', name: 'Him（动画人生）', rarity: 'epic', icon: '⚡', class: '法师', image: 'images/him_anim.webp',
+    hp: 60, maxHp: 60, attack: 5, chargedAttack: 7, attackRange: 3, moveRange: 2, armor: 2,
+    skill: '闪电', passive: '神之意志',
+    description: '【Him（动画人生）】雷电支配者（攻5血60甲2距3）。闪电(cd3)：对4格内所有敌人造成8电磁伤害并附加50%法术脆弱（法术伤害+50%）。落雷(cd5)：对4格内1个地块降雷，其上目标受到20电磁伤害。不死军团(cd7)：随机召唤1名不死军团成员（实体303/NULL/恐惧魔王/死灵骑士）助战2回合。大招神之意志(无CD)：被击败后附身队友并为其增加20%基础数值；若附身在自己召唤的不死军团成员上，该成员退场时Him以20%最大生命复活。',
+    abilities: [
+      { id: 'him_lightning', name: '闪电', cd: 3, description: '对4格内所有敌方造成8点电磁伤害，并附加50%法术脆弱（持续2回合，法术伤害+50%）', icon: '⚡' },
+      { id: 'him_thunder_fall', name: '落雷', cd: 5, description: '对4格内1个地块降下落雷，此地块上的目标受到20点电磁伤害', icon: '🌩️' },
+      { id: 'him_undead_legion', name: '不死军团', cd: 7, description: '随机召唤1个不死军团成员（实体303、NULL、恐惧魔王、死灵骑士）战斗2回合', icon: '💀' }
+    ],
+    ultimate: { id: 'him_god_will', name: '神之意志', cd: 0, description: '被击败后附身在队友身上，为队友增加20%基础数值；若附身在【不死军团】召唤的角色上，其退场时Him以20%血量上限复活（无CD）', icon: '✨' } }
 };
 
 // ============ v32.94 阎魔刀·装备赋予技能 + 连招特殊技 ============
@@ -2750,8 +2787,8 @@ function createCharacterTemplate(charId) {
       icon: def.icon,
       image: def.image || null,
       // v33.29 Chara 血量特例：定义值即实战值 45；v33.41 TV-壹 定义值即实战值 50；v33.49 香蕉猫定义值即实战值 45；v33.54 河豚乔40/芥末35定义值即实战值；v33.73 SSR 67；v33.78 李蝶三号分身 50，均不受全局 +50% 平衡倍率影响
-      hp: tankHp(Math.round(def.hp * (def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' || def.id === 'snake_him' || def.id === 'ssr' || def.id === 'lidie3' || def.id === 'lidie1' || def.id === 'null_lord' || def.id === 'dread_lord' || def.id === 'time_traveler' ? 1 : HP_BALANCE_MULT))),
-      maxHp: tankHp(Math.round((def.maxHp || def.hp) * (def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' || def.id === 'snake_him' || def.id === 'ssr' || def.id === 'lidie3' || def.id === 'lidie1' || def.id === 'null_lord' || def.id === 'dread_lord' || def.id === 'time_traveler' ? 1 : HP_BALANCE_MULT))),
+      hp: tankHp(Math.round(def.hp * (def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' || def.id === 'snake_him' || def.id === 'ssr' || def.id === 'lidie3' || def.id === 'lidie1' || def.id === 'null_lord' || def.id === 'dread_lord' || def.id === 'time_traveler' || def.id === 'drowned_king_wargod' || def.id === 'necro_knight' || def.id === 'him_anim' ? 1 : HP_BALANCE_MULT))),
+      maxHp: tankHp(Math.round((def.maxHp || def.hp) * (def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' || def.id === 'snake_him' || def.id === 'ssr' || def.id === 'lidie3' || def.id === 'lidie1' || def.id === 'null_lord' || def.id === 'dread_lord' || def.id === 'time_traveler' || def.id === 'drowned_king_wargod' || def.id === 'necro_knight' || def.id === 'him_anim' ? 1 : HP_BALANCE_MULT))),
       attack: atk,
       chargedAttack: Math.max(atk, charged),
       attackRange: def.attackRange,
@@ -4750,6 +4787,31 @@ function hellCheckEnd(room, state, hell) {
   }
   return true;
 }
+// v34.35 恐惧魔王·地狱空间：最多对战5回合，无人死亡则双方退出返回主战场
+function exitDreadHellDuelDraw(room, state, hell) {
+  if (!hell || !hell.active) return;
+  [hell.players[0], hell.players[1]].forEach(function (u) {
+    if (!u) return;
+    var mainP = (state.players || []).find(function (p) { return p && p.id === u.id; });
+    var pos = u.id === hell.dreadId ? hell.dreadMainPos : hell.targetMainPos;
+    if (mainP) {
+      mainP.hp = Math.max(1, Math.min(mainP.maxHp || mainP.hp, u.hp));
+      mainP.inHellDuel = false;
+      if (pos) mainP.position = { x: pos.x, y: pos.y };
+    }
+  });
+  hell.active = false;
+  state.hellDuel = null;
+  state._hellTimerPaused = false;
+  state.turnTimerPaused = false;
+  addLog(state, '👁️ 地狱空间5回合已到，无人阵亡：双方和平退出并返回主战场原位！');
+  if (room) {
+    broadcastFx(room, { event: 'dread_hell_timeout', dreadId: hell.dreadId, targetId: hell.targetId });
+    broadcastGameState(room, { event: 'dread_hell_timeout', dreadId: hell.dreadId, targetId: hell.targetId });
+    var cur = state.players[state.currentPlayerIndex];
+    if (cur && !state._gameOver && state.started && !state.turnTimer) startTurnTimeout(room, cur);
+  }
+}
 function maybeScheduleHellAi(room, state) {
   if (!room || !state || !state.hellDuel || !state.hellDuel.active) return;
   var hell = state.hellDuel;
@@ -4846,7 +4908,15 @@ function handleHellAction(room, player, data) {
     });
     unit.moved = false; unit.acted = false;
     hell.currentIndex = 1 - hell.currentIndex;
-    if (hell.currentIndex === 0) hell.turn = (hell.turn || 1) + 1;
+    if (hell.currentIndex === 0) {
+      hell.turn = (hell.turn || 1) + 1;
+      // v34.35 地狱空间最多5回合；满5回合无人死亡则双方返回主战场
+      if (hell.turn > 5) {
+        if (hellCheckEnd(room, state, hell)) return;
+        exitDreadHellDuelDraw(room, state, hell);
+        return;
+      }
+    }
     var next = hell.players[hell.currentIndex];
     if (next && next.id !== hell.dreadId) {
       hellDamageUnit(state, hell, null, next, 3, { element: '岩浆', ignoreArmor: true });
@@ -5348,6 +5418,8 @@ function getEffectiveMoveRange(state, player) {
   }
   // v34.10 NULL·君临：大招期间移动距离 +1
   if (player && player.characterId === 'null_lord' && (player.nullReignTurns || 0) > 0) base += 1;
+  // v34.35 死灵骑士·灵魂解放：移动速度 +1
+  if (player && player.characterId === 'necro_knight' && (player.nkLiberationTurns || 0) > 0) base += 1;
   return base;
 }
 
@@ -5465,6 +5537,8 @@ function computeSkillCritRate(player, target) {
   var bcMarks = bcSilentNightStacks(target);
   if (bcMarks > 0) rate += bcMarks * 0.05;
   if (player.fleetDesperation && player.fleetDesperation.crit > 0) rate += player.fleetDesperation.crit / 100;
+  // v34.34 溺尸王（战神之刃）·超载：暴击率 +20%
+  if ((player.wargodOverloadTurns || 0) > 0) rate += 0.2;
   return rate;
 }
 // 暴击倍率与普攻 flowCritMult 一致（心流/A营/苍杀）
@@ -6606,6 +6680,35 @@ function tickLidie1ChargeOnTurnStart(room, state, player) {
   });
 }
 
+// v34.34 溺尸王（战神之刃）·雷击大回合结算：地块上敌人每大回合受20电磁伤害，持续6大回合
+function tickWargodThunderZones(room, state) {
+  if (!state || !state.groundTraps) return;
+  Object.keys(state.groundTraps).forEach(function (key) {
+    const trap = state.groundTraps[key];
+    if (!trap || trap.kind !== 'thunder_strike') return;
+    const [tsX, tsY] = key.split(',').map(Number);
+    const owner = state.players.find(function (pp) { return pp.id === trap.ownerId; });
+    state.players.forEach(function (pp) {
+      if (!pp.alive || !pp.position || pp.position.x !== tsX || pp.position.y !== tsY) return;
+      if (owner ? isSameTeam(state, owner, pp) : pp.team === trap.team) return;
+      if (isDragonInvulnerable(state, pp)) return;
+      const tsRes = applyDamage(pp, trap.damage || 20, state, owner, {
+        element: 'lightning', skillId: 'wg_thunder_strike', room: room, noWargodOverload: true
+      });
+      const tsFin = tsRes.parried ? 0 : (tsRes.totalDamage || 0);
+      if (owner) owner.damageDealt += tsFin;
+      addLog(state, `🌩️ ${pp.name} 被【雷击】电中，受到${tsFin}点电磁伤害`);
+      broadcastGameState(room, { event: 'wg_thunder_strike_tick', targetId: pp.id, damage: tsFin, x: tsX, y: tsY });
+      checkDeath(room, state, pp, owner || state.players[state.currentPlayerIndex]);
+    });
+    trap.duration--;
+    if (trap.duration <= 0) {
+      delete state.groundTraps[key];
+      addLog(state, `🌩️ (${tsX + 1},${tsY + 1}) 的【雷击】消散`);
+    }
+  });
+}
+
 // 大回合 tick：火圈伤害、雷影乱枪持续伤害、熔火灼烧、冲锋全局到期清理
 function tickLidie1FieldsBigTurn(room, state) {
   if (!state || !state.ld1Fields || !state.ld1Fields.length) return;
@@ -7000,6 +7103,10 @@ function applyDamage(target, damage, state, attacker, opts) {
   if (damage > 0 && attacker && attacker.characterId === 'lidie1' && !opts.ignoreArmor) {
     if (attacker.lidie1Form === 'lieyan') opts.element = 'fire';
     else if (attacker.lidie1Form === 'zidian') opts.element = 'lightning';
+  }
+  // v34.34 溺尸王（战神之刃）·超载：自身所有伤害变为电磁伤害（注入 opts.element 供下游跳字/元素判定统一读取）
+  if (damage > 0 && attacker && (attacker.wargodOverloadTurns || 0) > 0 && !opts.noWargodOverload) {
+    opts.element = 'lightning';
   }
   // v33.49：PVE 英雄百分比伤害（按已损/最大血量计算的连招、斩击）不吃任何伤害加成。
   // 仅在 PVE 模式生效，PVP 行为保持不变。
@@ -7408,6 +7515,8 @@ function applyDamage(target, damage, state, attacker, opts) {
     let consumedOneShot = false;
     target.effects.forEach(e => {
       if (e.type !== 'vulnerable') return;
+      // v34.35 Him·法术脆弱：仅对技能/元素法术伤害生效
+      if (e.spellOnly && !(opts && (opts.skillId || opts.element))) return;
       if (e.multiplier) { vulnMult *= e.multiplier; consumedOneShot = true; }
       else if (e.ampPct) { vulnMult *= (1 + e.ampPct); }
     });
@@ -10676,6 +10785,8 @@ function startGame(room) {
             lidie1Charging: gp.characterId === 'lidie1' ? (((room.state && room.state.ld1Charges) || []).some(function (c) { return c.ownerId === gp.id && c.active; })) : false,
             // v33.82 溺尸王战神之刃形态
             drownedWarGodForm: !!gp.drownedWarGodForm, warGodTurnsLeft: gp.warGodTurnsLeft || 0, warGodTriggered: gp.warGodTriggered || 0,
+            // v34.34 溺尸王（战神之刃）独立角色状态
+            wargodEmpower: !!gp.wargodEmpower, wargodOverloadTurns: gp.wargodOverloadTurns || 0, wargodNextAtkRange: gp.wargodNextAtkRange || 0, nkLiberationTurns: gp.nkLiberationTurns || 0, himPossessed: !!gp.himPossessed, himPossessHostId: gp.himPossessHostId || null, himPendingRevive: !!gp.himPendingRevive,
             // v33.84 创世之刃·锋芒叠层数
             genesisStacks: gp.character && gp.character.wpnPassive === 'corrode' ? genesisLiveStacks(gp, room.state) : 0,
             // v33.73 SSR 鼻涕纸 / 喷嚏炮蓄力状态
@@ -10716,6 +10827,7 @@ function startGame(room) {
           villageBuildings: room.state.village ? room.state.village.buildings : null,
           defenderSpawnX: room.state.village ? room.state.village.defenderSpawnX : null,
           groundTraps: room.state.groundTraps || {},
+          undeadBlades: room.state.undeadBlades || {}, // v34.35 死灵骑士·亡灵之刃地块
           iceShards: room.state.iceShards || [],
           absorbedTiles: room.state.absorbedTiles || [],
           bossType: room.state.bossType || 'storm',
@@ -11553,6 +11665,11 @@ function handleMove(room, player, data) {
   
   // v32.94 阎魔刀：记录移动用于连招（虚无刀界/五月雨/幻影剑）
   yamatoRecordMove(player);
+  // v34.35 死灵骑士被动：进入投有亡灵之刃的地块自动拾取并触发周围2格被动攻击
+  const _nkKey = nkBladeKey(player.position.x, player.position.y);
+  if (state.undeadBlades && state.undeadBlades[_nkKey] && state.undeadBlades[_nkKey].ownerId === player.id) {
+    nkPassiveAttack(room, state, player, _nkKey);
+  }
 
   broadcastGameState(room, {
     event: 'move',
@@ -11665,6 +11782,11 @@ function handleAttack(room, player, data) {
     handleLidie2AuraSlash(room, player, data);
     return;
   }
+  // v34.35 死灵骑士·灵魂解放：普攻变为4格冲刺，路径2倍普攻伤害
+  if (player.characterId === 'necro_knight' && (player.nkLiberationTurns || 0) > 0) {
+    handleNkLiberationAttack(room, player, data);
+    return;
+  }
 
   // v32.8 幻术师：分身存在期间本体由AI自动控制，不能手动普攻
   if (player.characterId === 'illusionist' && illusionistHasActiveClone(state, player.id)) {
@@ -11755,6 +11877,11 @@ function handleAttack(room, player, data) {
         : '目标超出攻击范围'
     });
     return;
+  }
+  // v34.34 溺尸王（战神之刃）被动·权限解锁：通过距离校验后消费本次+1射程
+  if (player.wargodNextAtkRange) {
+    player.wargodNextAtkRange = 0;
+    broadcastGameState(room, { event: 'wargod_range_used', playerId: player.id });
   }
   
   // 搭方块护盾：抵挡一次攻击
@@ -12118,6 +12245,8 @@ function resolveAttackDamage(room, state, player, target) {
   if (player.fleetDesperation && player.fleetDesperation.crit > 0) {
     attackCritRate += (player.fleetDesperation.crit / 100);
   }
+  // v34.34 溺尸王（战神之刃）·超载：暴击率 +20%
+  if ((player.wargodOverloadTurns || 0) > 0) attackCritRate += 0.2;
   if (player.chargeLevel > 0) {
     baseDamage = Math.round(baseDamage * (1 + 0.2 * player.chargeLevel));
     player.chargeLevel = 0;
@@ -12520,6 +12649,31 @@ function resolveAttackDamage(room, state, player, target) {
   if (!wasParried && finalDamage > 0 && player.characterId === 'drowned_king' && player.drownedForm !== 'ranged' && potMax(player) && target.alive) {
     applyConductive(target, 1, state, player);
     pveBroadcast(room, { event: 'conductive_applied', targetId: target.id, layers: target.conductive || 0, source: 'drowned_pot' });
+  }
+
+  // v34.34 溺尸王（战神之刃）·赋电：下一次普攻命中后电流攻击目标周围2格敌人（12%目标血量上限）
+  if (!wasParried && finalDamage > 0 && player.wargodEmpower && target.alive) {
+    player.wargodEmpower = false;
+    const empBase = Math.max(1, Math.round((target.maxHp || target.hp || 1) * 0.12));
+    const empHits = [];
+    state.players.forEach(function (e) {
+      if (!e.alive || e.id === player.id || e.id === target.id || isSameTeam(state, player, e)) return;
+      if (!e.position || !target.position || manhattanDistance(target.position, e.position) > 2) return;
+      if (isDragonInvulnerable(state, e)) return;
+      const er = applyDamage(e, empBase, state, player, { element: 'lightning', skillId: 'wg_empower_splash', room: room });
+      const eFin = er.parried ? 0 : (er.totalDamage || 0);
+      if (!er.parried) { player.damageDealt += eFin; checkDeath(room, state, e, player); }
+      empHits.push({ id: e.id, damage: eFin, x: e.position.x, y: e.position.y });
+    });
+    (state.summons || []).forEach(function (sm) {
+      if (!isTargetableSummon(sm) || isAllySummon(state, player, sm) || sm.id === target.id) return;
+      if (!sm.position || !target.position || manhattanDistance(target.position, sm.position) > 2) return;
+      const sd = applySummonDamage(room, state, sm, empBase, player, { element: 'lightning' });
+      player.damageDealt += sd;
+      empHits.push({ id: sm.id, damage: sd, targetType: 'summon' });
+    });
+    addLog(state, `⚡ ${player.name} 的【赋电】电流扩散，电击 ${target.name} 周围2格${empHits.length}个目标（各${empBase}点电磁伤害，目标生命上限12%）`);
+    broadcastGameState(room, { event: 'wg_empower_splash', playerId: player.id, targetId: target.id, damage: empBase, hits: empHits });
   }
 
   // 心流（A营大招）：普攻吸血50%（按最终伤害计算）
@@ -15762,6 +15916,310 @@ function ssrCannonPullTick(room, state) {
     cx += dx; cy += dy;
   }
   if (pulled.length && room) broadcastFx(room, { event: 'ssr_cannon_pull', ownerId: owner.id, victims: pulled });
+}
+
+// ============ v34.35 死灵骑士 & Him（动画人生）通用逻辑 ============
+function nkBladeKey(x, y) { return x + ',' + y; }
+function nkPlaceBlade(room, state, owner, x, y, damage, heal) {
+  if (!state || !owner || !state.board || !state.board[y] || !state.board[y][x]) return 0;
+  state.undeadBlades = state.undeadBlades || {};
+  state.undeadBlades[nkBladeKey(x, y)] = { ownerId: owner.id, team: owner.team, x: x, y: y };
+  if (room) broadcastGameState(room, { event: 'nk_blade_place', playerId: owner.id, x: x, y: y });
+  let hits = 0;
+  (state.players || []).forEach(t => {
+    if (!t || !t.alive || t.id === owner.id || isSameTeam(state, owner, t)) return;
+    if (!t.position || t.position.x !== x || t.position.y !== y) return;
+    if (isDragonInvulnerable(state, t)) return;
+    const r = applyDamage(t, damage || 7, state, owner, { skillId: 'nk_death_blade' });
+    const fin = r.parried ? 0 : (r.totalDamage || 0);
+    if (fin > 0) { owner.damageDealt += fin; hits++; }
+    checkDeath(room, state, t, owner);
+  });
+  (state.summons || []).forEach(sm => {
+    if (!isTargetableSummon(sm) || isAllySummon(state, owner, sm)) return;
+    if (!sm.position || sm.position.x !== x || sm.position.y !== y) return;
+    const d = applySummonDamage(room, state, sm, damage || 7, owner, {});
+    if (d > 0) { owner.damageDealt += d; hits++; }
+    checkSummonDeath(room, state, sm, owner);
+  });
+  if (heal && hits > 0) himHealUnit(room, owner, heal, 'nk_blade');
+  return hits;
+}
+function himHealUnit(room, target, amount, source) {
+  if (!target || amount <= 0) return 0;
+  var max = target.maxHp || target.hp || 1;
+  var real = Math.max(0, Math.min(max - (target.hp || 0), Math.round(amount)));
+  if (real > 0) {
+    target.hp = (target.hp || 0) + real;
+    if (room) broadcastGameState(room, { event: 'heal', targetId: target.id, heal: real, source: source || 'skill' });
+  }
+  return real;
+}
+// 拾取/召回触发的被动攻击：周围2格各10伤，每命中1个目标回复5血
+function nkPassiveAttack(room, state, player, bladeKey) {
+  if (bladeKey && state.undeadBlades) {
+    delete state.undeadBlades[bladeKey];
+    if (room) broadcastGameState(room, { event: 'nk_blade_pickup', playerId: player.id, key: bladeKey });
+  }
+  let hits = 0;
+  (state.players || []).forEach(t => {
+    if (!t || !t.alive || t.id === player.id || isSameTeam(state, player, t)) return;
+    if (!t.position || manhattanDistance(player.position, t.position) > 2) return;
+    if (isDragonInvulnerable(state, t)) return;
+    const r = applyDamage(t, 10, state, player, { skillId: 'nk_passive' });
+    const fin = r.parried ? 0 : (r.totalDamage || 0);
+    if (fin > 0) { player.damageDealt += fin; hits++; }
+    checkDeath(room, state, t, player);
+  });
+  (state.summons || []).forEach(sm => {
+    if (!isTargetableSummon(sm) || isAllySummon(state, player, sm)) return;
+    if (!sm.position || manhattanDistance(player.position, sm.position) > 2) return;
+    const d = applySummonDamage(room, state, sm, 10, player, {});
+    if (d > 0) { player.damageDealt += d; hits++; }
+    checkSummonDeath(room, state, sm, player);
+  });
+  const healed = himHealUnit(room, player, hits * 5, 'nk_passive');
+  addLog(state, `🩸 ${player.name} 触发【拾刃斩】：周围2格命中${hits}个目标（各10伤）${healed ? '，回复' + healed + '点生命' : ''}`);
+  if (room) broadcastFx(room, { event: 'nk_passive', playerId: player.id, hits: hits, heal: healed, x: player.position.x, y: player.position.y });
+  return { hits: hits, heal: healed };
+}
+// 回魂引：召回离自己最近的亡灵之刃，对路径上目标造成 3+15%已损血量伤害，并触发一次被动
+function nkRecallNearestBlade(room, state, player) {
+  if (!state || !player || !player.position) return false;
+  const blades = state.undeadBlades || {};
+  const keys = Object.keys(blades).filter(k => blades[k] && blades[k].ownerId === player.id);
+  if (!keys.length) {
+    if (player.ws) send(player.ws, 'error', { message: '场上没有可召回的亡灵之刃' });
+    return false;
+  }
+  keys.sort((a, b) => {
+    const [ax, ay] = a.split(',').map(Number), [bx, by] = b.split(',').map(Number);
+    return manhattanDistance(player.position, { x: ax, y: ay }) - manhattanDistance(player.position, { x: bx, y: by });
+  });
+  const key = keys[0], [bx, by] = key.split(',').map(Number);
+  const path = [];
+  let cx = bx, cy = by, guard = 0;
+  while ((cx !== player.position.x || cy !== player.position.y) && guard++ < 40) {
+    path.push({ x: cx, y: cy });
+    if (cx !== player.position.x) cx += Math.sign(player.position.x - cx);
+    else if (cy !== player.position.y) cy += Math.sign(player.position.y - cy);
+  }
+  path.push({ x: player.position.x, y: player.position.y });
+  path.forEach(cell => {
+    (state.players || []).forEach(t => {
+      if (!t || !t.alive || t.id === player.id || isSameTeam(state, player, t)) return;
+      if (!t.position || t.position.x !== cell.x || t.position.y !== cell.y) return;
+      if (isDragonInvulnerable(state, t)) return;
+      const dmg = 3 + Math.round(Math.max(0, (t.maxHp || t.hp) - t.hp) * 0.15);
+      const r = applyDamage(t, dmg, state, player, { skillId: 'nk_soul_recall' });
+      const fin = r.parried ? 0 : (r.totalDamage || 0);
+      if (fin > 0) player.damageDealt += fin;
+      checkDeath(room, state, t, player);
+    });
+    (state.summons || []).forEach(sm => {
+      if (!isTargetableSummon(sm) || isAllySummon(state, player, sm)) return;
+      if (!sm.position || sm.position.x !== cell.x || sm.position.y !== cell.y) return;
+      const dmg = 3 + Math.round(Math.max(0, (sm.maxHp || sm.hp) - sm.hp) * 0.15);
+      const d = applySummonDamage(room, state, sm, dmg, player, {});
+      if (d > 0) player.damageDealt += d;
+      checkSummonDeath(room, state, sm, player);
+    });
+  });
+  delete state.undeadBlades[key];
+  addLog(state, `🩸 ${player.name} 发动【回魂引】，召回(${bx + 1},${by + 1})的亡灵之刃，路径${path.length}格均受3+15%已损血量伤害`);
+  if (room) broadcastFx(room, { event: 'nk_blade_recall', playerId: player.id, from: { x: bx, y: by }, to: player.position, path: path });
+  nkPassiveAttack(room, state, player, null);
+  return true;
+}
+// 灵魂解放形态：普攻改为4格冲刺，路径目标2倍普攻伤害；经过亡灵之刃则落点触发15伤+8回血
+function handleNkLiberationAttack(room, player, data) {
+  const state = room.state;
+  const target = (state.players || []).find(p => p.id === data.targetId && p.alive && p !== player);
+  const smTarget = !target && (state.summons || []).find(s => isTargetableSummon(s) && s.id === data.targetId);
+  const tgt = target || smTarget;
+  if (!tgt || !tgt.position) {
+    send(player.ws || getWs(room, player.id), 'error', { message: '请选择冲刺攻击目标' });
+    return;
+  }
+  const dx = tgt.position.x - player.position.x, dy = tgt.position.y - player.position.y;
+  if (dx === 0 && dy === 0) {
+    send(player.ws || getWs(room, player.id), 'error', { message: '不能攻击自身' });
+    return;
+  }
+  const dir = Math.abs(dx) >= Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) };
+  const cols = boardCols(state), rows = boardRows(state);
+  const path = [];
+  let land = { x: player.position.x, y: player.position.y };
+  for (let step = 1; step <= 4; step++) {
+    const nx = land.x + dir.x, ny = land.y + dir.y;
+    if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || !canMoveTo(state.board, nx, ny) || isBuildingAt(state, nx, ny)) break;
+    const allyBlock = (state.players || []).some(p => p && p.alive && p.position && p.position.x === nx && p.position.y === ny && isSameTeam(state, player, p)) ||
+      (state.summons || []).some(s => s && s.hp > 0 && s !== smTarget && s.position && s.position.x === nx && s.position.y === ny && isAllySummon(state, player, s));
+    if (allyBlock) break;
+    path.push({ x: nx, y: ny });
+    land = { x: nx, y: ny };
+    const enemyBlock = (state.players || []).some(p => p && p.alive && p.id !== player.id && p.position && p.position.x === nx && p.position.y === ny && !isSameTeam(state, player, p));
+    if (enemyBlock) break;
+  }
+  if (!path.length) {
+    send(player.ws || getWs(room, player.id), 'error', { message: '冲刺路径被阻挡' });
+    return;
+  }
+  const dashDmg = Math.max(1, Math.round((player.attack || 1) * 2));
+  path.forEach(cell => {
+    (state.players || []).forEach(t => {
+      if (!t || !t.alive || t.id === player.id || isSameTeam(state, player, t)) return;
+      if (!t.position || t.position.x !== cell.x || t.position.y !== cell.y) return;
+      if (isDragonInvulnerable(state, t)) return;
+      const r = applyDamage(t, dashDmg, state, player, { skillId: 'nk_liberation_dash' });
+      const fin = r.parried ? 0 : (r.totalDamage || 0);
+      if (fin > 0) player.damageDealt += fin;
+      checkDeath(room, state, t, player);
+    });
+    (state.summons || []).forEach(sm => {
+      if (!isTargetableSummon(sm) || isAllySummon(state, player, sm)) return;
+      if (!sm.position || sm.position.x !== cell.x || sm.position.y !== cell.y) return;
+      const d = applySummonDamage(room, state, sm, dashDmg, player, {});
+      if (d > 0) player.damageDealt += d;
+      checkSummonDeath(room, state, sm, player);
+    });
+  });
+  let triggered = false;
+  Object.keys(state.undeadBlades || {}).forEach(k => {
+    const b = state.undeadBlades[k];
+    if (!b || b.ownerId !== player.id) return;
+    if (path.some(c => c.x === b.x && c.y === b.y)) {
+      delete state.undeadBlades[k];
+      triggered = true;
+    }
+  });
+  if (triggered) {
+    nkPlaceBlade(room, state, player, land.x, land.y, 15, 8);
+    // 落点本身不留新刃，仅触发15伤害+8回血
+    delete state.undeadBlades[nkBladeKey(land.x, land.y)];
+    addLog(state, `🩸 ${player.name} 的冲刺掠过亡灵之刃，在落点引爆：15伤害与8点回血`);
+  }
+  const from = { x: player.position.x, y: player.position.y };
+  player.position = land;
+  state.actionUsed.attack = true;
+  addLog(state, `🩸 ${player.name}【灵魂解放】4格冲刺至(${land.x + 1},${land.y + 1})，路径${path.length}格目标受到${dashDmg}点伤害（2倍普攻）`);
+  if (room) broadcastGameState(room, { event: 'nk_liberation_dash', playerId: player.id, from: from, to: land, path: path, triggeredBlade: triggered });
+  if (typeof yamatoRecordMove === 'function') yamatoRecordMove(player);
+  checkGameOver(room);
+}
+// Him·法术脆弱（50%，仅法术/技能伤害生效）
+function himApplySpellVuln(target, state) {
+  if (!target || !target.alive) return;
+  target.effects = target.effects || [];
+  const ex = target.effects.find(e => e.type === 'vulnerable' && e.source === 'him_lightning');
+  if (ex) { ex.duration = Math.max(ex.duration || 0, 2); ex.ampPct = 0.5; }
+  else target.effects.push({ type: 'vulnerable', ampPct: 0.5, duration: 2, source: 'him_lightning', label: '法术脆弱', spellOnly: true });
+  if (state) addLog(state, `⚡ ${target.name} 附加【法术脆弱】：2回合内受到的法术伤害+50%`);
+}
+// Him·不死军团：随机召唤 303 / NULL / 恐惧魔王 / 死灵骑士 战斗2回合
+const HIM_LEGION_IDS = ['entity303', 'null_lord', 'dread_lord', 'necro_knight'];
+function himSpawnLegion(room, state, player) {
+  if (!state || !player || !player.position) return null;
+  const id = HIM_LEGION_IDS[Math.floor(Math.random() * HIM_LEGION_IDS.length)];
+  const def = CHARACTER_DEFINITIONS[id];
+  if (!def) return null;
+  const spots = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  let spot = null;
+  for (const [ox, oy] of spots) {
+    const x = player.position.x + ox, y = player.position.y + oy;
+    if (x < 0 || y < 0 || x >= boardCols(state) || y >= boardRows(state)) continue;
+    if (!canMoveTo(state.board, x, y) || isBuildingAt(state, x, y)) continue;
+    if ((state.players || []).some(p => p && p.alive && p.position && p.position.x === x && p.position.y === y)) continue;
+    if ((state.summons || []).some(s => s && s.hp > 0 && s.position && s.position.x === x && s.position.y === y)) continue;
+    spot = { x: x, y: y }; break;
+  }
+  if (!spot) return null;
+  const summon = {
+    id: 'summon_' + (summonIdCounter++), ownerId: player.id, type: 'undead_legion',
+    legionCharId: id, himSummon: true,
+    name: def.name, image: def.image,
+    position: spot,
+    hp: def.hp || 50, maxHp: def.maxHp || def.hp || 50,
+    attack: def.attack || 4, armor: def.armor || 0,
+    range: def.attackRange || 1, moveRange: def.moveRange || 2,
+    turnsLeft: 2
+  };
+  if (!state.summons) state.summons = [];
+  state.summons.push(summon);
+  if (room && room.pve && typeof applyPveSummonLevelBonus === 'function') applyPveSummonLevelBonus(summon, player);
+  addLog(state, `💀 ${player.name} 召唤【不死军团】成员 ${summon.name} 助战2回合`);
+  if (room) {
+    broadcastGameState(room, { event: 'summon_spawn', summon: summon });
+    broadcastFx(room, { event: 'him_legion', playerId: player.id, summonId: summon.id, x: spot.x, y: spot.y, legionCharId: id });
+  }
+  return summon;
+}
+// Him·神之意志：阵亡后附身队友（优先自己的不死军团召唤物），+20%基础数值
+function himPossessOnDeath(room, state, him) {
+  if (!him || him.characterId !== 'him_anim' || him.himPossessed || !state) return false;
+  const legion = (state.summons || []).find(s => s && s.hp > 0 && s.himSummon && s.ownerId === him.id);
+  let host = legion || null, hostType = legion ? 'summon' : 'player';
+  if (!host) {
+    const allies = (state.players || []).filter(p => p && p.alive && p.id !== him.id && p.position && isSameTeam(state, him, p));
+    if (!allies.length) return false;
+    allies.sort((a, b) => manhattanDistance(him.position, a.position) - manhattanDistance(him.position, b.position));
+    host = allies[0];
+  }
+  const origMax = host.maxHp || host.hp || 1;
+  host.attack = Math.round((host.attack || 1) * 1.2);
+  if (host.baseAttack) host.baseAttack = Math.round(host.baseAttack * 1.2);
+  host.maxHp = Math.round(origMax * 1.2);
+  host.hp = Math.min(host.maxHp, (host.hp || 0) + Math.round(origMax * 0.2));
+  host.armor = Math.round((host.armor || 0) * 1.2 * 10) / 10;
+  host.himPossessed = true;
+  host.himPossessHostId = him.id;
+  him.himPossessed = true;
+  him.himPossessHostId = host.id;
+  him.himPendingRevive = true;
+  state.himRevive = {
+    himId: him.id, hostId: host.id, hostType: hostType,
+    pos: him.position ? { x: him.position.x, y: him.position.y } : null
+  };
+  addLog(state, `✨ ${him.name} 发动大招【神之意志】，附身 ${host.name}（基础数值+20%）！${hostType === 'summon' ? '其退场时Him将以20%血量复活' : ''}`);
+  if (room) broadcastGameState(room, { event: 'him_possess', playerId: him.id, hostId: host.id, hostType: hostType });
+  return true;
+}
+// 附身宿主退场（召唤物消失或宿主玩家死亡）→ Him 以20%最大血量复活
+function himOnHostLeave(room, state, host) {
+  if (!host || !host.himPossessed || !state || !state.himRevive) return false;
+  const rev = state.himRevive;
+  if (rev.hostId !== host.id) return false;
+  const him = (state.players || []).find(p => p && p.id === rev.himId);
+  state.himRevive = null;
+  host.himPossessed = false;
+  host.himPossessHostId = null;
+  if (!him || state._gameOver) return false;
+  let pos = rev.pos || him.position;
+  if (pos) {
+    const occupied = (state.players || []).some(p => p && p.alive && p.position && p.position.x === pos.x && p.position.y === pos.y) ||
+      (state.summons || []).some(s => s && s.hp > 0 && s.position && s.position.x === pos.x && s.position.y === pos.y);
+    if (occupied) {
+      const spots = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+      for (const [ox, oy] of spots) {
+        const x = pos.x + ox, y = pos.y + oy;
+        if (x < 0 || y < 0 || x >= boardCols(state) || y >= boardRows(state)) continue;
+        if (!canMoveTo(state.board, x, y) || isBuildingAt(state, x, y)) continue;
+        if ((state.players || []).some(p => p && p.alive && p.position && p.position.x === x && p.position.y === y)) continue;
+        if ((state.summons || []).some(s => s && s.hp > 0 && s.position && s.position.x === x && s.position.y === y)) continue;
+        pos = { x: x, y: y }; break;
+      }
+    }
+    him.position = { x: pos.x, y: pos.y };
+  }
+  him.hp = Math.max(1, Math.round((him.maxHp || 60) * 0.2));
+  him.alive = true;
+  him.himPossessed = false;
+  him.himPendingRevive = false;
+  him.himPossessHostId = null;
+  him.effects = (him.effects || []).filter(e => e.type !== 'stun' && e.type !== 'frozen');
+  addLog(state, `✨ ${him.name} 的宿主退场，【神之意志】使其以${him.hp}点生命（20%血量上限）复活！`);
+  if (room) broadcastGameState(room, { event: 'him_revive', playerId: him.id, hp: him.hp, position: him.position });
+  return true;
 }
 
 function handleUseSkill(room, player, data) {
@@ -20485,22 +20943,7 @@ if (room) broadcastFx(room, {
         send(ws, 'error', { message: '场上没有三叉戟可引爆' });
         return;
       }
-      // v33.82 三叉戟狂欢自伤：消耗自身25%最大生命。若因此阵亡且战神之刃可触发（次数<3且大招不在CD），
-      // 则先化身战神之刃免死；否则按死亡铁律正常结算 self 死亡。
-      const tcSelfCost = Math.max(1, Math.round((player.maxHp || player.hp || 1) * 0.25));
-      player.hp = (player.hp || 0) - tcSelfCost;
-      addLog(state, `🔱 ${player.name} 发动三叉戟狂欢，消耗自身${tcSelfCost}点生命（25%最大生命）`);
-      broadcastGameState(room, { event: 'trident_carnival_cost', playerId: player.id, cost: tcSelfCost, hp: player.hp });
-      if (player.hp <= 0) {
-        const canWargod = !player.drownedWarGodForm && (player.warGodTriggered || 0) < DROWNED_WARGOD.maxTriggers;
-        if (canWargod && enterDrownedWarGod(room, state, player)) {
-          // 化身成功：免于死亡，继续引爆
-        } else {
-          // 战神之刃次数用尽/已在形态：正常死亡结算
-          checkDeath(room, state, player, null);
-          return;
-        }
-      }
+      // v34.34 三叉戟狂欢：不再消耗自身生命，也不再切换/化身形态（战神之刃已拆分为独立角色）
       const tcCount = tcKeys.length;
       const blastBase = 18; // v33.55：每把固定18点电磁伤害（原10）
       const detonated = [];
@@ -20681,6 +21124,210 @@ if (room) broadcastFx(room, {
       broadcastGameState(room, { event: 'wg_induction', playerId: player.id, from: { x: player.position.x, y: player.position.y }, hits: wiHits });
       success = true;
       break;
+    }
+
+    // ============ v34.34 溺尸王（战神之刃）独立角色技能：横扫 / 赋电 / 超载 / 雷击 ============
+    case 'wg_sweep': {
+      // 横扫：转动战神之刃，对自身周围2格（曼哈顿≤2）所有敌人造成20点伤害
+      let swHits = 0;
+      state.players.forEach(t => {
+        if (!t.alive || t.id === player.id || isSameTeam(state, player, t)) return;
+        if (!t.position || manhattanDistance(player.position, t.position) > 2) return;
+        if (isDragonInvulnerable(state, t)) { targets.push({ id: t.id, damage: 0, domainBlocked: true }); return; }
+        const res = applyDamage(t, 20, state, player, { skillId: 'wg_sweep' });
+        const fin = res.parried ? 0 : (res.totalDamage || 0);
+        if (!res.parried) { player.damageDealt += fin; checkDeath(room, state, t, player); }
+        targets.push({ id: t.id, damage: fin, parried: !!res.parried });
+        swHits++;
+      });
+      (state.summons || []).forEach(sm => {
+        if (!isTargetableSummon(sm) || isAllySummon(state, player, sm)) return;
+        if (!sm.position || manhattanDistance(player.position, sm.position) > 2) return;
+        const d = applySummonDamage(room, state, sm, 20, player);
+        player.damageDealt += d;
+        targets.push({ id: sm.id, damage: d, targetType: 'summon' });
+        swHits++;
+      });
+      addLog(state, `🌀 ${player.name} 转动【战神之刃】施展【横扫】，周围2格命中${swHits}个目标（各20伤害）`);
+      broadcastGameState(room, { event: 'wg_sweep', playerId: player.id, x: player.position.x, y: player.position.y, hits: swHits });
+      success = true;
+      break;
+    }
+    case 'wg_empower': {
+      // 赋电：强化下一次普攻，命中后电流攻击目标周围2格敌人（12%目标血量上限）
+      player.wargodEmpower = true;
+      targets.push({ id: player.id, damage: 0, empower: true });
+      addLog(state, `⚡ ${player.name} 施展【赋电】，战神之刃蓄满电流：下一次普攻命中后将电击目标周围2格敌人（12%目标生命上限）`);
+      broadcastGameState(room, { event: 'wg_empower', playerId: player.id });
+      success = true;
+      break;
+    }
+    case 'wg_overload': {
+      // 超载：所有伤害转为电磁伤害（可暴击，暴击率+20%），持续1大回合
+      player.wargodOverloadTurns = 1;
+      targets.push({ id: player.id, damage: 0, overload: true });
+      addLog(state, `🔋 ${player.name} 开启【超载】：所有伤害变为电磁伤害，可暴击且暴击率+20%，持续1大回合`);
+      broadcastGameState(room, { event: 'wg_overload', playerId: player.id });
+      success = true;
+      break;
+    }
+    case 'wg_thunder_strike': {
+      // 雷击（大招）：4格内一个地块降下落雷，其上目标每回合受20电磁伤害，持续6回合
+      const tsX = data.targetX, tsY = data.targetY;
+      if (tsX === undefined || tsY === undefined) { send(ws, 'error', { message: '请选择雷击落点' }); return; }
+      if (!state.board[tsY] || !state.board[tsY][tsX]) { send(ws, 'error', { message: '落点无效' }); return; }
+      const tsDist = manhattanDistance(player.position, { x: tsX, y: tsY });
+      if (tsDist < 1 || tsDist > 4) { send(ws, 'error', { message: '雷击射程4格内（不能落在自己所在格）' }); return; }
+      const tsKey = tsX + ',' + tsY;
+      state.groundTraps = state.groundTraps || {};
+      state.groundTraps[tsKey] = {
+        ownerId: player.id, team: player.team, kind: 'thunder_strike',
+        duration: 6, damage: 20, skillId: 'wg_thunder_strike'
+      };
+      terrainHit(room, state, tsX, tsY, 'lightning', player, '【雷击】');
+      addLog(state, `🌩️ ${player.name} 调动自身力量降下【雷击】！(${tsX + 1},${tsY + 1})地块持续6回合，每回合对其上目标造成20点电磁伤害`);
+      broadcastGameState(room, { event: 'wg_thunder_strike', playerId: player.id, x: tsX, y: tsY, duration: 6 });
+      targets.push({ id: player.id, damage: 0, thunderStrike: { x: tsX, y: tsY } });
+      success = true;
+      break;
+    }
+
+    // ============ v34.35 死灵骑士：亡灵之刃 / 幽灵冲锋 / 回魂引 / 灵魂解放 ============
+    case 'nk_death_blade': {
+      const nbX = data.targetX, nbY = data.targetY;
+      if (typeof nbX !== 'number' || typeof nbY !== 'number') { send(ws, 'error', { message: '请选择1格内的投刃地块' }); return; }
+      if (!state.board[nbY] || !state.board[nbY][nbX]) { send(ws, 'error', { message: '落点无效' }); return; }
+      const nbDist = manhattanDistance(player.position, { x: nbX, y: nbY });
+      if (nbDist < 1 || nbDist > 1) { send(ws, 'error', { message: '亡灵之刃只能投向周围1格地块' }); return; }
+      const nbHits = nkPlaceBlade(room, state, player, nbX, nbY, 7, 0);
+      addLog(state, `🩸 ${player.name} 投出【亡灵之刃】至(${nbX + 1},${nbY + 1})${nbHits ? '，命中' + nbHits + '个目标造成7伤害' : ''}`);
+      broadcastFx(room, { event: 'nk_death_blade', playerId: player.id, x: nbX, y: nbY, hits: nbHits });
+      targets.push({ id: player.id, damage: 0, blade: { x: nbX, y: nbY }, hits: nbHits });
+      success = true;
+      break;
+    }
+    case 'nk_phantom_charge': {
+      const pcX = data.targetX, pcY = data.targetY;
+      if (typeof pcX !== 'number' || typeof pcY !== 'number') { send(ws, 'error', { message: '请选择3格内的冲锋落点' }); return; }
+      if (!state.board[pcY] || !state.board[pcY][pcX]) { send(ws, 'error', { message: '落点无效' }); return; }
+      const pcDist = manhattanDistance(player.position, { x: pcX, y: pcY });
+      if (pcDist < 1 || pcDist > 3) { send(ws, 'error', { message: '幽灵冲锋落点须在3格内' }); return; }
+      if (!canMoveTo(state.board, pcX, pcY) || isBuildingAt(state, pcX, pcY)) { send(ws, 'error', { message: '落点不可通行' }); return; }
+      if ((state.players || []).some(t => t && t.alive && t.position && t.position.x === pcX && t.position.y === pcY) ||
+          (state.summons || []).some(s => s && s.hp > 0 && s.position && s.position.x === pcX && s.position.y === pcY)) {
+        send(ws, 'error', { message: '落点已被占据' }); return;
+      }
+      const pdx = pcX - player.position.x, pdy = pcY - player.position.y;
+      const pdir = Math.abs(pdx) >= Math.abs(pdy) ? { x: Math.sign(pdx), y: 0 } : { x: 0, y: Math.sign(pdy) };
+      const from = { x: player.position.x, y: player.position.y };
+      player.position = { x: pcX, y: pcY };
+      state.actionUsed.move = true;
+      const fx = pcX + pdir.x, fy = pcY + pdir.y;
+      let pcHits = 0;
+      if (state.board[fy] && state.board[fy][fx]) pcHits = nkPlaceBlade(room, state, player, fx, fy, 7, 0);
+      addLog(state, `👻 ${player.name} 发动【幽灵冲锋】位移至(${pcX + 1},${pcY + 1})，前方(${fx + 1},${fy + 1})投出亡灵之刃${pcHits ? '命中' + pcHits + '个目标' : ''}`);
+      broadcastGameState(room, { event: 'nk_phantom_charge', playerId: player.id, from: from, to: { x: pcX, y: pcY }, blade: { x: fx, y: fy } });
+      broadcastFx(room, { event: 'nk_phantom_charge', playerId: player.id, from: from, to: { x: pcX, y: pcY }, x: fx, y: fy });
+      // 落点若本身已有亡灵之刃，则顺带拾取触发被动；否则不触发
+      const pcKey = nkBladeKey(pcX, pcY);
+      if (state.undeadBlades && state.undeadBlades[pcKey] && state.undeadBlades[pcKey].ownerId === player.id) {
+        nkPassiveAttack(room, state, player, pcKey);
+      }
+      targets.push({ id: player.id, damage: 0, charge: { x: pcX, y: pcY } });
+      success = true;
+      break;
+    }
+    case 'nk_soul_recall': {
+      if (!nkRecallNearestBlade(room, state, player)) return;
+      addLog(state, `🩸 ${player.name} 施展【回魂引】并触发一次被动攻击`);
+      targets.push({ id: player.id, damage: 0, recall: true });
+      success = true;
+      break;
+    }
+    case 'nk_soul_liberation': {
+      if (!(player.nkLiberationTurns > 0)) {
+        player.nkLiberationTurns = 4;
+        const atkBefore = player.attack || 4;
+        player.attack = atkBefore + 3;
+        player.baseAttack = (player.baseAttack || atkBefore) + 3;
+        player.chargedAttack = (player.chargedAttack || atkBefore) + 3;
+      }
+      addLog(state, `💀 ${player.name} 开启【灵魂解放】：基础攻击+3（可增伤）、移动速度+1，持续4回合；普攻变为4格冲刺`);
+      broadcastGameState(room, { event: 'nk_soul_liberation', playerId: player.id, duration: 4 });
+      broadcastFx(room, { event: 'nk_soul_liberation', playerId: player.id });
+      targets.push({ id: player.id, damage: 0, liberation: true });
+      success = true;
+      break;
+    }
+
+    // ============ v34.35 Him（动画人生）：闪电 / 落雷 / 不死军团 / 神之意志 ============
+    case 'him_lightning': {
+      const hlHits = [];
+      (state.players || []).forEach(t => {
+        if (!t || !t.alive || t.id === player.id || isSameTeam(state, player, t)) return;
+        if (!t.position || manhattanDistance(player.position, t.position) > 4) return;
+        if (isDragonInvulnerable(state, t)) return;
+        const r = applyDamage(t, 8, state, player, { element: 'lightning', skillId: 'him_lightning' });
+        const fin = r.parried ? 0 : (r.totalDamage || 0);
+        if (fin > 0) player.damageDealt += fin;
+        if (!r.parried) himApplySpellVuln(t, state);
+        hlHits.push({ id: t.id, damage: fin });
+        targets.push({ id: t.id, damage: fin, parried: !!r.parried });
+        checkDeath(room, state, t, player);
+      });
+      (state.summons || []).forEach(sm => {
+        if (!isTargetableSummon(sm) || isAllySummon(state, player, sm)) return;
+        if (!sm.position || manhattanDistance(player.position, sm.position) > 4) return;
+        const d = applySummonDamage(room, state, sm, 8, player, { element: 'lightning' });
+        if (d > 0) player.damageDealt += d;
+        hlHits.push({ id: sm.id, damage: d, targetType: 'summon' });
+        checkSummonDeath(room, state, sm, player);
+      });
+      addLog(state, `⚡ ${player.name} 释放【闪电】：4格内${hlHits.length}个目标各受8电磁伤害并附加50%法术脆弱`);
+      broadcastFx(room, { event: 'him_lightning', playerId: player.id, x: player.position.x, y: player.position.y, hits: hlHits });
+      success = true;
+      break;
+    }
+    case 'him_thunder_fall': {
+      const hfX = data.targetX, hfY = data.targetY;
+      if (typeof hfX !== 'number' || typeof hfY !== 'number') { send(ws, 'error', { message: '请选择落雷地块' }); return; }
+      if (!state.board[hfY] || !state.board[hfY][hfX]) { send(ws, 'error', { message: '落点无效' }); return; }
+      if (manhattanDistance(player.position, { x: hfX, y: hfY }) > 4) { send(ws, 'error', { message: '落雷射程4格内' }); return; }
+      let hfHits = 0;
+      (state.players || []).forEach(t => {
+        if (!t || !t.alive || t.id === player.id || isSameTeam(state, player, t)) return;
+        if (!t.position || t.position.x !== hfX || t.position.y !== hfY) return;
+        if (isDragonInvulnerable(state, t)) return;
+        const r = applyDamage(t, 20, state, player, { element: 'lightning', skillId: 'him_thunder_fall' });
+        const fin = r.parried ? 0 : (r.totalDamage || 0);
+        if (fin > 0) { player.damageDealt += fin; hfHits++; }
+        targets.push({ id: t.id, damage: fin, parried: !!r.parried });
+        checkDeath(room, state, t, player);
+      });
+      (state.summons || []).forEach(sm => {
+        if (!isTargetableSummon(sm) || isAllySummon(state, player, sm)) return;
+        if (!sm.position || sm.position.x !== hfX || sm.position.y !== hfY) return;
+        const d = applySummonDamage(room, state, sm, 20, player, { element: 'lightning' });
+        if (d > 0) { player.damageDealt += d; hfHits++; }
+        checkSummonDeath(room, state, sm, player);
+      });
+      terrainHit(room, state, hfX, hfY, 'lightning', player, '【落雷】');
+      addLog(state, `⚡ ${player.name} 降下【落雷】至(${hfX + 1},${hfY + 1})，${hfHits}个目标受到20电磁伤害`);
+      broadcastFx(room, { event: 'him_thunder_fall', playerId: player.id, x: hfX, y: hfY, hits: hfHits });
+      success = true;
+      break;
+    }
+    case 'him_undead_legion': {
+      const legion = himSpawnLegion(room, state, player);
+      if (!legion) { send(ws, 'error', { message: '周围没有可召唤的空位' }); return; }
+      targets.push({ id: player.id, damage: 0, summonId: legion.id, legionCharId: legion.legionCharId });
+      success = true;
+      break;
+    }
+    case 'him_god_will': {
+      // 被动大招，被击败时自动附身队友，不能主动释放
+      send(ws, 'error', { message: '【神之意志】为被动大招，被击败后自动触发' });
+      return;
     }
 
     // ============ v32.32 冰术师 ============
@@ -22399,6 +23046,11 @@ if (room) broadcastFx(room, {
   }
 
   if (success) {
+    // v34.34 溺尸王（战神之刃）被动·权限解锁：每次使用技能使下一次攻击距离 +1
+    if (player.characterId === 'drowned_king_wargod') {
+      player.wargodNextAtkRange = 1;
+      addLog(state, `⚡ ${player.name} 的【权限解锁】生效：下一次攻击距离 +1`);
+    }
     // 设置冷却
     let cd = isUltimate ? (charUltimate ? charUltimate.cd : 6) : (ability ? ability.cd : 3);
     // v34.03 李蝶一号形态大招：烈炎空明斩/极闪五雷杀 CD 固定5（此前误取武道 ld1_transcend.cd=0）。
@@ -22674,6 +23326,8 @@ function checkSummonDeath(room, state, summon, killer) {
       addLog(state, '🤖 ' + mpOwner.name + ' 的【' + summon.name + '】阵亡，大招【傀儡召唤】冷却重置为7回合');
     }
   }
+  // v34.35 Him·神之意志：附身的不死军团召唤物阵亡退场 → Him 复活
+  if (summon.himPossessed) himOnHostLeave(room, state, summon);
   checkDeath(room, state, summon, killer || null);
   return true;
 }
@@ -22702,6 +23356,22 @@ function processSummonsAtTurnStart(room, state, player) {
 
   // v32.98 召唤物血量归0必死：回合开始先清扫所有残血召唤物（幂等），再进入行动循环
   sweepDeadSummons(room, state);
+  if (!state.summons || state.summons.length === 0) return;
+
+  // v34.35 Him·不死军团：召唤物战斗2个自身回合后退场；若被【神之意志】附身则触发Him复活
+  if (player) {
+    [...state.summons].forEach(s => {
+      if (!s || !s.himSummon || s.ownerId !== player.id || s.hp <= 0) return;
+      s.turnsLeft = (s.turnsLeft === undefined ? 2 : s.turnsLeft) - 1;
+      if (s.turnsLeft <= 0) {
+        s.hp = 0;
+        addLog(state, `💀 ${s.name} 的【不死军团】助战结束，退出战场`);
+        if (s.himPossessed) himOnHostLeave(room, state, s);
+        state.summons = state.summons.filter(x => x !== s);
+        if (room) broadcastGameState(room, { event: 'summon_despawn', summonId: s.id });
+      }
+    });
+  }
   if (!state.summons || state.summons.length === 0) return;
 
   // v32.8 主人已死亡的幻术分身直接消散（丝线断裂）
@@ -23465,7 +24135,9 @@ function effectiveAttackRange(state, player) {
   const csRange = p303InCodeSpace(player, state) ? 1 : 0;
   // v34.32 A营【心流】：攻击距离 +1
   const flowRange = isFlowActive(player) ? 1 : 0;
-  return Math.max(1, base + weatherRangeMod(state) + bonus + csRange + flowRange);
+  // v34.34 溺尸王（战神之刃）被动·权限解锁：每次使用技能使下一次攻击距离 +1
+  const wargodRange = (player && player.wargodNextAtkRange) ? 1 : 0;
+  return Math.max(1, base + weatherRangeMod(state) + bonus + csRange + flowRange + wargodRange);
 }
 
 // v32.26 高地判定：所在格的上下左右任一邻格是高山
@@ -23756,6 +24428,25 @@ function tickBigRoundEffects(room, state) {
   }
   state.players.forEach(function (p) {
     if (!p) return;
+    // v34.34 溺尸王（战神之刃）·超载：持续1大回合，在自身下一次回合开始时结束（覆盖中间敌方回合）
+    if ((p.wargodOverloadTurns || 0) > 0 && p !== state.players[state.currentPlayerIndex]) {
+      p.wargodOverloadTurns--;
+      if (p.wargodOverloadTurns <= 0) {
+        p.wargodOverloadTurns = 0;
+        addLog(state, `🔋 ${p.name} 的【超载】效果结束`);
+      }
+    }
+    // v34.35 死灵骑士·灵魂解放：持续4回合，到期回收+3基础攻击
+    if ((p.nkLiberationTurns || 0) > 0 && p !== state.players[state.currentPlayerIndex]) {
+      p.nkLiberationTurns--;
+      if (p.nkLiberationTurns <= 0) {
+        p.nkLiberationTurns = 0;
+        p.attack = Math.max(1, (p.attack || 4) - 3);
+        if (p.baseAttack) p.baseAttack = Math.max(1, p.baseAttack - 3);
+        if (p.chargedAttack) p.chargedAttack = Math.max(1, p.chargedAttack - 3);
+        addLog(state, `💀 ${p.name} 的【灵魂解放】结束，基础攻击-3`);
+      }
+    }
     if ((p.nullReignTurns || 0) > 0) {
       p.nullReignTurns--;
       if (p.nullReignTurns <= 0) {
@@ -24579,6 +25270,8 @@ function handleEndTurn(room, player) {
       const trap = state.groundTraps[key];
       // v32.31 溺尸王三叉戟：不倒计时（永久存在，仅大招三叉戟狂欢引爆时移除）
       if (trap && trap.kind === 'trident') return;
+      // v34.34 溺尸王（战神之刃）·雷击：改由大回合 tickWargodThunderZones 统一结算（每大回合一次，共6回合）
+      if (trap && trap.kind === 'thunder_strike') return;
       // v32.28 营火：每个大回合开始时结算——敌人在营火上受4伤害并附加1层燃烧，友军回复3血
       if (trap && trap.kind === 'campfire') {
         const [cfX, cfY] = key.split(',').map(Number);
@@ -24725,6 +25418,8 @@ function handleEndTurn(room, player) {
     if (typeof tickLd3FieldsBigTurn === 'function') tickLd3FieldsBigTurn(room, state);
     // v33.96 李蝶一号分身：火圈/雷影乱枪持续伤害 + 熔火灼烧（每大回合）
     if (typeof tickLidie1FieldsBigTurn === 'function') tickLidie1FieldsBigTurn(room, state);
+    // v34.34 溺尸王（战神之刃）：雷击地块每大回合20电磁伤害（持续6大回合）
+    if (typeof tickWargodThunderZones === 'function') tickWargodThunderZones(room, state);
     // v34.14 无极限乱斗：每大回合刷新野怪（数值与数量随回合升高；野怪不主动攻击，仅受击还击）
     if (isBrawlState(state)) brawlSpawnWildMonsters(room, state);
   }
@@ -25268,6 +25963,14 @@ function checkDeath(room, state, target, killer) {
       checkGameOver(room);
     }
     return;
+  }
+  // v34.35 Him·神之意志：被击败时附身队友（+20%基础数值），不阻止本次死亡结算
+  if (target && target.characterId === 'him_anim' && target.alive && target.hp <= 0 && !target.himPossessed) {
+    himPossessOnDeath(room, state, target);
+  }
+  // v34.35 附身宿主玩家退场 → Him 以20%血量复活
+  if (target && target.himPossessed && target.alive && target.hp <= 0) {
+    himOnHostLeave(room, state, target);
   }
   // v34.07 饰品·名刀司命：免疫一次死亡，恢复少量生命并获得3回合无敌
   if (target.alive && target.hp <= 0 && target.accKusanagi && !target.accKusanagiUsed) {
@@ -26840,6 +27543,9 @@ function tryUseSkill(room, aiPlayer, skill, nearestEnemy, weakestEnemy, enemies,
       'null_annihilate': 2, 'null_smoke': 3, 'null_spread': 2, 'null_reign': 0,
       'dread_orb': 5, 'dread_hand': 3, 'dread_parry': 0, 'dread_eye': 6,
       'tt_time_jump': 2, 'tt_portal': 5, 'tt_rewind_heal': 3, 'tt_chaos_timeline': 0,
+      // v34.35 死灵骑士 / Him（动画人生）
+      'nk_death_blade': 1, 'nk_phantom_charge': 3, 'nk_soul_recall': 0, 'nk_soul_liberation': 0,
+      'him_lightning': 4, 'him_thunder_fall': 4, 'him_undead_legion': 0, 'him_god_will': 0,
       'ender_breath': 5, 'dragon_ram': 3, 'wing_flap': 2, 'devour': 3,
       // v33.34 Sans 联动：AI 射线/审判技能射程（此前缺失导致回退3格，够不到敌人）
       'bone_blaster': 6, 'bone_spike': 4, 'judgement': 6,
@@ -27776,6 +28482,78 @@ function tryUseSkill(room, aiPlayer, skill, nearestEnemy, weakestEnemy, enemies,
       }
       break;
     }
+
+    // ============ v34.34 溺尸王（战神之刃）独立角色 AI ============
+    case 'wg_sweep': {
+      if (nearestDist <= 2) { handleUseSkill(room, aiPlayer, { skillId }); return true; }
+      break;
+    }
+    case 'wg_empower': {
+      if (nearestDist <= 2) { handleUseSkill(room, aiPlayer, { skillId }); return true; }
+      break;
+    }
+    case 'wg_overload': {
+      if (nearestDist <= 4) { handleUseSkill(room, aiPlayer, { skillId }); return true; }
+      break;
+    }
+    case 'wg_thunder_strike': {
+      if (nearestEnemy && nearestDist >= 1 && nearestDist <= 4) {
+        handleUseSkill(room, aiPlayer, { skillId, targetX: nearestEnemy.position.x, targetY: nearestEnemy.position.y });
+        return true;
+      }
+      break;
+    }
+
+    // ============ v34.35 死灵骑士 & Him（动画人生） AI ============
+    case 'nk_death_blade': {
+      if (nearestEnemy && nearestDist === 1) {
+        handleUseSkill(room, aiPlayer, { skillId, targetX: nearestEnemy.position.x, targetY: nearestEnemy.position.y });
+        return true;
+      }
+      break;
+    }
+    case 'nk_phantom_charge': {
+      if (nearestEnemy && nearestDist >= 2 && nearestDist <= 5) {
+        const pdx = nearestEnemy.position.x - aiPlayer.position.x, pdy = nearestEnemy.position.y - aiPlayer.position.y;
+        const pdir = Math.abs(pdx) >= Math.abs(pdy) ? { x: Math.sign(pdx), y: 0 } : { x: 0, y: Math.sign(pdy) };
+        const steps = Math.min(3, Math.max(1, nearestDist - 1));
+        const tx = aiPlayer.position.x + pdir.x * steps, ty = aiPlayer.position.y + pdir.y * steps;
+        if (tx >= 0 && ty >= 0 && tx < boardCols(state) && ty < boardRows(state) && canMoveTo(state.board, tx, ty)) {
+          handleUseSkill(room, aiPlayer, { skillId, targetX: tx, targetY: ty });
+          return true;
+        }
+      }
+      break;
+    }
+    case 'nk_soul_recall': {
+      if (aiPlayer.nkLiberationTurns > 0) break;
+      if (state.undeadBlades && Object.keys(state.undeadBlades).some(k => state.undeadBlades[k] && state.undeadBlades[k].ownerId === aiPlayer.id)) {
+        handleUseSkill(room, aiPlayer, { skillId });
+        return true;
+      }
+      break;
+    }
+    case 'nk_soul_liberation': {
+      if (nearestDist <= 4) { handleUseSkill(room, aiPlayer, { skillId }); return true; }
+      break;
+    }
+    case 'him_lightning': {
+      if (nearestDist <= 4) { handleUseSkill(room, aiPlayer, { skillId }); return true; }
+      break;
+    }
+    case 'him_thunder_fall': {
+      if (nearestEnemy && nearestDist <= 4) {
+        handleUseSkill(room, aiPlayer, { skillId, targetX: nearestEnemy.position.x, targetY: nearestEnemy.position.y });
+        return true;
+      }
+      break;
+    }
+    case 'him_undead_legion': {
+      if (nearestDist <= 5) { handleUseSkill(room, aiPlayer, { skillId }); return true; }
+      break;
+    }
+    case 'him_god_will':
+      break; // 被动大招，AI 不走主动释放
 
     // ============ v32.32 冰术师 AI ============
     case 'ice_chunk_impact': {
@@ -28784,6 +29562,11 @@ function aiTakeTurnCore(room, aiPlayer) {
       'slash_strike': 1, 'time_stop': 2, 'alloy_dagger': 2, 'fishing_rod': 3,
       // v32.31 溺尸王：狂欢引爆最优先，引雷挂导电次之，转换按需，激流位移收尾
       'trident_carnival': 1, 'lightning_rod': 2, 'drowned_form_switch': 3, 'riptide': 4,
+      // v34.34 溺尸王（战神之刃）：雷击布场 > 横扫爆发 > 超载增伤 > 赋电强普
+      'wg_thunder_strike': 1, 'wg_sweep': 1, 'wg_overload': 2, 'wg_empower': 2,
+      // v34.35 死灵骑士：灵魂解放 > 幽灵冲锋 > 回魂引 > 投刃；Him：闪电 > 落雷 > 不死军团
+      'nk_soul_liberation': 1, 'nk_phantom_charge': 2, 'nk_soul_recall': 2, 'nk_death_blade': 3,
+      'him_lightning': 1, 'him_thunder_fall': 2, 'him_undead_legion': 3, 'him_god_will': 9,
       // v32.32 冰术师：冰块冲击控制最优先，大招冰块巡航次之，冰墙地形封锁，冰盾保命
       'ice_chunk_impact': 1, 'ice_ult': 2, 'ice_wall': 3, 'ice_shield': 4, 'poison_arrow': 1, 'summon_spirits': 2, 'growth': 3, 'nature_blessing': 4, 'slow_arrow': 1, 'fine_snow': 2, 'frost_fall': 3, 'wanderer_cloak': 4, 'creeper_copy': 2, 'creeper_blast': 1, 'creeper_vanish': 3, 'creeper_soul_swap': 4,       'flame_slash': 1, 'ash_burn': 2, 'ember_ghost': 4, 'jun_yan_armor': 2,
       // v32.83 李蝶二号分身（刺客）：一闪突进 > 突刺位移 > 刀锋剑气
@@ -29891,6 +30674,27 @@ var AI_TAUNT_LINES = {
       kill: ['喂鱼吧。'],
       end_win: ['退潮了，你也散了。']
     },
+    drowned_king_wargod: {
+      start: ['权限已解锁，战神之刃归我。', '让雷声替我宣判。'],
+      attack: ['横扫一切。', '电流会替我找到你。'],
+      lowhp: ['锁不住我的力量。'],
+      kill: ['刃下不留活口。'],
+      end_win: ['这片雷场，由我统治。']
+    },
+    necro_knight: {
+      start: ['血与刃，都会回来。', '亡灵听我号令。'],
+      attack: ['拾起你的性命。', '黑刃不留情。'],
+      lowhp: ['死亡只是开始。'],
+      kill: ['加入我的军团吧。'],
+      end_win: ['亡者永不退场。']
+    },
+    him_anim: {
+      start: ['闪电会替我说话。', '意志不会熄灭。'],
+      attack: ['接下这道雷。', '我无处不在。'],
+      lowhp: ['我还有一具身躯。'],
+      kill: ['你只是个动画。'],
+      end_win: ['神之意志，永不落幕。']
+    },
     druid: {
       start: ['森林一直在看着你。', '大自然的耐心是有限的。'],
       attack: ['这是自然的裁决。', '生长吧，然后枯萎。'],
@@ -30230,6 +31034,8 @@ function broadcastGameState(room, event) {
       lidie1Charging: gp.characterId === 'lidie1' ? ((state.ld1Charges || []).some(function (c) { return c.ownerId === gp.id && c.active; })) : false,
       // v33.82 溺尸王战神之刃形态
       drownedWarGodForm: !!gp.drownedWarGodForm, warGodTurnsLeft: gp.warGodTurnsLeft || 0, warGodTriggered: gp.warGodTriggered || 0,
+      // v34.34 溺尸王（战神之刃）独立角色状态
+      wargodEmpower: !!gp.wargodEmpower, wargodOverloadTurns: gp.wargodOverloadTurns || 0, wargodNextAtkRange: gp.wargodNextAtkRange || 0, nkLiberationTurns: gp.nkLiberationTurns || 0, himPossessed: !!gp.himPossessed, himPossessHostId: gp.himPossessHostId || null, himPendingRevive: !!gp.himPendingRevive,
       // v33.84 创世之刃·锋芒叠层数
       genesisStacks: gp.character && gp.character.wpnPassive === 'corrode' ? genesisLiveStacks(gp, state) : 0,
       // v33.73 SSR 鼻涕纸 / 喷嚏炮蓄力状态
@@ -30333,6 +31139,7 @@ function broadcastGameState(room, event) {
     })) : [],
     blockedTiles: state.blockedTiles || {},
     groundTraps: state.groundTraps || {},
+    undeadBlades: state.undeadBlades || {},
     // v33.78 李蝶三号分身·暗能场地实体（黑洞能量体 / 反物质核弹）
     ld3Fields: (state.ld3Fields || []).filter(f => !f.dead).map(f => ({
       id: f.id, kind: f.kind, x: f.x, y: f.y, ownerId: f.ownerId, team: f.team,
@@ -30439,7 +31246,8 @@ function getShopCharacters(player) {
     { id: 'illusionist', name: '幻术师', rarity: 'epic', icon: '🎭', price: 250, owned: player.ownedCharacters.includes('illusionist'), class: '刺客', hp: 53, attack: 5, attackRange: 3, description: '幻术刺客：幻术分身(召唤/复制分身操控战斗)/幻术之箭(17伤)/回魂(后撤+7+10%已损伤害)/幻术空间(3回合免死+分身伤20%)。自带10%吸血，召唤后本体AI自动战斗' },
     { id: 'sha', name: '刹', rarity: 'epic', icon: '🥷', price: 250, owned: player.ownedCharacters.includes('sha'), class: '刺客', hp: 30, attack: 5, attackRange: 3, description: '极速刺客：合金弯刀(破盾+10电磁伤,触发导电/超载)/横踢打击(位移+击退+甲-50%)/连斩(2回合每回合两次2格10伤-1甲)。被动三连击：每回合普攻3次命中+1怒气。大招觉醒冷却1回合，被击败时自动触发：死亡时消耗怒气每层回5血+1攻，怒气>10永久+20%全伤害' },
     { id: 'baizhou', name: '白昼', rarity: 'epic', icon: '🗡️', price: 250, owned: player.ownedCharacters.includes('baizhou'), class: '战士', hp: 53, attack: 7, attackRange: 2, description: '暗影战士：合金匕首(同行/列4格直线10伤+1剑气)/鱼竿(5格内敌人拉到身前5火伤+1剑气,可点燃/融冰)/斩击(2格AOE 15伤+2剑气)。大招时停：刷新一二技能CD，消耗3格内所有剑气每层10%易伤+3伤害，自己3回合+4护甲' },
-    { id: 'drowned_king', name: '溺尸王', rarity: 'epic', icon: '🔱', price: 250, owned: player.ownedCharacters.includes('drowned_king'), class: '射手/战士', hp: 45, attack: 5, attackRange: 2, description: '双形态三叉戟之主：近战(距2)甲+3/激流+10%；远程(距4)攻+3/普攻10%真伤/导电每层+15。引雷4格7电磁+1导电(雷雨+30%攻真伤+2导电/留三叉戟)；激流水域(雷雨不限)位移6格沿途7伤每回合3次(每次使用引雷冷却-1)；大招引爆全场三叉戟每把10伤+5真伤，导电每层+50%。雷雨被动：导电目标近链/近戟每大回合4电磁伤' },
+    { id: 'drowned_king', name: '溺尸王', rarity: 'epic', icon: '🔱', price: 250, owned: player.ownedCharacters.includes('drowned_king'), class: '射手', hp: 45, attack: 5, attackRange: 2, description: '三叉戟之主（基础形态·射手）：近战(距2)甲+3/激流+10%；远程(距4)攻+25%/普攻10%真伤/导电每层+15。引雷4格7电磁+1导电(雷雨+30%攻真伤+2导电/留三叉戟)；激流水域(雷雨不限)位移6格沿途7伤每回合3次(引雷冷却-1)；转换切形态+20护盾；大招三叉戟狂欢引爆全场三叉戟每把18电磁伤、导电每层+20%，不扣血不切形态。雷雨被动：导电目标近链/近戟每大回合4电磁伤' },
+    { id: 'drowned_king_wargod', name: '溺尸王（战神之刃）', rarity: 'epic', icon: '⚔️', price: 250, owned: player.ownedCharacters.includes('drowned_king_wargod'), class: '战士', hp: 65, attack: 12, attackRange: 1, description: '战神之刃独立战士(攻12血65甲2距1)：被动·权限解锁(每次用技能下一次攻击距离+1)。横扫(周围2格20伤CD4)/赋电(下次普攻命中后电流击目标周围2格12%目标血上限CD4)/超载(全伤转可暴击电磁、暴击率+20%，1大回合CD3)；大招雷击(4格内一格落雷，每回合20电磁伤持续6回合CD7)' },
     { id: 'ice_mage', name: '冰术师', rarity: 'epic', icon: '❄️', price: 250, owned: player.ownedCharacters.includes('ice_mage'), class: '法师', hp: 68, attack: 2, attackRange: 3, description: '极寒法师：冰墙(周围8格冻结为可通行的冰山+10盾)/冰块冲击(4格15冰伤+冰冻1回合)/冰盾(+10冰盾+1甲，受伤转冰属性)。大招冰冰冰(cd5)：向2格内敌人或冰山发射弹射冰块(5冰伤)，每回合自动在2格内目标间弹射最多5次，持续3回合。被动霜寒体质：冰伤-33%/火伤+10%' },
     { id: 'druid', name: '德鲁伊', rarity: 'epic', icon: '🌿', price: 250, owned: player.ownedCharacters.includes('druid'), class: '射手', hp: 60, attack: 3, attackRange: 4, description: '森林射手(甲2距4)：毒箭(4格15自然伤+中毒1×5回合)/生长(周围8格变森林)/协同(每个森林地块召唤精灵射手 攻2血6距4，命中+1层中毒)。大招万物有灵(cd6)：精灵+50%攻+1甲，攻击视为自然伤害+自然涌动3伤，持续5回合。被动自然亲和：森林中伤害+10%/火伤+10%/每回合回5血' },
     { id: 'wanderer', name: '流浪者', rarity: 'epic', icon: '🧥', price: 250, owned: player.ownedCharacters.includes('wanderer'), class: '射手', hp: 60, attack: 3, attackRange: 4, description: '冰霜射手(甲1距4)：缓慢之箭(4格内所有目标5冰伤+减速1回合)/流浪斗篷(免疫下一次攻击+获得一张闪)/细雪(单体10冰伤+减速3回合)。大招落霜(cd6)：指定4格内地块，周围2格区域持续4回合每回合15冰伤+减速2回合' },
@@ -30458,7 +31266,9 @@ function getShopCharacters(player) {
     { id: 'ssr', name: 'SSR', rarity: 'epic', icon: '🤧', price: 260, owned: player.ownedCharacters.includes('ssr'), class: '射手', hp: 67, attack: 5, attackRange: 5, description: '【射手】攻5甲2血67距5。被动·不吃压力：免疫击晕/冰冻，但被击晕/冰冻意图命中时受伤+40%；每2回合【打嗝】清除负面。鼻涕弹(CD无·消耗1纸)：5格内地块9点伤害(视为普攻)，自身在水/森林/岩浆分别造成寒冷/自然/灼热伤害。制造(cd2)：随机产2~5张鼻涕纸(上限6)。拍腿(cd3)：周围2格友军失去10%生命，自身+10%攻击/+40%吸血5回合。大招喷嚏炮(cd5)：朝1方向蓄力1大回合，吸引方向单位+吸收远程攻击(每发+10点伤害)，喷出3格击退+20伤害并获得3张纸' },
     { id: 'null_lord', name: 'NULL零值', rarity: 'epic', icon: '🌑', price: 260, owned: player.ownedCharacters.includes('null_lord'), class: '刺客', hp: 45, attack: 7, attackRange: 2, description: '【黑暗君主】刺客(攻7甲3血45距2)。被动·湮灭共鸣：每层湮灭之息在目标受击时引爆，对周围1格造成4真实伤害+目标6%易伤，并使NULL随机一个技能CD-1。湮灭之力(cd5)：1目标5层湮灭之息+5伤害。黑雾(cd5)：无视地形位移3格+无法选中1大回合。湮灭扩散(cd6)：周围2格15伤害+2层湮灭之息。大招君临(cd5)：+75%攻击/+1移动，每层湮灭之息伤害+5，刷新2次CD，持续2大回合' },
     { id: 'dread_lord', name: '恐惧魔王', rarity: 'epic', icon: '👁️', price: 300, owned: player.ownedCharacters.includes('dread_lord'), class: '法师', hp: 60, attack: 3, attackRange: 4, description: '【恐惧魔王】法师(攻3甲4血60距4)。凋灵法球(cd2)：5格内1地块中心15灼热伤害、周围2格10灼热伤害。死亡之手(cd4)：3格内1地块4灼热伤害+点燃+禁锢1大回合，禁锢期间每受伤1次CD-1。死亡弹反(无CD)：被攻击时0.6秒点击弹反，成功发射2发13灼热穿透黑激光。大招恐惧之眼(cd5)：凝视目标，每次受伤叠1层恐惧，5层后拉入6×6岩浆地狱空间单挑（50%减伤/25%冷却缩减/免疫岩浆），胜者回主战场原位' },
-    { id: 'time_traveler', name: '时间行者', rarity: 'epic', icon: '⏳', price: 300, owned: player.ownedCharacters.includes('time_traveler'), class: '辅助', hp: 85, attack: 3, attackRange: 2, description: '【时间行者】时空辅助(攻3甲4血85距2)。时间穿梭(cd3)：周围2格敌人各15伤害并改为正午~午夜任意时间(同步左上角时钟)。传送门(cd4)：原地+5格内地块留门，队友踏入传送，存在2大回合。时光倒流(cd3)：周围3格友军恢复上回合损失血量并全技能CD-1。大招错乱时空(cd7)：倒流回过去3回合内任意一回合(恢复全员状态与位置)，刷新队友大招并恢复30%生命' }
+    { id: 'time_traveler', name: '时间行者', rarity: 'epic', icon: '⏳', price: 300, owned: player.ownedCharacters.includes('time_traveler'), class: '辅助', hp: 85, attack: 3, attackRange: 2, description: '【时间行者】时空辅助(攻3甲4血85距2)。时间穿梭(cd3)：周围2格敌人各15伤害并改为正午~午夜任意时间(同步左上角时钟)。传送门(cd4)：原地+5格内地块留门，队友踏入传送，存在2大回合。时光倒流(cd3)：周围3格友军恢复上回合损失血量并全技能CD-1。大招错乱时空(cd7)：倒流回过去3回合内任意一回合(恢复全员状态与位置)，刷新队友大招并恢复30%生命' },
+    { id: 'necro_knight', name: '死灵骑士', rarity: 'epic', icon: '🩸', price: 300, owned: player.ownedCharacters.includes('necro_knight'), class: '刺客/战士', hp: 55, attack: 4, attackRange: 1, description: '【死灵骑士】血红黑亡灵骑士(攻4血55甲3距1)。亡灵之刃(cd2)：1格地块投刃标记，格上敌人7伤。幽灵冲锋(cd2)：位移3格，落点前方1格投刃7伤。回魂引(cd2)：召回最近亡灵之刃，路径3+15%已损血量伤害并触发一次被动。大招灵魂解放(cd6)：4回合基础攻+3(可增伤)/移速+1；被动踏入刃格拾取，周围2格各10伤、每命中回5血；解放时普攻4格冲刺路径2倍普攻伤，经刃格落点15伤+8回血' },
+    { id: 'him_anim', name: 'Him（动画人生）', rarity: 'epic', icon: '⚡', price: 300, owned: player.ownedCharacters.includes('him_anim'), class: '法师', hp: 60, attack: 5, attackRange: 3, description: '【Him（动画人生）】蓝色雷电法师(攻5血60甲2距3)。闪电(cd3)：4格内所有敌人8电磁伤+50%法术脆弱(2回合)。落雷(cd5)：4格内1地块20电磁伤。不死军团(cd7)：随机召唤303/NULL/恐惧魔王/死灵骑士助战2回合。大招神之意志(无CD)：阵亡后附身队友+20%基础数值；若附身不死军团召唤物，其退场时Him以20%血量复活' }
   ];
   
   return shopList;
@@ -31559,6 +32369,13 @@ function handleEquipSkin(ws, player, data) {
       bcPveAmpMult: bcPveAmpMult,
       bcBasicAttackDamage: bcBasicAttackDamage,
       resolveCharacterImage: resolveCharacterImage,
+      // v34.35 死灵骑士 / Him（动画人生） / 地狱空间5回合
+      nkPlaceBlade: nkPlaceBlade, nkPassiveAttack: nkPassiveAttack, nkRecallNearestBlade: nkRecallNearestBlade,
+      handleNkLiberationAttack: handleNkLiberationAttack,
+      himApplySpellVuln: himApplySpellVuln, himSpawnLegion: himSpawnLegion,
+      himPossessOnDeath: himPossessOnDeath, himOnHostLeave: himOnHostLeave,
+      HIM_LEGION_IDS: HIM_LEGION_IDS,
+      enterDreadHellDuel: enterDreadHellDuel, exitDreadHellDuelDraw: exitDreadHellDuelDraw,
       ALTAR_BUFF: ALTAR_BUFF,
       AI_DIFFICULTY: AI_DIFFICULTY,
       aiDiffOf: aiDiffOf,

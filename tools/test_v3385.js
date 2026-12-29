@@ -27,13 +27,13 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ============ D0. 版本 bump ============ */
 report('VER v33.85 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.247') &&
-  html.includes('js/local-server.js?v=194') && html.includes('js/game.js?v=222') &&
-  html.includes('css/board.css?v=117') && html.includes('css/battle-v3.css?v=50') &&
-  html.includes('css/style.css?v=27') && html.includes('js/account.js?v=2') &&
-  html.includes('v34.33 · 点击检查更新') &&
-  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
-  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
+  sw.includes('mc-card-battle-v1.3.249') &&
+  html.includes('js/local-server.js?v=195') && html.includes('js/game.js?v=224') &&
+  html.includes('css/board.css?v=118') && html.includes('css/battle-v3.css?v=50') &&
+  html.includes('css/style.css?v=27') && html.includes('js/account.js?v=3') &&
+  html.includes('v1.0 · 点击检查更新') &&
+  /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) && cloudPkg.version === '1.0.0' &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle));
 
 /* ============ A. 战神之刃被溺尸王夺取 ============ */
 report('A1 玩家初始化 steveBladeStolen + 两处快照字段',
@@ -113,7 +113,7 @@ report('C9 精致特效 CSS（旋风环/巨刃/电磁环/引电光束）',
 report('D1 账号模块存在 + index 引入 + 主菜单入口',
   acct.includes('global.AccountSystem = AccountSystem') &&
   acct.includes('global.AccountUI = AccountUI') &&
-  html.includes('js/account.js?v=2') &&
+  html.includes('js/account.js?v=3') &&
   html.includes('onclick="AccountUI.open()"') &&
   html.includes('账号 / 存档'));
 report('D2 注册：自取名+密码+6位验证码，当前进度作初始存档',

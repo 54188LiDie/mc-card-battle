@@ -24,9 +24,9 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 /* ===================== A. 静态断言 ===================== */
 report('A1 版本串 bump v34.20+',
   /css\/pve\.css\?v=4[1-9]/.test(html) && /js\/pve\.js\?v=(5[89]|6[0-9])/.test(html) &&
-  /js\/points\.js\?v=8/.test(html) && /js\/game\.js\?v=(21[0-9]|22[0-9])/.test(html) &&
-  /mc-card-battle-v1\.3\.2[3-9][0-9]/.test(sw) && /v34\.(2[0-9]|3[0-9]) · 点击检查更新/.test(html) &&
-  /versionCode 342[0-9]|versionCode 343[0-9]/.test(gradle) && /versionName "34\.(2[0-9]|3[0-9])"/.test(gradle));
+  /js\/points\.js\?v=9/.test(html) && /js\/game\.js\?v=(21[0-9]|22[0-9])/.test(html) &&
+  /mc-card-battle-v1\.3\.2[3-9][0-9]/.test(sw) && /v34\.(2[0-9]|3[0-9]) · 点击检查更新|v1\.0 · 点击检查更新/.test(html) &&
+  /versionCode 342[0-9]|versionCode 343[0-9]|versionCode 100/.test(gradle) && /versionName "34\.(2[0-9]|3[0-9])"|versionName "1\.0"/.test(gradle));
 
 report('A2 固定外框卡片 CSS（不随文字变化）+ 全屏弹窗样式',
   /\.pve-gear-grid \{[\s\S]{0,160}grid-template-columns: repeat\(auto-fill/.test(css) &&

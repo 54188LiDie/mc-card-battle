@@ -27,24 +27,21 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ============ 版本 ============ */
 report('VER v33.82 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.247') &&
-  html.includes('js/game.js?v=222') && html.includes('js/local-server.js?v=194') &&
-  html.includes('css/board.css?v=117') && html.includes('js/pve.js?v=60') &&
-  html.includes('v34.33 · 点击检查更新') &&
-  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
-  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
+  sw.includes('mc-card-battle-v1.3.249') &&
+  html.includes('js/game.js?v=224') && html.includes('js/local-server.js?v=195') &&
+  html.includes('css/board.css?v=118') && html.includes('js/pve.js?v=60') &&
+  html.includes('v1.0 · 点击检查更新') &&
+  /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) && cloudPkg.version === '1.0.0' &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle));
 
 /* ============ A. 三叉戟狂欢升级 ============ */
-report('A1 三叉戟狂欢 CD 3→2 + 自伤25%文案',
+report('A1 三叉戟狂欢 CD 3→2（v34.34 起不扣血、不切换形态）',
   /ultimate: \{ id: 'trident_carnival', name: '三叉戟狂欢', cd: 2,/.test(ls) &&
-  ls.includes('释放消耗自身25%最大生命') &&
-  ls.includes('若因此阵亡则化身【战神之刃】'));
-report('A2 技能内自伤 + 致死化身逻辑',
-  ls.includes("const tcSelfCost = Math.max(1, Math.round((player.maxHp || player.hp || 1) * 0.25));") &&
-  ls.includes('player.hp = (player.hp || 0) - tcSelfCost;') &&
-  ls.includes('event: \'trident_carnival_cost\'') &&
-  ls.includes('canWargod && enterDrownedWarGod(room, state, player)') &&
-  ls.includes('checkDeath(room, state, player, null);'));
+  ls.includes('不消耗自身生命、不切换形态'));
+report('A2 三叉戟狂欢无自伤/无化身（v34.34 拆分后）',
+  !ls.includes("const tcSelfCost = Math.max(1, Math.round((player.maxHp || player.hp || 1) * 0.25));") &&
+  !ls.includes('event: \'trident_carnival_cost\'') &&
+  /case 'trident_carnival':[\s\S]{0,2200}const tcCount = tcKeys\.length/.test(ls));
 report('A3 checkDeath 兜底免死分支',
   ls.includes('target.warGodPending && !target.drownedWarGodForm') &&
   ls.includes('if (enterDrownedWarGod(room, state, target)) return;'));

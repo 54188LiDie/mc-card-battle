@@ -16,16 +16,16 @@ const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 const imgOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/mr_colder.jpg'));
 
 // ============ S 系列：源码 ============
-report('S1 版本号 bump（local-server?v=73 / game?v=84 / board.css?v=56 / sw 1.3.247）',
-  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
-  htmlSrc.includes('css/board.css?v=117') && /1.3.247/.test(swSrc));
+report('S1 版本号 bump（local-server?v=73 / game?v=84 / board.css?v=56 / sw 1.3.249）',
+  htmlSrc.includes('js/local-server.js?v=195') && htmlSrc.includes('js/game.js?v=224') &&
+  htmlSrc.includes('css/board.css?v=118') && /1.3.249/.test(swSrc));
 report('S2 角色定义：Mr.colder 战士 epic 攻5甲4血55距2 + 三技能 + 大招赋能盾剑 + 贴图',
   serverSrc.includes("'mr_colder': { id: 'mr_colder', name: 'Mr.colder', rarity: 'epic', icon: '🛡️', class: '战士'") &&
   serverSrc.includes("id: 'poke_dash'") && serverSrc.includes("id: 'sword_shield'") &&
   serverSrc.includes("id: 'heavy_slam'") && serverSrc.includes("id: 'empower_blade'") &&
   serverSrc.includes("image: 'images/mr_colder.jpg'") && imgOk);
 report('S3 三处注册：AI_CHAR_POOL / 商店列表(hp83) / 前端商店图标',
-  /'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(serverSrc) &&
+  /'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?(, '[a-z_0-9]+')*\]/.test(serverSrc) &&
   serverSrc.includes("id: 'mr_colder', name: 'Mr.colder', rarity: 'epic', icon: '🛡️', price: 250") &&
   gameSrc.includes("'mr_colder': '🛡️'"));
 report('S4 戳刺：3格内位移 + 落点前方一格13伤 + 命中+1能量 + 路径山脉阻断',

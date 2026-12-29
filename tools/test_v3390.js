@@ -27,11 +27,11 @@ const boardCss = fs.readFileSync(path.join(WWW, 'css/board.css'), 'utf8');
 const vfxCss = fs.readFileSync(path.join(WWW, 'css/battle-v3.css'), 'utf8');
 
 // ---------- 源码断言 ----------
-report('S1 版本串 board108/battle42/pve.css39/game186/pve54 / sw1.3.247 / 页脚v33.95',
-  htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/battle-v3.css?v=50') &&
-  htmlSrc.includes('css/pve.css?v=43') && htmlSrc.includes('js/game.js?v=222') &&
-  htmlSrc.includes('js/pve.js?v=60') && swSrc.includes('mc-card-battle-v1.3.247') &&
-  htmlSrc.includes('v34.33 · 点击检查更新'));
+report('S1 版本串 board108/battle42/pve.css39/game186/pve54 / sw1.3.249 / 页脚v33.95',
+  htmlSrc.includes('css/board.css?v=118') && htmlSrc.includes('css/battle-v3.css?v=50') &&
+  htmlSrc.includes('css/pve.css?v=43') && htmlSrc.includes('js/game.js?v=224') &&
+  htmlSrc.includes('js/pve.js?v=60') && swSrc.includes('mc-card-battle-v1.3.249') &&
+  htmlSrc.includes('v1.0 · 点击检查更新'));
 
 report('S2 PVE BOSS 血条改为顶部紧凑条：不再 top:54px/76vw 大浮层',
   /\.gos-boss-bar\s*\{[\s\S]{0,600}top:\s*calc\(3px/.test(pveCss) &&

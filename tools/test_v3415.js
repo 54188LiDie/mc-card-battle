@@ -24,8 +24,8 @@ report('A1 版本串 bump v34.17（历史断言随版本前移）',
   /js\/game\.js\?v=20[89]|js\/game\.js\?v=2[1-9][0-9]/.test(html) &&
   /css\/board\.css\?v=11[3-9]|css\/board\.css\?v=1[2-9][0-9]/.test(html) &&
   /mc-card-battle-v1\.3\.(2[2-9]|3[0-9])/.test(sw) &&
-  /v34\.1[7-9] · 点击检查更新|v34\.[2-9][0-9] · 点击检查更新/.test(html) &&
-  /versionCode 341[7-9]|versionCode 34[2-9][0-9]/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
+  /v34\.1[7-9] · 点击检查更新|v34\.[2-9][0-9] · 点击检查更新|v1\.0 · 点击检查更新/.test(html) &&
+  /versionCode 341[7-9]|versionCode 34[2-9][0-9]|versionCode 100/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
 
 /* ===================== B. 服务端运行时：经验曲线 ===================== */
 const store = {};

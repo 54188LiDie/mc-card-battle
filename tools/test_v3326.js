@@ -24,12 +24,12 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 const img = path.join(WWW, 'images', 'chara.jpg');
 
 /* ================= 版本 & 资源 ================= */
-report('VER SW v1.3.247', swSrc.includes('mc-card-battle-v1.3.247'));
-report('VER local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
-report('VER js/game.js?v=222', idxSrc.includes('js/game.js?v=222'));
-report('VER board.css?v=117 / battle-v3.css?v=50',
-  idxSrc.includes('css/board.css?v=117') && idxSrc.includes('css/battle-v3.css?v=50'));
-report('VER PC 34.33.0', pkg.version === '34.33.0');
+report('VER SW v1.3.249', swSrc.includes('mc-card-battle-v1.3.249'));
+report('VER local-server.js?v=195', idxSrc.includes('js/local-server.js?v=195'));
+report('VER js/game.js?v=224', idxSrc.includes('js/game.js?v=224'));
+report('VER board.css?v=118 / battle-v3.css?v=50',
+  idxSrc.includes('css/board.css?v=118') && idxSrc.includes('css/battle-v3.css?v=50'));
+report('VER PC 1.0.0', /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version));
 report('RES Chara 贴图已导入', fs.existsSync(img) && fs.statSync(img).size > 20000);
 
 /* ================= 服务端注册 ================= */
@@ -37,7 +37,7 @@ report('SRV1 角色定义：攻5血45甲1距2',
   /'chara': \{ id: 'chara'/.test(srvSrc) && srvSrc.includes('hp: 45, maxHp: 45, attack: 5') &&
   srvSrc.includes('armor: 1, skill: \'真刀\''));
 report('SRV2 三处注册（AI池+商店）',
-  /'villager_king', 'sans', 'chara'(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(srvSrc) &&
+  /'villager_king', 'sans', 'chara'(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?(, '[a-z_0-9]+')*\]/.test(srvSrc) &&
   srvSrc.includes("{ id: 'chara', name: 'Chara', rarity: 'legendary', icon: '🗡️', price: 888"));
 report('SRV3 四技能ID与阶段/CD',
   ["case 'chara_true_blade'", "case 'chara_spin_blade'", "case 'chara_slash_combo'", "case 'chara_genocide'"].every(s => srvSrc.includes(s)) &&

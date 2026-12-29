@@ -28,7 +28,7 @@ report('A1 恐惧魔王定义：法师/攻3甲4血60距4，CD 2/4/0/5',
   /ultimate: \{ id: 'dread_eye', name: '恐惧之眼', cd: 5/.test(ls));
 
 report('A2 三处注册：AI池/商店/HP倍率例外 + 头像五端',
-  /'snake_him', 'ssr', 'null_lord', 'dread_lord'(, 'time_traveler')?\]/.test(ls) &&
+  /'snake_him', 'ssr', 'null_lord', 'dread_lord'(, 'time_traveler')?(, '[a-z_0-9]+')*\]/.test(ls) &&
   /ownedCharacters\.includes\('dread_lord'\)/.test(ls) &&
   /def\.id === 'dread_lord'/.test(ls) &&
   ['mobile-app/www', 'mobile-app/android/app/src/main/assets/public', 'desktop-app/www', 'cloud/www', 'public']
@@ -92,7 +92,7 @@ report('A10 资源串 bump v34.11+',
   /js\/game\.js\?v=2[0-9][0-9]/.test(html) &&
   /css\/style\.css\?v=2[0-9]/.test(html) &&
   /mc-card-battle-v1\.3\.(2[0-9][0-9]|3[0-9][0-9])/.test(sw) &&
-  /v34\.(1[0-9]|[2-9][0-9]) · 点击检查更新/.test(html));
+  /v34\.(1[0-9]|[2-9][0-9]) · 点击检查更新|v1\.0 · 点击检查更新/.test(html));
 
 /* ===================== B. 运行时环境 ===================== */
 const store = {};

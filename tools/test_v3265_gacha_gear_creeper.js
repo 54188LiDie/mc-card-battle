@@ -20,10 +20,10 @@ const pveCss = fs.readFileSync(path.join(WWW, 'css', 'pve.css'), 'utf8');
 const bv3Css = fs.readFileSync(path.join(WWW, 'css', 'battle-v3.css'), 'utf8');
 
 // ---------- 静态 ----------
-report('S1 版本（local-server?v=73 / game?v=84 / pve.js?v=10 / pve.css?v=10 / sw 1.3.247）',
-  indexHtml.includes('js/local-server.js?v=194') && indexHtml.includes('js/game.js?v=222') &&
+report('S1 版本（local-server?v=73 / game?v=84 / pve.js?v=10 / pve.css?v=10 / sw 1.3.249）',
+  indexHtml.includes('js/local-server.js?v=195') && indexHtml.includes('js/game.js?v=224') &&
   indexHtml.includes('js/pve.js?v=60') && indexHtml.includes('css/pve.css?v=43') &&
-  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.247'"),
+  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.249'"),
   {});
 
 report('S2 抽卡出护甲：GEAR_POOL 星级池 + grantGear 入 gearBag + rollNormal 武器位 25% 变体',

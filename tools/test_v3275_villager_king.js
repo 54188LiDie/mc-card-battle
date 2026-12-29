@@ -20,9 +20,9 @@ const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 const imgOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/villager_king.jpg'));
 
 /* ============ S 系列：静态 ============ */
-report('S1 版本 bump（local-server v79 / game v90 / battle-v3 v15 / sw 1.3.247）',
-  htmlSrc.includes('local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
-  htmlSrc.includes('battle-v3.css?v=50') && swSrc.includes('1.3.247'));
+report('S1 版本 bump（local-server v79 / game v90 / battle-v3 v15 / sw 1.3.249）',
+  htmlSrc.includes('local-server.js?v=195') && htmlSrc.includes('js/game.js?v=224') &&
+  htmlSrc.includes('battle-v3.css?v=50') && swSrc.includes('1.3.249'));
 
 report('S2 角色定义：辅助 攻2甲1血60距2 + 四技能CD(3/2/10/5) + 贴图',
   serverSrc.includes("'villager_king': { id: 'villager_king', name: '村民国王', rarity: 'epic', icon: '👑', class: '辅助', image: 'images/villager_king.jpg', hp: 60, maxHp: 60, attack: 2, chargedAttack: 4, attackRange: 2, moveRange: 2, armor: 1") &&
@@ -33,7 +33,7 @@ report('S2 角色定义：辅助 攻2甲1血60距2 + 四技能CD(3/2/10/5) + 贴
 
 report('S3 商店 + AI 池 + 前端图标/技能名/单目标白名单',
   serverSrc.includes("{ id: 'villager_king', name: '村民国王', rarity: 'epic', icon: '👑', price: 250") &&
-  /'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\];/.test(serverSrc) &&
+  /'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?(, '[a-z_0-9]+')*\];/.test(serverSrc) &&
   gameSrc.includes("'mr_colder': '🛡️', 'villager_king': '👑'") &&
   gameSrc.includes("'royal_scepter': '权杖', 'emerald_splash': '绿宝石水花', 'heritage': '传承', 'kingdom': '王国'") &&
   gameSrc.includes("'royal_scepter', 'heritage'"));

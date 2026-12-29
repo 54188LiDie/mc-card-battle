@@ -38,7 +38,7 @@ report('A4 点券可购买 PVE 全部 6 种突破材料（与 MAT_DEFS 对齐）
   ['iron1', 'iron2', 'gold', 'diamond', 'tpl1', 'tpl2'].every(id =>
     new RegExp("matId: '" + id + "'").test(pts) &&
     new RegExp("^\\s*" + id + ": \\{ id: '" + id + "'", 'm').test(pve)) &&
-  /js\/points\.js\?v=8/.test(html) &&
+  /js\/points\.js\?v=9/.test(html) &&
   /matIron1/.test(pts) && /matIron2/.test(pts) && /matGold/.test(pts) &&
   /matDiamond/.test(pts) && /matTpl1/.test(pts) && /matTpl2/.test(pts));
 

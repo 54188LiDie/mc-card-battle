@@ -24,13 +24,13 @@ const pcPkg = fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'u
 
 /* ===================== A. 静态断言 ===================== */
 report('A1 v34.21+ 版本串与资源串',
-  /v34\.(2[1-9]|[3-9][0-9]) · 点击检查更新/.test(html) &&
+  /v34\.(2[1-9]|[3-9][0-9]) · 点击检查更新|v1\.0 · 点击检查更新/.test(html) &&
   /css\/battle-v3\.css\?v=([4-9][0-9])/.test(html) &&
   /js\/local-server\.js\?v=(189|19[0-9]|[2-9][0-9][0-9])/.test(html) &&
   /js\/game\.js\?v=(212|21[3-9]|[2-9][0-9][0-9])/.test(html) &&
   /mc-card-battle-v1\.3\.(235|23[6-9]|2[4-9][0-9]|[3-9][0-9][0-9])/.test(sw) &&
-  /versionCode 34(2[1-9]|[3-9][0-9])/.test(gradle) && /versionName "34\.(2[1-9]|[3-9][0-9])"/.test(gradle) &&
-  /"version": "34\.(2[1-9]|[3-9][0-9])\.0"/.test(pcPkg));
+  /versionCode 34(2[1-9]|[3-9][0-9])|versionCode 100/.test(gradle) && /versionName "34\.(2[1-9]|[3-9][0-9])"|versionName "1\.0"/.test(gradle) &&
+  /"version": "34\.(2[1-9]|[3-9][0-9])\.0"|"version": "1\.0\.0"/.test(pcPkg));
 
 report('A2 时间圆形盘放大且左上血条避让',
   /\.daynight-indicator \{[\s\S]*?--dn-size: clamp\(56px, 9vh, 76px\);/.test(bvCss) &&

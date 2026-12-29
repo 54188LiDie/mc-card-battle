@@ -29,12 +29,12 @@ const pkg = JSON.parse(read('package.json'));
 
 // 版本
 check('VER package.json 34.15.0', pkg.version === '34.15.0');
-check('VER SW v1.3.247', sw.includes('mc-card-battle-v1.3.247'));
+check('VER SW v1.3.248', sw.includes('mc-card-battle-v1.3.248'));
 check('VER 全部资源 query',
-  idx.includes('game.js?v=202') && idx.includes('local-server.js?v=194') &&
+  idx.includes('game.js?v=202') && idx.includes('local-server.js?v=195') &&
   idx.includes('pve.js?v=60') && idx.includes('pve.css?v=43') &&
-  idx.includes('board.css?v=117') && idx.includes('battle-v3.css?v=50') && idx.includes('style.css?v=13') &&
-  idx.includes('audio.js?v=31') && idx.includes('daily.js?v=5'));
+  idx.includes('board.css?v=118') && idx.includes('battle-v3.css?v=50') && idx.includes('style.css?v=13') &&
+  idx.includes('audio.js?v=32') && idx.includes('daily.js?v=5'));
 
 // v33.10 过场 CG + 进局预加载
 const cg = read('www/js/story-cg.js');

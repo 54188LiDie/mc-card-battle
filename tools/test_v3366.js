@@ -22,11 +22,11 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ================= 版本 ================= */
 report('VER v33.66 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.247') &&
-  html.includes('js/game.js?v=222') && html.includes('css/battle-v3.css?v=50') &&
-  html.includes('js/local-server.js?v=194') &&
-  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
-  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
+  sw.includes('mc-card-battle-v1.3.249') &&
+  html.includes('js/game.js?v=224') && html.includes('css/battle-v3.css?v=50') &&
+  html.includes('js/local-server.js?v=195') &&
+  /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) && cloudPkg.version === '1.0.0' &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle));
 
 /* ================= 技能特效：更多关键帧 + 速度节奏 ================= */
 report('FX1 技能环关键帧增多（含蓄力反冲/冲击微顿）',

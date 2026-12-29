@@ -47,12 +47,12 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 console.log('\n---------- S 系列：源码断言 ----------');
 
-report('S1 版本号 bump（local-server?v=136 / game?v=150 / board.css?v=117 / battle-v3?v=30 / sw 1.3.247）',
-  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
-  htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/battle-v3.css?v=50') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.247'"));
+report('S1 版本号 bump（local-server?v=136 / game?v=150 / board.css?v=118 / battle-v3?v=30 / sw 1.3.249）',
+  htmlSrc.includes('js/local-server.js?v=195') && htmlSrc.includes('js/game.js?v=224') &&
+  htmlSrc.includes('css/board.css?v=118') && htmlSrc.includes('css/battle-v3.css?v=50') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.249'"));
 
-report('S2 角色定义：溺尸王 射手/战士 epic 攻5血45(v32.49x1.5)甲4距2 + 四技能 + 贴图',
-  serverSrc.includes("'drowned_king': { id: 'drowned_king', name: '溺尸王', rarity: 'epic', icon: '🔱', class: '射手/战士', image: 'images/drowned_king.jpg', hp: 30, maxHp: 30, attack: 5") &&
+report('S2 角色定义：溺尸王 射手 epic 攻5血45(v32.49x1.5)甲4距2 + 四技能 + 贴图（v34.34 拆分后基础形态纯射手）',
+  serverSrc.includes("'drowned_king': { id: 'drowned_king', name: '溺尸王', rarity: 'epic', icon: '🔱', class: '射手', image: 'images/drowned_king.jpg', hp: 30, maxHp: 30, attack: 5") &&
   serverSrc.includes("attackRange: 2, moveRange: 2, armor: 4, skill: '引雷', passive: '雷雨之王'") &&
   serverSrc.includes("{ id: 'lightning_rod', name: '引雷', cd: 2") &&
   serverSrc.includes("{ id: 'riptide', name: '激流', cd: 0") &&
@@ -69,7 +69,7 @@ report('S3 出生近战形态初始化：旧甲+3后×1.5 + drownedForm=melee + 
   serverSrc.includes("drownedForm: charData.id === 'drowned_king' ? 'melee' : undefined"));
 
 report('S4 AI三处：AI_CHAR_POOL / 商店列表 / AI_SKILL_PRIORITY + getSkillRange',
-  /'sha', 'baizhou', 'drowned_king', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(serverSrc) &&
+  /'sha', 'baizhou', 'drowned_king'(, 'drowned_king_wargod')?, 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?(, '[a-z_0-9]+')*\]/.test(serverSrc) &&
   serverSrc.includes("{ id: 'drowned_king', name: '溺尸王', rarity: 'epic', icon: '🔱', price: 250") &&
   serverSrc.includes("'trident_carnival': 1, 'lightning_rod': 2, 'drowned_form_switch': 3, 'riptide': 4") &&
   serverSrc.includes("'lightning_rod': 4, 'riptide': 6, 'drowned_form_switch': 0, 'trident_carnival': 0"));

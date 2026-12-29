@@ -57,3 +57,4 @@ shot_*.png
 # v34.33：PC 主机本地存档（含玩家数据与兑换码）/ Python 缓存 不入库
 desktop-app/host-storage.json
 tools/__pycache__/
+fail_groups_*.txt

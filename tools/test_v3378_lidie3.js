@@ -22,18 +22,18 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ============ 版本 ============ */
 report('VER v33.78 全端版本一致',
-  sw.includes('mc-card-battle-v1.3.247') &&
-  idx.includes('js/game.js?v=222') && idx.includes('js/local-server.js?v=194') &&
-  idx.includes('css/board.css?v=117') &&
-  idx.includes('v34.33 · 点击检查更新') && pkg.version === '34.33.0' &&
-  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
+  sw.includes('mc-card-battle-v1.3.249') &&
+  idx.includes('js/game.js?v=224') && idx.includes('js/local-server.js?v=195') &&
+  idx.includes('css/board.css?v=118') &&
+  idx.includes('v1.0 · 点击检查更新') && /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle));
 
 /* ============ ① 角色定义 + 注册三处 ============ */
 report('S1 角色定义：法师/距4/攻3/甲2/血50（定义值即实战值）',
   ls.includes("'lidie3': { id: 'lidie3'") &&
   ls.includes("class: '法师'") && ls.includes("attackRange: 4") &&
   /id: 'lidie3'[\s\S]{0,400}attack: 3/.test(ls) &&
-  /def\.id === 'lidie3'( \|\| def\.id === 'lidie1')?( \|\| def\.id === 'time_traveler')? \? 1 : HP_BALANCE_MULT/.test(ls));
+  /def\.id === 'lidie3'( \|\| def\.id === 'lidie1')?( \|\| def\.id === 'time_traveler')?( \|\| def\.id === '[a-z_0-9]+')* \? 1 : HP_BALANCE_MULT/.test(ls));
 report('S2 技能定义：四技能 id/CD 正确',
   ls.includes("{ id: 'blackhole_orb', name: '黑洞能量体', cd: 2") &&
   ls.includes("{ id: 'pulse_shock', name: '脉冲震荡', cd: 3") &&

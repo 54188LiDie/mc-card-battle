@@ -25,11 +25,11 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 const skullPath = path.join(WWW, 'images', 'sans_blaster_skull.png');
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.247', swSrc.includes('mc-card-battle-v1.3.247'));
-report('VER local-server.js?v=194 (未改)', idxSrc.includes('js/local-server.js?v=194'));
-report('VER js/game.js?v=222', idxSrc.includes('js/game.js?v=222'));
-report('VER board.css?v=117', idxSrc.includes('css/board.css?v=117'));
-report('VER PC 34.33.0', pkg.version === '34.33.0');
+report('VER SW v1.3.249', swSrc.includes('mc-card-battle-v1.3.249'));
+report('VER local-server.js?v=195 (未改)', idxSrc.includes('js/local-server.js?v=195'));
+report('VER js/game.js?v=224', idxSrc.includes('js/game.js?v=224'));
+report('VER board.css?v=118', idxSrc.includes('css/board.css?v=118'));
+report('VER PC 1.0.0', /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version));
 
 /* ================= 贴图 ================= */
 report('IMG1 骷髅贴图文件存在且非空', fs.existsSync(skullPath) && fs.statSync(skullPath).size > 2000);

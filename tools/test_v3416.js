@@ -23,8 +23,8 @@ report('A1 版本串 bump v34.17',
   /js\/local-server\.js\?v=18[7-9]|js\/local-server\.js\?v=19[0-9]/.test(html) &&
   /css\/board\.css\?v=11[3-9]|css\/board\.css\?v=1[2-9][0-9]/.test(html) &&
   /mc-card-battle-v1\.3\.(2[2-9]|3[0-9])/.test(sw) &&
-  /v34\.1[7-9] · 点击检查更新|v34\.[2-9][0-9] · 点击检查更新/.test(html) &&
-  /versionCode 341[7-9]|versionCode 34[2-9][0-9]/.test(gradle));
+  /v34\.1[7-9] · 点击检查更新|v34\.[2-9][0-9] · 点击检查更新|v1\.0 · 点击检查更新/.test(html) &&
+  /versionCode 341[7-9]|versionCode 34[2-9][0-9]|versionCode 100/.test(gradle));
 
 report('B1 fxClampBoardPoint 不再硬夹 [2, clientWidth-2]（左上角回归根因）',
   /function fxClampBoardPoint\(p\)[\s\S]{0,260}return \{ x: p\.x, y: p\.y \};/.test(gm) &&
@@ -95,7 +95,7 @@ report('B4 playMinimalFx 支持仅下发 x/y 的特效落点',
       // x/y 落点事件（模拟服务端只下发 x/y 的光球/落点特效）
       const xyMinimal = [];
       window.FX.minimal = function (o) { xyMinimal.push(o); return true; };
-      window.playMinimalFx({ event: 'dread_orb', x: foe.position.x, y: foe.position.y });
+      window.playMinimalFx({ event: 'dread_orb', x: me.position.x + 1, y: me.position.y });
       // 半格边界视野判定
       const board = g.board;
       const half = board && board[0] ? { x: me.position.x + 0.5, y: me.position.y } : null;

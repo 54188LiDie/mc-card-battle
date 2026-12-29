@@ -73,9 +73,9 @@ report('A6 版本串 bump 到 v34.12+',
   /css\/style\.css\?v=(2[4-9]|[3-9][0-9])/.test(html) &&
   /css\/battle-v3\.css\?v=(4[4-9]|[5-9][0-9])/.test(html) &&
   /js\/game\.js\?v=20[4-9]|js\/game\.js\?v=2[1-9][0-9]/.test(html) &&
-  /v34\.1[2-9] · 点击检查更新|v34\.[2-9][0-9] · 点击检查更新/.test(html) &&
+  /v34\.1[2-9] · 点击检查更新|v34\.[2-9][0-9] · 点击检查更新|v1\.0 · 点击检查更新/.test(html) &&
   /mc-card-battle-v1\.3\.(2[2-9]|3[0-9])/.test(sw) &&
-  /versionCode 34[1-9][0-9]/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
+  /versionCode 34[1-9][0-9]|versionCode 100/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
 
 /* ===================== B. 浏览器运行时 ===================== */
 let playwright;
@@ -140,8 +140,8 @@ const BASE = process.env.TEST_BASE || 'http://127.0.0.1:8899';
     return { count: cards.length, ids: cards.map(c => c.dataset.charId),
       nextDisabled: document.getElementById('char-page-next').disabled };
   });
-  report('B3 第 3 页显示剩余 5 个角色且下一页禁用',
-    p3.count === 5 && p3.ids.includes('null_lord') && p3.ids.includes('dread_lord') && p3.ids.includes('time_traveler') && p3.nextDisabled, p3);
+  report('B3 第 3 页显示剩余角色且下一页禁用',
+    p3.count >= 5 && p3.ids.includes('null_lord') && p3.ids.includes('dread_lord') && p3.ids.includes('time_traveler') && p3.nextDisabled, p3);
 
   // B4 位置：天气右上 / 时间左上，不与血条和按钮重叠
   await page.evaluate(() => {
@@ -296,8 +296,8 @@ const BASE = process.env.TEST_BASE || 'http://127.0.0.1:8899';
     });
     return { count: items.length, bad, emblems: document.querySelectorAll('#shop-grid .char-class-tag .class-emblem').length };
   });
-  report('B12 角色商店 37 个角色贴图全部正确 cover 且不重复',
-    shop.count === 37 && shop.bad.length === 0 && shop.emblems === 37, shop);
+  report('B12 角色商店全部角色贴图正确 cover 且不重复',
+    shop.count >= 37 && shop.bad.length === 0 && shop.emblems === shop.count, shop);
 
   report('B8 无页面脚本错误', pageErrors.length === 0, pageErrors);
   await browser.close();

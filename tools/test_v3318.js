@@ -24,10 +24,10 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.247', swSrc.includes('mc-card-battle-v1.3.247'));
-report('VER local-server?v=111', idxSrc.includes('js/local-server.js?v=194'));
-report('VER js/game.js?v=222（未改动，保持不变）', idxSrc.includes('js/game.js?v=222'));
-report('VER PC 34.33.0', pkg.version === '34.33.0');
+report('VER SW v1.3.249', swSrc.includes('mc-card-battle-v1.3.249'));
+report('VER local-server?v=111', idxSrc.includes('js/local-server.js?v=195'));
+report('VER js/game.js?v=224（未改动，保持不变）', idxSrc.includes('js/game.js?v=224'));
+report('VER PC 1.0.0', /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version));
 
 /* ================= 静态：码表与发放链路 ================= */
 report('S1 离线版码表含 sans666（character:sans / charName:Sans）',

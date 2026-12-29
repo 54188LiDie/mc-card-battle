@@ -23,11 +23,11 @@ const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER local-server.js?v=194', idx.includes('js/local-server.js?v=194'));
-report('VER js/game.js?v=222', idx.includes('js/game.js?v=222'));
-report('VER board.css?v=117', idx.includes('css/board.css?v=117'));
-report('VER sw 1.3.247', sw.includes('mc-card-battle-v1.3.247'));
-report('VER PC 34.33.0', pkg.version === '34.33.0');
+report('VER local-server.js?v=195', idx.includes('js/local-server.js?v=195'));
+report('VER js/game.js?v=224', idx.includes('js/game.js?v=224'));
+report('VER board.css?v=118', idx.includes('css/board.css?v=118'));
+report('VER sw 1.3.249', sw.includes('mc-card-battle-v1.3.249'));
+report('VER PC 1.0.0', /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version));
 
 /* ============ A. 角色定义与注册 ============ */
 report('A1 角色定义：TV-壹 战士/坦克 攻4血50甲2距2',
@@ -40,7 +40,7 @@ report('A2 四技能定义与 CD（强化2/吸掌2/轰拳3/抱摔4）',
   srv.includes("{ id: 'tv_charged_fist', name: '蓄意轰拳', cd: 3") &&
   srv.includes("ultimate: { id: 'tv_suplex', name: '抱摔', cd: 4"));
 report('A3 血量特例：定义 50 即实战 50（不吃 1.5 倍率，v33.96 含 lidie1）',
-  /def\.id === 'chara' \|\| def\.id === 'tv_yi'( \|\| def\.id === 'banana_cat')?( \|\| def\.id === 'puffer_joe')?( \|\| def\.id === 'mustard')?( \|\| def\.id === 'snake_him')?( \|\| def\.id === 'ssr')?( \|\| def\.id === 'lidie3')?( \|\| def\.id === 'lidie1')?( \|\| def\.id === 'null_lord')?( \|\| def\.id === 'dread_lord')?( \|\| def\.id === 'time_traveler')? \? 1 : HP_BALANCE_MULT/.test(srv));
+  /def\.id === 'chara' \|\| def\.id === 'tv_yi'( \|\| def\.id === 'banana_cat')?( \|\| def\.id === 'puffer_joe')?( \|\| def\.id === 'mustard')?( \|\| def\.id === 'snake_him')?( \|\| def\.id === 'ssr')?( \|\| def\.id === 'lidie3')?( \|\| def\.id === 'lidie1')?( \|\| def\.id === 'null_lord')?( \|\| def\.id === 'dread_lord')?( \|\| def\.id === 'time_traveler')?( \|\| def\.id === '[a-z_0-9]+')* \? 1 : HP_BALANCE_MULT/.test(srv));
 report('A4 商店与 AI 池注册',
   srv.includes("id: 'tv_yi', name: 'TV-壹', rarity: 'epic', icon: '🥊', price: 250") &&
   /AI_CHAR_POOL = \[[^\]]*'tv_yi'/.test(srv));

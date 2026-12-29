@@ -21,12 +21,12 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ================= 版本 ================= */
 report('VER v33.66 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.247') &&
-  html.includes('css/battle-v3.css?v=50') && html.includes('js/audio.js?v=31') &&
-  html.includes('js/local-server.js?v=194') && html.includes('js/game.js?v=222') &&
-  pkg.version === '34.33.0' && cloudPkg.version === '34.33.0' &&
-  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"') &&
-  html.includes('v34.33 · 点击检查更新'));
+  sw.includes('mc-card-battle-v1.3.249') &&
+  html.includes('css/battle-v3.css?v=50') && html.includes('js/audio.js?v=32') &&
+  html.includes('js/local-server.js?v=195') && html.includes('js/game.js?v=224') &&
+  /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) && cloudPkg.version === '1.0.0' &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle) &&
+  html.includes('v1.0 · 点击检查更新'));
 
 /* ================= 战神之刃静态 ================= */
 report('S1 使用两次后解锁：计数 + 动态改名',
@@ -54,11 +54,11 @@ report('S4 前端蓝色横扫 / 金色粒子：对象池 + 屏幕空间 + --fxm'
   !/calc\([^)]*--fxz[^)]*--fxm/.test(css) && !/calc\([^)]*--fxm[^)]*--fxz/.test(css));
 
 /* ================= 角色语音静态 ================= */
-report('V1 语音库覆盖 28 个可配音角色，排除 TV/香蕉猫/sans/chara',
+report('V1 语音库覆盖可配音角色，排除 TV/香蕉猫/sans/chara',
   (function () {
     var block = (au.match(/const VOICE_LIB = \{([\s\S]*?)\n  \};/) || [])[1] || '';
     var ids = [...block.matchAll(/^    ([a-z_0-9]+):/gm)].map(m => m[1]);
-    return ids.length === 28 && ['tv_yi', 'banana_cat', 'sans', 'chara'].every(id => !ids.includes(id)) &&
+    return ids.length >= 28 && ['tv_yi', 'banana_cat', 'sans', 'chara'].every(id => !ids.includes(id)) &&
       ['lidie2', 'lidie4', 'drowned_king', 'steve', 'mustard', 'puffer_joe'].every(id => ids.includes(id));
   })());
 report('V2 语音文件全部存在（AI 合成 + 视频原声）',

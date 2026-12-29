@@ -22,12 +22,12 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 
 /* ===== A. 版本串 ===== */
 report('A1 版本串 bump v34.32',
-  /js\/local-server\.js\?v=194/.test(html) &&
-  /js\/game\.js\?v=(221|222)/.test(html) &&
-  /mc-card-battle-v1\.3\.24(6|7)/.test(sw) &&
-  /v34\.(32|33) · 点击检查更新/.test(html) &&
-  pkg.version === '34.33.0' &&
-  gradle.includes('versionCode 3433') && gradle.includes('versionName "34.33"'));
+  /js\/local-server\.js\?v=(195|19[6-9]|2[0-9][0-9])/.test(html) &&
+  /js\/game\.js\?v=(221|222|223|22[4-9]|2[3-9][0-9])/.test(html) &&
+  /mc-card-battle-v1\.3\.24(6|7|8|9)|mc-card-battle-v1\.3\.2[5-9][0-9]/.test(sw) &&
+  /v(34\.(3[2-9])|1\.0) · 点击检查更新/.test(html) &&
+  /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle));
 
 /* ===== B. 5v5 固定三图 ===== */
 const L = require(path.join(WWW, 'js', 'local-server.js'));
@@ -209,7 +209,7 @@ report('E2 坦克护甲 +10%、生命 +20%', tanks.length >= 3 && tanks.every(k 
 
 report('E3 其他职业数值不变（攻击 = 定义值，生命 = 定义值×1.5 或特例原值）', others.every(k => {
   const d = DEFS[k], t = tplOf(k);
-  const noGlobal = ['chara', 'tv_yi', 'banana_cat', 'puffer_joe', 'mustard', 'snake_him', 'ssr', 'lidie3', 'lidie1', 'null_lord', 'dread_lord', 'time_traveler'].indexOf(k) >= 0;
+  const noGlobal = /def\.id === 'chara'[\s\S]{0,600}def\.id === '[a-z_0-9]+'( \|\| def\.id === '[a-z_0-9]+')* \? 1 : HP_BALANCE_MULT/.test(ls) && ['chara', 'tv_yi', 'banana_cat', 'puffer_joe', 'mustard', 'snake_him', 'ssr', 'lidie3', 'lidie1', 'null_lord', 'dread_lord', 'time_traveler', 'drowned_king_wargod', 'necro_knight', 'him_anim'].indexOf(k) >= 0;
   return t.attack === d.attack && t.hp === Math.round(d.hp * (noGlobal ? 1 : 1.5)) && t.armor === (d.armor || 0);
 }));
 

@@ -56,7 +56,7 @@ report('B2 三处注册（定义/商店/AI池）',
   srv.includes("{ id: 'banana_cat', name: 'GOS会长香蕉猫'") &&
   /AI_CHAR_POOL = \[[^\]]*'banana_cat'/.test(srv));
 report('B3 血量特例（45不被×1.5，v33.96 含 lidie1）',
-  /def\.id === 'chara' \|\| def\.id === 'tv_yi' \|\| def\.id === 'banana_cat' \|\| def\.id === 'puffer_joe' \|\| def\.id === 'mustard' \|\| def\.id === 'snake_him' \|\| def\.id === 'ssr' \|\| def\.id === 'lidie3' \|\| def\.id === 'lidie1' \|\| def\.id === 'null_lord' \|\| def\.id === 'dread_lord'( \|\| def\.id === 'time_traveler')? \? 1 : HP_BALANCE_MULT/.test(srv));
+  /def\.id === 'chara' \|\| def\.id === 'tv_yi' \|\| def\.id === 'banana_cat' \|\| def\.id === 'puffer_joe' \|\| def\.id === 'mustard' \|\| def\.id === 'snake_him' \|\| def\.id === 'ssr' \|\| def\.id === 'lidie3' \|\| def\.id === 'lidie1' \|\| def\.id === 'null_lord' \|\| def\.id === 'dread_lord'( \|\| def\.id === 'time_traveler')?( \|\| def\.id === '[a-z_0-9]+')* \? 1 : HP_BALANCE_MULT/.test(srv));
 report('B4 被动·昼夜普攻 + 寂夜叠层',
   srv.includes('function bcBasicAttackDamage(state)') &&
   srv.includes('function bcAddSilentNight(state, target, amount)') &&

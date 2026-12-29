@@ -54,14 +54,22 @@ public class UpdateBridge {
     private final String jsProgress = "window.__apkDownloadProgress && window.__apkDownloadProgress(%d)";
     private final String jsDone = "window.__apkDownloadDone && window.__apkDownloadDone(%b, %s)";
 
+    // v1.0 双安装包模式：player=玩家版（强制更新 + 热更新），author=作者工具版（不强制更新 + 禁用热更新覆盖）
+    public static final String BUILD_MODE = BuildConfig.BUILD_MODE;
+
     // 原生层修订号：Java / WebViewClient 任一改动时 +1（与 desktop-app/hot-update.js、mobile-app/hotupdate 保持一致）
-    public static final int NATIVE_REV = 1;
+    public static final int NATIVE_REV = 2;
     private static final String HOT_DIR = "hotupdate";
     private static final long MAX_FILE_BYTES = 64L * 1024 * 1024;
     private static final int MAX_TEXT_BYTES = 8 * 1024 * 1024;
 
     public UpdateBridge(Context ctx) {
         this.ctx = ctx;
+    }
+
+    @JavascriptInterface
+    public String getBuildMode() {
+        return BUILD_MODE;
     }
 
     @JavascriptInterface
@@ -491,6 +499,8 @@ public class UpdateBridge {
      */
     public WebResourceResponse intercept(WebResourceRequest request) {
         try {
+            // 作者工具版不叠加玩家版热更新补丁，避免覆盖内置作者_generator
+            if ("author".equals(BUILD_MODE)) return null;
             String rel = safeRel(request.getUrl().getPath());
             if (rel == null) return null;
             JSONObject a = readApplied();

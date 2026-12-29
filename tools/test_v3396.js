@@ -73,7 +73,7 @@ report('A10 火圈只进不能出（移动拦截）',
 
 report('A11 双端注册：AI池 + PVE共鸣池（CHARACTER_DEFINITIONS单一数据源）',
   ls.includes("'lidie2', 'lidie1', 'twilight_lich'") &&
-  /def\.id === 'lidie1' \|\| def\.id === 'null_lord' \|\| def\.id === 'dread_lord'( \|\| def\.id === 'time_traveler')? \? 1 : HP_BALANCE_MULT/.test(ls));
+  /def\.id === 'lidie1' \|\| def\.id === 'null_lord' \|\| def\.id === 'dread_lord'( \|\| def\.id === 'time_traveler')?( \|\| def\.id === '[a-z_0-9]+')* \? 1 : HP_BALANCE_MULT/.test(ls));
 
 report('A12 前端六处：图标/名称/选点/hint/变身弹窗/主题/事件',
   gj.includes("'ld1_dash': '💨'") && gj.includes("'ld1_dash': '无畏冲锋'") &&

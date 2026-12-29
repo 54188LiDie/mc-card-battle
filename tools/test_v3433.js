@@ -34,7 +34,7 @@ async function main() {
   write(remote, 'images/a.bin', Buffer.alloc(3000, 7));
   write(remote, 'voice/new.mp3', Buffer.alloc(5000, 9));
   const sha = b => crypto.createHash('sha1').update(b).digest('hex');
-  const manifest = { version: '34.33.0', native: 1, files: {}, deleted: ['js/old.js'] };
+  const manifest = { version: '1.0.0', native: 1, files: {}, deleted: ['js/old.js'] };
   const walk = (base, rel) => fs.readdirSync(path.join(base, rel), { withFileTypes: true }).forEach(d => {
     const r = rel ? rel + '/' + d.name : d.name;
     if (d.isDirectory()) return walk(base, r);
@@ -70,7 +70,7 @@ async function main() {
   report('D2 进度回调到 100%', prog.length === 2 && prog[1] === 100, prog);
   report('D3 下载内容逐字节一致且已写入覆盖目录', fs.readFileSync(path.join(hot, 'www', 'js/game.js'), 'utf8') === 'v2 game changed' && fs.readFileSync(path.join(hot, 'www', 'voice/new.mp3')).length === 5000);
   const applied = hu.applied();
-  report('D4 生效记录 applied.json 版本/删除清单正确', applied && applied.version === '34.33.0' && applied.deleted[0] === 'js/old.js', applied);
+  report('D4 生效记录 applied.json 版本/删除清单正确', applied && applied.version === '1.0.0' && applied.deleted[0] === 'js/old.js', applied);
 
   // 3. 生效解析：补丁优先、删除回 404、未打补丁走内置
   const r1 = hu.resolve('js/game.js'), r2 = hu.resolve('index.html'), r3 = hu.resolve('js/old.js'), r4 = hu.resolve('voice/new.mp3');
@@ -121,8 +121,8 @@ async function main() {
   report('W9 前端：已生效补丁版本计入当前版本', /verNum\(hv\) > verNum\(v0\) \? hv : v0/.test(game));
   report('W10 Android：WebViewClient 在 load() 前接管资源请求', /protected void load\(\)/.test(act) && /super\.load\(\);/.test(act) && /updateBridge\.intercept\(request\)/.test(act));
   report('W11 Android：对比/下载/校验/Range/重载接口齐全', ['public void compare(', 'public void download(', 'public void fetchText(', 'public void reloadApp(', 'public WebResourceResponse intercept(', 'MessageDigest.getInstance("SHA-1")', '"Content-Range"'].every(k => java.indexOf(k) >= 0));
-  report('W12 原生修订号三处一致', HU.NATIVE_REV === 1 && /NATIVE_REV = 1;/.test(java) && fs.readFileSync(path.join(ROOT, 'hotupdate/native.rev'), 'utf8').trim() === '1');
-  report('W13 仓库清单覆盖 www 全部文件', Object.keys(man.files).length >= 500 && man.files['js/game.js'] && man.files['js/local-server.js'] && man.native === 1, Object.keys(man.files).length);
+  report('W12 原生修订号三处一致', HU.NATIVE_REV === 2 && /NATIVE_REV = 2;/.test(java) && fs.readFileSync(path.join(ROOT, 'hotupdate/native.rev'), 'utf8').trim() === '2');
+  report('W13 仓库清单覆盖 www 全部文件', Object.keys(man.files).length >= 500 && man.files['js/game.js'] && man.files['js/local-server.js'] && man.native === 2, Object.keys(man.files).length);
   const htmlHas = /id="update-diff"/.test(html);
   report('W14 更新弹窗含资源对比结果栏', htmlHas);
   report('W15 发现更新即自动开始下载（增量与整包，无需点击）', /showUpdateOverlay\(true\);\s*\/\/ 发现更新即自动开始下载（无需再点按钮）\s*startHotDownload\(\);/.test(game) && /if \(state\.asset\) \{\s*startDownloadAttempt\(\);/.test(game));

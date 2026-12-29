@@ -18,10 +18,10 @@ const gjSrc = fs.readFileSync(path.join(WWW, 'js', 'game.js'), 'utf8');
 const pveSrc = fs.readFileSync(path.join(WWW, 'js', 'pve.js'), 'utf8');
 
 /* ==================== 静态：版本 bump ==================== */
-report('S1 版本号 bump（local-server 94 / game 108 / pve 20 / sw 1.3.247）',
-  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
+report('S1 版本号 bump（local-server 94 / game 108 / pve 20 / sw 1.3.249）',
+  htmlSrc.includes('js/local-server.js?v=195') && htmlSrc.includes('js/game.js?v=224') &&
   htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('css/pve.css?v=43') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.247'"), {});
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.249'"), {});
 
 /* ==================== 静态：4 把 6★武器定义 ==================== */
 report('S2 新 6★武器定义齐全（寰宇/炼狱/血影/阎魔）且进入神兵池',

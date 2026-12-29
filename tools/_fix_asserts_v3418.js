@@ -11,7 +11,7 @@ for (const f of fs.readdirSync(TOOLS)) {
   let s = fs.readFileSync(p, 'utf8');
   const o = s;
 
-  // 1) 资源版本串范围前移：js/game.js?v=222 超出 20[0-9]
+  // 1) 资源版本串范围前移：js/game.js?v=223 超出 20[0-9]
   s = s.split('/js\\/game\\.js\\?v=20[0-9]/').join('/js\\/game\\.js\\?v=2[0-9][0-9]/');
   s = s.split('(19[0-9]|20[0-9])').join('(19[0-9]|2[0-9][0-9])');
 

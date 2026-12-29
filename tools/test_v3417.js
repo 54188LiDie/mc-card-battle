@@ -25,8 +25,8 @@ report('A1 版本串 bump v34.17+（随后续 bump 前移）',
   /css\/style\.css\?v=2[0-9]/.test(html) &&
   /css\/battle-v3\.css\?v=[4-9][0-9]/.test(html) &&
   /mc-card-battle-v1\.3\.2[0-9][0-9]/.test(sw) &&
-  /v34\.(1[7-9]|[2-9][0-9]) · 点击检查更新/.test(html) &&
-  /versionCode 3433/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
+  /v34\.(1[7-9]|[2-9][0-9]) · 点击检查更新|v1\.0 · 点击检查更新/.test(html) &&
+  /versionCode 100/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
 
 report('A2 服务端：进入地狱标记 inHellDuel / 主战场伤害与死亡跳过 / 胜者回原位',
   /dread\.inHellDuel = true; target\.inHellDuel = true;/.test(ls) &&

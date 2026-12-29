@@ -62,9 +62,9 @@ report('A-S5 PVE 存档记住托管偏好 + 出战携带 autoAlly',
   gameSrc.includes('autoAlly: cfg.autoAlly !== false'),
   {});
 
-report('A-S6 版本号：local-server?v=89 / game?v=101 / pve?v=18 / sw 1.3.247',
-  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
-  htmlSrc.includes('js/pve.js?v=60') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.247'"),
+report('A-S6 版本号：local-server?v=89 / game?v=101 / pve?v=18 / sw 1.3.249',
+  htmlSrc.includes('js/local-server.js?v=195') && htmlSrc.includes('js/game.js?v=224') &&
+  htmlSrc.includes('js/pve.js?v=60') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.249'"),
   {});
 
 /* ==================== 运行时 ==================== */

@@ -31,9 +31,9 @@ const pkg = JSON.parse(read('package.json'));
 check('VER package.json 33.63.0', pkg.version === '33.63.0');
 check('VER SW v1.3.175', sw.includes('mc-card-battle-v1.3.175'));
 check('VER 全部资源 query',
-  idx.includes('game.js?v=165') && idx.includes('local-server.js?v=194') &&
+  idx.includes('game.js?v=165') && idx.includes('local-server.js?v=195') &&
   idx.includes('pve.js?v=60') && idx.includes('pve.css?v=43') &&
-  idx.includes('board.css?v=117') && idx.includes('battle-v3.css?v=50') && idx.includes('style.css?v=13') &&
+  idx.includes('board.css?v=118') && idx.includes('battle-v3.css?v=50') && idx.includes('style.css?v=13') &&
   idx.includes('audio.js?v=29') && idx.includes('daily.js?v=5'));
 
 // v33.10 过场 CG + 进局预加载

@@ -24,11 +24,11 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.247', swSrc.includes('mc-card-battle-v1.3.247'));
-report('VER js/game.js?v=222 (未改)', idxSrc.includes('js/game.js?v=222'));
-report('VER local-server.js?v=194', idxSrc.includes('js/local-server.js?v=194'));
-report('VER board.css?v=117 (未改)', idxSrc.includes('css/board.css?v=117'));
-report('VER PC 34.33.0', pkg.version === '34.33.0');
+report('VER SW v1.3.249', swSrc.includes('mc-card-battle-v1.3.249'));
+report('VER js/game.js?v=224 (未改)', idxSrc.includes('js/game.js?v=224'));
+report('VER local-server.js?v=195', idxSrc.includes('js/local-server.js?v=195'));
+report('VER board.css?v=118 (未改)', idxSrc.includes('css/board.css?v=118'));
+report('VER PC 1.0.0', /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version));
 
 /* ================= 静态：服务端门禁 ================= */
 report('SRV1 game_action 回合门禁存在 sans_miss 例外（v33.96 含 ld1_guard 格挡）',

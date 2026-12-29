@@ -53,9 +53,9 @@ console.log('\n---------- S 系列：源码断言 ----------');
 const NEW_CARDS = ['mending', 'protection_book', 'sharpness_book', 'shulker_shell', 'guardian_eye',
   'nether_star', 'snowball', 'thunder_cloud', 'campfire', 'bottle_of_enchanting', 'stonecutter', 'brewing_stand'];
 
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.247）',
-  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
-  htmlSrc.includes('css/board.css?v=117') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.247'"));
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.249）',
+  htmlSrc.includes('js/local-server.js?v=195') && htmlSrc.includes('js/game.js?v=224') &&
+  htmlSrc.includes('css/board.css?v=118') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.249'"));
 
 report('S2 12张新卡全部进入 CARD_TEMPLATES（含稀有度）',
   NEW_CARDS.every(id => new RegExp("\\{ id: '" + id + "'").test(serverSrc)) &&
@@ -105,7 +105,7 @@ report('S13 前端：12卡图标 + 6状态chip + 负面清单扩展',
   /'guardian_mark','thunder_cloud'(, ?'nihil_breath')?(, ?'dread_root')?\]/.test(gameSrc));
 
 report('S14 前端：营火渲染（kind=campfire → 🔥 + campfire 样式类）+ 自助卡直用 + 营火CSS',
-  /trap\.kind === 'campfire'[\s\S]{0,600}🔥/.test(gameSrc) &&
+  /trap\.kind === 'campfire'[\s\S]{0,1200}🔥/.test(gameSrc) &&
   gameSrc.includes('ground-trap-campfire') &&
   gameSrc.includes("card.id === 'bottle_of_enchanting' || card.id === 'brewing_stand'") &&
   boardCss.includes('.ground-trap-campfire') && boardCss.includes('@keyframes campfireFlicker'));

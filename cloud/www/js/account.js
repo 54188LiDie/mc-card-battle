@@ -17,6 +17,12 @@
   var ACCOUNTS_KEY = 'mc_accounts_v1';
   var CURRENT_KEY = 'mc_account_current';
   var SLOT_PREFIX = 'mc_account_slot_';
+  // v1.0 双安装包统一走账号登录模式，避免游客存档与账号槽串档导致数据异常
+  var BUILD_MODE = (global.UpdateBridge && typeof global.UpdateBridge.getBuildMode === 'function')
+    ? String(global.UpdateBridge.getBuildMode() || 'player')
+    : String(global.__BUILD_MODE__ || 'web');
+  var FORCE_ACCOUNT = BUILD_MODE === 'player' || BUILD_MODE === 'author';
+  global.__FORCE_ACCOUNT__ = FORCE_ACCOUNT;
   // 需要按账号隔离的游戏存档 key（设备级设置如音量/联机地址不隔离）
   var GAME_SAVE_KEYS = [
     'pkzs_gos_v1', 'mc_daily_v1',
@@ -182,7 +188,7 @@
 
   /* ==================== 账号 UI ==================== */
   var AccountUI = (function () {
-    var overlay = null, tab = 'login';
+    var overlay = null, tab = 'login', forceRequired = false;
 
     function ensureDom() {
       if (overlay) return overlay;
@@ -193,7 +199,7 @@
       overlay.innerHTML =
         '<div class="acct-panel">' +
           '<div class="acct-head"><div class="acct-title">🔐 账号 / 存档</div>' +
-          '<button class="acct-close" onclick="AccountUI.close()">✕</button></div>' +
+          '<button class="acct-close" id="acct-close-btn" onclick="AccountUI.close()">✕</button></div>' +
           '<div class="acct-tabs">' +
             '<button id="acct-tab-login" class="acct-tab" onclick="AccountUI.setTab(\'login\')">登录</button>' +
             '<button id="acct-tab-register" class="acct-tab" onclick="AccountUI.setTab(\'register\')">注册</button>' +
@@ -205,12 +211,18 @@
       return overlay;
     }
 
-    function open() {
+    function open(force) {
       ensureDom();
+      forceRequired = !!(force && FORCE_ACCOUNT && !current());
+      var closeBtn = overlay.querySelector('#acct-close-btn');
+      if (closeBtn) closeBtn.style.display = forceRequired ? 'none' : '';
       overlay.style.display = 'flex';
       render();
     }
-    function close() { if (overlay) overlay.style.display = 'none'; }
+    function close() {
+      if (forceRequired && !current()) return;
+      if (overlay) overlay.style.display = 'none';
+    }
     function setTab(t) { tab = t; render(); }
 
     function render() {
@@ -224,7 +236,9 @@
       var cur = current();
       var head = cur
         ? '<div class="acct-current">当前账号：<b>' + esc(cur.name) + '</b> <button class="acct-mini" onclick="AccountUI.doLogout()">退出登录</button></div>'
-        : '<div class="acct-current acct-guest">当前为游客模式 · 登录可保存独立存档</div>';
+        : (forceRequired
+          ? '<div class="acct-current acct-guest">🔐 本版本已启用账号登录模式 · 请先登录或注册账号后进入游戏</div>'
+          : '<div class="acct-current acct-guest">当前为游客模式 · 登录可保存独立存档</div>');
       if (tab === 'login') {
         body.innerHTML = head +
           '<div class="acct-field"><label>玩家名</label><input id="acct-name" autocomplete="off" placeholder="输入你的玩家名"></div>' +
@@ -301,6 +315,8 @@
       } catch (e) {}
       updateBadge();
       setInterval(updateBadge, 1000);
+      // APK 双安装包统一账号登录模式：未登录时强制弹出登录/注册，不允许游客进入
+      if (FORCE_ACCOUNT && !currentId()) open(true);
     }
     function updateBadge() {
       try {
@@ -315,7 +331,7 @@
           if (host.parentNode) host.parentNode.insertBefore(badge, host.nextSibling);
         }
         var c = current();
-        badge.textContent = c ? ('🔐 ' + c.name + ' · 管理') : '🔓 游客 · 登录保存存档';
+        badge.textContent = c ? ('🔐 ' + c.name + ' · 管理') : (FORCE_ACCOUNT ? '🔓 请登录账号' : '🔓 游客 · 登录保存存档');
       } catch (e) {}
     }
 

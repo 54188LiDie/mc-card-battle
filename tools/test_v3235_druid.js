@@ -47,9 +47,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 console.log('\n---------- S 系列：源码断言 ----------');
 
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / battle-v3?v=10 / sw 1.3.247）',
-  htmlSrc.includes('js/local-server.js?v=194') && htmlSrc.includes('js/game.js?v=222') &&
-  htmlSrc.includes('css/board.css?v=117') && htmlSrc.includes('css/battle-v3.css?v=50') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.247'"));
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / battle-v3?v=10 / sw 1.3.249）',
+  htmlSrc.includes('js/local-server.js?v=195') && htmlSrc.includes('js/game.js?v=224') &&
+  htmlSrc.includes('css/board.css?v=118') && htmlSrc.includes('css/battle-v3.css?v=50') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.249'"));
 
 report('S2 德鲁伊定义：射手 epic 攻3甲2血40距4 + 四技能 + 大招 + 被动自然亲和',
   serverSrc.includes("'druid': { id: 'druid', name: '德鲁伊', rarity: 'epic', icon: '🌿', class: '射手', image: 'images/druid.jpg', hp: 40, maxHp: 40, attack: 3") &&
@@ -60,7 +60,7 @@ report('S2 德鲁伊定义：射手 epic 攻3甲2血40距4 + 四技能 + 大招 
   serverSrc.includes("ultimate: { id: 'nature_blessing', name: '万物有灵', cd: 6"));
 
 report('S3 AI三处：AI_CHAR_POOL / 商店 / AI_SKILL_PRIORITY + getSkillRange',
-  /'drowned_king', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?\]/.test(serverSrc) &&
+  /'drowned_king'(, 'drowned_king_wargod')?, 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king'(, 'sans')?(, 'chara')?(, 'tv_yi')?(, 'puffer_joe')?(, 'mustard')?(, 'snake_him')?(, 'ssr')?(, 'null_lord')?(, 'dread_lord')?(, 'time_traveler')?(, '[a-z_0-9]+')*\]/.test(serverSrc) &&
   serverSrc.includes("{ id: 'druid', name: '德鲁伊', rarity: 'epic', icon: '🌿', price: 250") &&
   serverSrc.includes("'poison_arrow': 1, 'summon_spirits': 2, 'growth': 3, 'nature_blessing': 4") &&
   serverSrc.includes("'poison_arrow': 4, 'growth': 1, 'summon_spirits': 0, 'nature_blessing': 0"));
