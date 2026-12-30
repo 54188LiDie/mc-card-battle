@@ -14,6 +14,41 @@
     } catch (e) { /* 音效失败静默，绝不阻断游戏逻辑 */ }
   }
 
+  // ============ v1.0 技能方向统一工具 ============
+  // 棋盘坐标：x 向右为正，y 向下为正；方向用 (-1,0)/(1,0)/(0,-1)/(0,1) 或八向 (-1,-1) 等表示。
+  // 之前各处自己写 Math.sign / Math.abs 比较，纵向方向还被 `dirX || 1` 兜底改成 1，
+  // 导致「点上方却朝右下 45° 出特效」等方向偏差。这里统一四向/八向归一化 + 角度换算。
+  function normalizeFourDir(dx, dy) {
+    dx = Number(dx) || 0; dy = Number(dy) || 0;
+    if (dx === 0 && dy === 0) return { dirX: 0, dirY: 0 };
+    // 主轴优先；完全相等（正对角）时优先横向，与服务端保持一致
+    return Math.abs(dx) >= Math.abs(dy)
+      ? { dirX: Math.sign(dx), dirY: 0 }
+      : { dirX: 0, dirY: Math.sign(dy) };
+  }
+  function normalizeEightDir(dx, dy) {
+    dx = Number(dx) || 0; dy = Number(dy) || 0;
+    return { dirX: Math.sign(dx), dirY: Math.sign(dy) };
+  }
+  // 方向向量 → CSS rotate 角度（deg）。dx=0 必须保留 0，不能写成 dx || 1。
+  // 只有 (0,0) 这种无效方向才兜底为水平向右。
+  function fxSkillAngle(dx, dy) {
+    dx = Number(dx) || 0; dy = Number(dy) || 0;
+    if (dx === 0 && dy === 0) dx = 1;
+    return Math.atan2(dy, dx) * 180 / Math.PI;
+  }
+  window.__skillDirection = {
+    normalizeFourDir: normalizeFourDir,
+    normalizeEightDir: normalizeEightDir,
+    angle: fxSkillAngle
+  };
+  // v1.0：以「方向格」而非落点/敌人为目标的技能；点自身所在格无法推出方向，统一拦截
+  var DIRECTION_SKILL_IDS = {
+    minecart: 1, fangs: 1, bone_spike: 1, blade_edge: 1, flame_slash: 1,
+    sneeze_cannon: 1, ld1_dash: 1, ld1_flame_dash: 1, ld1_thunder_thrust: 1,
+    chara_true_blade: 1, chara_spin_blade: 1, tv_charged_fist: 1, gale_dash: 1
+  };
+
   // v33.45 手机震动反馈：桌面/无震动权限时静默降级，绝不影响逻辑
   function vibrateDevice(pattern) {
     try {
@@ -2977,6 +3012,7 @@
       villageBuildings: data.villageBuildings || [],
       defenderSpawnX: data.defenderSpawnX,
       groundTraps: data.groundTraps || {},
+      undeadBlades: data.undeadBlades || {}, // v1.0 死灵骑士·亡灵之刃地块地图显示
       // BOSS挑战-风暴猎人 / 终末之诗
       bossType: data.bossType || 'storm',
       absorbedTiles: data.absorbedTiles || [],
@@ -6423,6 +6459,16 @@
         showToast('⚔️ 选择目标中：点击高亮框里的敌人，或点「取消」退出', 'info');
       }
     } else if (State.actionMode === 'skill_target' && State.skillTargetId) {
+      // v1.0 方向修复：方向型技能点自身格推不出方向（旧版会把 (0,0) 发给服务端后报错），
+      // 前端直接提示并保持选目标态，避免"点技能没反应/方向乱飞"。
+      if (DIRECTION_SKILL_IDS[State.skillTargetId]) {
+        var _dirSelf = State.game.players.find(p => p.id === State.game.myId);
+        if (_dirSelf && _dirSelf.position && x === _dirSelf.position.x && y === _dirSelf.position.y) {
+          showToast('请点击自身以外的格子选择技能方向', 'error');
+          safeSfx('error');
+          return;
+        }
+      }
       // v32.43 修复：细雪/焚烬/毒箭这类「必须指向敌人」的技能，服务端要求目标格上确实有敌方角色，
       // 这里先做前端拦截，避免选中空地/自己后才在释放时收到服务端报错
       const mustPickEnemy = ['fine_snow', 'ash_burn', 'poison_arrow', 'blink_strike', 'midnight_slash', 'puffer_bounce', 'mustard_arm', 'sh_heavy'];
@@ -7421,13 +7467,19 @@
         _skillPayload.originX = target.originX;
         _skillPayload.originY = target.originY;
       }
-      // v33.73 SSR 喷嚏炮：把点击地块换算为横竖方向
+      // v1.0 方向修复：喷嚏炮把点击地块换算为横竖方向，统一走四向归一化；
+      // 点到自身格 (0,0) 时本地拦截并保留选目标态，不再发出会被服务端拒绝的无效请求。
       if (skillId === 'sneeze_cannon') {
         var _scSelf = (State.game.players || []).find(function (p) { return p.id === State.game.myId; });
         if (_scSelf && _scSelf.position) {
-          var _ddx = target.x - _scSelf.position.x, _ddy = target.y - _scSelf.position.y;
-          if (Math.abs(_ddx) >= Math.abs(_ddy)) { _skillPayload.dirX = Math.sign(_ddx); _skillPayload.dirY = 0; }
-          else { _skillPayload.dirX = 0; _skillPayload.dirY = Math.sign(_ddy); }
+          var _scDir = normalizeFourDir(target.x - _scSelf.position.x, target.y - _scSelf.position.y);
+          if (!_scDir.dirX && !_scDir.dirY) {
+            showToast('💨 请点击上/下/左/右方向的地块选择喷射方向', 'error');
+            safeSfx('error');
+            return false;
+          }
+          _skillPayload.dirX = _scDir.dirX;
+          _skillPayload.dirY = _scDir.dirY;
         }
       }
       send('game_action', _skillPayload);
@@ -7670,7 +7722,7 @@
   // ============ 高亮系统 ============
   function clearHighlights() {
     $$('.board-cell').forEach(c => {
-      c.classList.remove('move-range', 'attack-range', 'card-range', 'selected-cell', 'skill-range', 'skill-range-danger', 'skill-range-ally', 'sans-origin');
+      c.classList.remove('move-range', 'attack-range', 'card-range', 'selected-cell', 'skill-range', 'skill-range-danger', 'skill-range-ally', 'sans-origin', 'skill-dir-cell');
     });
     $$('.piece').forEach(p => {
       p.classList.remove('targetable', 'highlight', 'skill-target', 'ally-target');
@@ -9144,7 +9196,7 @@
     if (skillId === 'wg_empower') showToast('⚡【赋电】强化下一次普攻：命中后电流击目标周围2格敌人（12%目标生命上限）', 'info');
     if (skillId === 'wg_overload') showToast('🔋【超载】所有伤害转为可暴击电磁伤害，暴击率+20%，持续1大回合', 'info');
     // v34.35 死灵骑士 / Him（动画人生）
-    if (skillId === 'nk_death_blade') showToast('🩸【亡灵之刃】点击周围1格地块投刃：格上敌人7伤并留下亡灵之刃', 'info');
+    if (skillId === 'nk_death_blade') showToast('🩸【亡灵之刃】点击周围3格内地块投刃：格上敌人7伤并留下亡灵之刃', 'info');
     if (skillId === 'nk_phantom_charge') showToast('👻【幽灵冲锋】点击3格内落点：位移并在前方1格投刃7伤', 'info');
     if (skillId === 'nk_soul_recall') showToast('🩸【回魂引】召回最近亡灵之刃，路径3+15%已损血量伤害并触发被动', 'info');
     if (skillId === 'nk_soul_liberation') showToast('💀【灵魂解放】4回合基础攻+3/移速+1，普攻变4格冲刺', 'info');
@@ -9159,7 +9211,7 @@
         dragon_breath: 1, ender_breath: 1, poison_arrow: 1, ash_burn: 1, fine_snow: 1,
         flame_slash: 1, ice_chunk_impact: 1, lightning_rod: 1, moonfall: 1,
         ld1_edge: 1, ld1_flower_spear: 1,
-        dread_orb: 1, dread_hand: 1, wg_thunder_strike: 1, nk_death_blade: 1, him_thunder_fall: 1 };
+        dread_orb: 1, dread_hand: 1, wg_thunder_strike: 1, nk_death_blade: 3, him_thunder_fall: 1 };
       if (AUTO_CELL_ATTACK[skillId] && tryAutoCastSkill(skillId, true)) return;
       requestPauseTurnTimer(); // 选目标期间暂停回合计时
       State.actionMode = 'skill_target';
@@ -9201,7 +9253,7 @@
       else if (skillId === 'lightning_rod') hintText = '⚡【引雷】点击棋盘选择落点（4格内，7电磁伤害+1层导电，落点留三叉戟；雷雨+30%攻真伤+2层导电）';
       else if (skillId === 'wg_whirlwind') hintText = '🌀【旋风斩】点击棋盘选择位移落点（3格内，落点周围2格敌人各15电磁伤害）';
       else if (skillId === 'wg_thunder_strike') hintText = '🌩️【雷击】点击棋盘选择落点（4格内）：此地块上目标每回合受20电磁伤害，持续6回合';
-      else if (skillId === 'nk_death_blade') hintText = '🩸【亡灵之刃】点击周围1格地块：投刃标记，格上敌人7伤';
+      else if (skillId === 'nk_death_blade') hintText = '🩸【亡灵之刃】点击周围3格内地块：投刃标记，格上敌人7伤';
       else if (skillId === 'nk_phantom_charge') hintText = '👻【幽灵冲锋】点击3格内落点：位移3格并在前方1格投刃7伤';
       else if (skillId === 'him_thunder_fall') hintText = '🌩️【落雷】点击4格内地块：其上目标受到20电磁伤害';
       else if (skillId === 'blackhole_orb') hintText = '🕳️【黑洞能量体】点击棋盘选择落点（4格内）：每回合吸引周围3格敌人移1格，2回合后爆炸25电磁伤（距离衰减）+10%易伤';
@@ -9901,7 +9953,7 @@
 
     // v34.35 死灵骑士 / Him（动画人生）选点高亮
     if (skillId === 'nk_death_blade' || skillId === 'nk_phantom_charge' || skillId === 'him_thunder_fall') {
-      const nkRange = skillId === 'nk_death_blade' ? 1 : (skillId === 'nk_phantom_charge' ? 3 : 4);
+      const nkRange = skillId === 'nk_death_blade' ? 3 : (skillId === 'nk_phantom_charge' ? 3 : 4);
       for (let x = 0; x < boardCols(); x++) for (let y = 0; y < boardRows(); y++) {
         const d = Math.abs(x - px) + Math.abs(y - py);
         if (d < 1 || d > nkRange) continue;
@@ -10451,6 +10503,21 @@
         const nx = px + d[0], ny = py + d[1];
         if (nx >= 0 && nx < boardCols() && ny >= 0 && ny < boardRows() && State.game.board[ny] && State.game.board[ny][nx]) {
           highlightCell(nx, ny, 'danger');
+        }
+      });
+    }
+
+    if (skillId === 'sneeze_cannon') {
+      // v1.0 方向修复：喷嚏炮此前完全没有方向高亮，玩家点斜角格会被主轴归一化到"意想不到"的方向，
+      // 看起来就像技能朝错方向发射。这里明确高亮横竖四条射线，选点与结算方向完全一致。
+      [[0,-1],[0,1],[-1,0],[1,0]].forEach(function (d) {
+        for (var i = 1; i <= Math.max(boardCols(), boardRows()); i++) {
+          var nx = px + d[0] * i, ny = py + d[1] * i;
+          if (nx < 0 || nx >= boardCols() || ny < 0 || ny >= boardRows()) break;
+          if (!(State.game.board[ny] && State.game.board[ny][nx])) continue;
+          highlightCell(nx, ny, 'danger');
+          var scCell = document.querySelector('.board-cell[data-x="' + nx + '"][data-y="' + ny + '"]');
+          if (scCell) scCell.classList.add('skill-dir-cell');
         }
       });
     }
@@ -12895,6 +12962,8 @@
     if (d.defenderSpawnX !== undefined) State.game.defenderSpawnX = d.defenderSpawnX;
     // V26 小地刺：同步地面陷阱数据（{"x,y": {ownerId, team, damage, duration}}）
     if (d.groundTraps !== undefined) State.game.groundTraps = d.groundTraps;
+    // v1.0 亡灵之刃：服务端广播的地块状态必须落到 State.game，否则地图上看不到投刃标记
+    if (d.undeadBlades !== undefined) State.game.undeadBlades = d.undeadBlades;
     // v33.78 李蝶三号分身：暗能场地实体同步与渲染
     if (d.ld3Fields !== undefined) {
       State.game.ld3Fields = d.ld3Fields;
@@ -12993,7 +13062,7 @@
     }
 
     // S5：村庄建筑/小地刺数据变化时增量重渲染（renderBuildings/renderGroundTraps 内部有hash幂等保护）
-    if ((d.villageBuildings !== undefined || d.groundTraps !== undefined) && State.cellSize) {
+    if ((d.villageBuildings !== undefined || d.groundTraps !== undefined || d.undeadBlades !== undefined) && State.cellSize) {
       renderBuildings();
       renderGroundTraps();
     renderConductiveCells();
@@ -14117,7 +14186,7 @@
     currentPlayerId: 1, myHand: 1, myHandCount: 1, drawnCards: 1,
     bossPhase: 1, bossType: 1, absorbedTiles: 1, domain: 1,
     breathZones: 1, enderBreathZones: 1, frostZones: 1,
-    blockedTiles: 1, groundTraps: 1, iceShards: 1, witherStorm: 1,
+    blockedTiles: 1, groundTraps: 1, undeadBlades: 1, iceShards: 1, witherStorm: 1,
     turbulences: 1, codeSpace: 1, villageBuildings: 1, defenderSpawnX: 1,
     weather: 1, altar: 1, pveAllyAuto: 1, pveContract: 1,
     islandBattle: 1, // v33.77 炮台耐久/占领态变化需刷新格子
@@ -15739,7 +15808,9 @@
     var boardRect = getBoardRect();
     var cs = Math.max(30, rect.width);
     var size = cs * 2.6;
-    var ang = Math.atan2(dirY || 0, dirX || 1) * 180 / Math.PI + 90; // 月牙弧顶朝向斩击方向
+    // v1.0 方向修复：旧写法对 dirX 用了 || 1 兜底，纵向方向把 dirX=0 兜成 1，
+    // 月牙会歪 45°，与扇形实际命中格不一致；统一走 fxSkillAngle 保留 0 值。
+    var ang = fxSkillAngle(dirX, dirY) + 90; // 月牙弧顶朝向斩击方向
     var el = fxTake();
     el.className = 'crescent-flame-fx';
     el.style.width = size + 'px';
@@ -15834,7 +15905,8 @@
       dirX = cx - (ar.left - bc.left + ar.width / 2);
       dirY = cy - (ar.top - bc.top + ar.height / 2);
     }
-    var baseDeg = Math.atan2(dirY || 0, dirX || 1) * 180 / Math.PI;
+    // v1.0 方向修复：纵向斩击时 dirX=0 不能被 || 1 替换成横向分量
+    var baseDeg = fxSkillAngle(dirX, dirY);
     var n = isCritical ? 4 : 3;
     for (var i = 0; i < n; i++) {
       var off = (i - (n - 1) / 2) * 24;
@@ -16126,7 +16198,7 @@
     el.className = 'l2-blade-wave';
     el.style.left = x + 'px';
     el.style.top = y + 'px';
-    var ang = Math.atan2(dirY || 0, dirX || 0) * 180 / Math.PI;
+    var ang = fxSkillAngle(dirX, dirY); // v1.0 统一方向角度（(0,0) 才兜底朝右）
     // v32.86 修复：旋转角度走 CSS 变量 --l2ang。之前写内联 transform 会被
     // @keyframes l2BladeWave 的 scaleX 覆盖，导致剑气永远水平朝右不随方向旋转
     el.style.setProperty('--l2ang', ang + 'deg');

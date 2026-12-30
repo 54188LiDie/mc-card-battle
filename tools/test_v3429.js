@@ -24,7 +24,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 report('A1 版本串 bump v34.29+',
   /js\/game\.js\?v=(219|220|221|222|223|22[4-9]|2[3-9][0-9])/.test(html) &&
   /css\/battle-v3\.css\?v=(48|49|50)/.test(html) &&
-  /css\/pve\.css\?v=(42|43)/.test(html) &&
+  /css\/pve\.css\?v=(42|43|44|4[5-9])/.test(html) &&
   /mc-card-battle-v1\.3\.24(3|4|5|6|7|8|9)|mc-card-battle-v1\.3\.2[5-9][0-9]/.test(sw) &&
   /v(34\.(29|3[0-9])|1\.0) · 点击检查更新/.test(html) &&
   /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) &&

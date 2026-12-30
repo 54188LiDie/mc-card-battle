@@ -39,8 +39,8 @@ function loadSandbox(balance) {
 }
 
 /* ---------- 结构与版本 ---------- */
-report('S1 资源版本串 daily.js?v=6 / points.js?v=10 / sw 1.3.250',
-  html.includes('js/daily.js?v=6') && html.includes('js/points.js?v=10') && sw.includes('mc-card-battle-v1.3.250'));
+report('S1 资源版本串 daily.js?v=6 / points.js?v=10 / sw 1.3.251',
+  html.includes('js/daily.js?v=6') && html.includes('js/points.js?v=10') && sw.includes('mc-card-battle-v1.3.251'));
 report('S2 五端镜像一致',
   ['mobile-app/android/app/src/main/assets/public', 'desktop-app/www', 'cloud/www', 'public'].every(m =>
     fs.readFileSync(path.join(ROOT, m, 'js/daily.js'), 'utf8') === dailySrc &&

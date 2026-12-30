@@ -25,9 +25,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 /* ==================== S 系列：静态断言 ==================== */
 report('S1 版本 bump（v33.44）',
-  htmlSrc.includes('js/game.js?v=224') && htmlSrc.includes('local-server.js?v=195') &&
-  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('pve.css?v=43') &&
-  swSrc.includes('1.3.250'));
+  htmlSrc.includes('js/game.js?v=225') && htmlSrc.includes('local-server.js?v=196') &&
+  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('pve.css?v=44') &&
+  swSrc.includes('1.3.251'));
 
 // --- 地狱模式 ---
 report('S2 前端地狱常量与解锁函数',

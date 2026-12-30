@@ -15,6 +15,24 @@
   // Mock WebSocket constants for code compatibility
   const WebSocket = { OPEN: 1, CLOSED: 3, CLOSING: 2, CONNECTING: 0 };
 
+  // ============ v1.0 技能方向统一工具 ============
+  // 棋盘 x 向右、y 向下；四向技能取主轴（完全相等时优先横向），八向技能各轴取符号。
+  // 前后端共用同一口径，避免「点上方却朝左下打」「斜向剑气变 3×3 AOE」等方向偏差。
+  function normalizeSkillDirection(dx, dy, eight) {
+    dx = Number(dx) || 0; dy = Number(dy) || 0;
+    if (eight) return { dirX: Math.sign(dx), dirY: Math.sign(dy) };
+    if (dx === 0 && dy === 0) return { dirX: 0, dirY: 0 };
+    return Math.abs(dx) >= Math.abs(dy)
+      ? { dirX: Math.sign(dx), dirY: 0 }
+      : { dirX: 0, dirY: Math.sign(dy) };
+  }
+  // 返回与方向向量垂直的单位偏移（宽3格判定用）；斜向取另一条对角线。
+  function skillPerpOffset(dirX, dirY) {
+    if (!dirX && !dirY) return { x: 1, y: 0 };
+    if (dirX && dirY) return { x: -dirY, y: dirX };
+    return { x: dirY ? 1 : 0, y: dirX ? 1 : 0 };
+  }
+
   // ============ FakeWebSocket 类 ============
   // 模拟浏览器 WebSocket 接口，消息在本地处理
   class FakeWebSocket {
@@ -2597,7 +2615,7 @@ const CHARACTER_DEFINITIONS = {
     skill: '亡灵之刃', passive: '拾刃斩',
     description: '【死灵骑士】血红黑色亡灵骑士（攻4血55甲3距1）。亡灵之刃(cd2)：向1格地块投出亡灵之刃并标记，对格上敌人造成7伤害。幽灵冲锋(cd2)：位移3格，在落点前方1格投出亡灵之刃造成7伤害。回魂引(cd2)：召回最近的亡灵之刃，对路径上目标造成3+15%已损血量伤害，并触发一次被动攻击。大招灵魂解放(cd6)：4回合内基础攻击+3（可增伤）、移动+1；被动：踏入亡灵之刃地块自动拾取，对周围2格敌人各造成10伤害、每命中1个回复5血；灵魂解放时普攻变为4格冲刺，路径目标受2倍普攻伤害，若经过亡灵之刃则在落点触发15伤害与8回血。',
     abilities: [
-      { id: 'nk_death_blade', name: '亡灵之刃', cd: 2, description: '向1格地块投出亡灵之刃并标记该地块，若其上有敌方单位则造成7点伤害', icon: '🗡️' },
+      { id: 'nk_death_blade', name: '亡灵之刃', cd: 2, description: '向3格内地块投出亡灵之刃并标记该地块，若其上有敌方单位则造成7点伤害', icon: '🗡️' },
       { id: 'nk_phantom_charge', name: '幽灵冲锋', cd: 2, description: '位移最多3格，并在落点前方一格投出亡灵之刃，对格上敌人造成7点伤害', icon: '👻' },
       { id: 'nk_soul_recall', name: '回魂引', cd: 2, description: '召回离自己最近的亡灵之刃：对路径上的目标造成3+15%已损血量伤害，召回后触发一次被动攻击', icon: '🩸' }
     ],
@@ -2611,7 +2629,7 @@ const CHARACTER_DEFINITIONS = {
     abilities: [
       { id: 'him_lightning', name: '闪电', cd: 3, description: '对4格内所有敌方造成8点电磁伤害，并附加50%法术脆弱（持续2回合，法术伤害+50%）', icon: '⚡' },
       { id: 'him_thunder_fall', name: '落雷', cd: 5, description: '对4格内1个地块降下落雷，此地块上的目标受到20点电磁伤害', icon: '🌩️' },
-      { id: 'him_undead_legion', name: '不死军团', cd: 7, description: '随机召唤1个不死军团成员（实体303、NULL、恐惧魔王、死灵骑士）战斗2回合', icon: '💀' }
+      { id: 'him_undead_legion', name: '不死军团', cd: 7, description: '随机召唤1个AI控制的不死军团成员（实体303、NULL零值、恐惧魔王、死灵骑士）助战2回合，可使用其完整技能组', icon: '💀' }
     ],
     ultimate: { id: 'him_god_will', name: '神之意志', cd: 0, description: '被击败后附身在队友身上，为队友增加20%基础数值；若附身在【不死军团】召唤的角色上，其退场时Him以20%血量上限复活（无CD）', icon: '✨' } }
 };
@@ -5014,29 +5032,25 @@ function tickBladeWaves(room, state) {
       w.x += w.dirX;
       w.y += w.dirY;
       if (w.x < 0 || w.y < 0 || w.x >= boardCols(state) || w.y >= boardRows(state)) { w.life = 0; return; }
-      // 命中判定：轴线格 + 垂直方向相邻格（宽3格）
-      const perpX = Math.abs(w.dirX) === 0 ? 1 : 0;
-      const perpY = Math.abs(w.dirY) === 0 ? 1 : 0;
-      for (let px2 = -1; px2 <= 1; px2++) {
-        for (let py2 = -1; py2 <= 1; py2++) {
-          // 只取垂直方向的偏移（轴向不扩散）
-          if (perpX === 1 && py2 !== 0) continue;
-          if (perpY === 1 && px2 !== 0) continue;
-          const hx = w.x + px2, hy = w.y + py2;
-          const hit = state.players.find(q => q.alive && q !== owner && !isSameTeam(state, owner, q) &&
-            q.position.x === hx && q.position.y === hy);
-          if (!hit) continue;
-          // v33.75：剑气伤害 18 → 9（三技能刀锋与强化普攻剑气共用）
-          const beRes = applyDamage(hit, Math.max(1, Number(w.damage) || 9), state, owner);
-          if (beRes.parried) {
-            addLog(state, `⚔️ ${hit.name} 的【弹反】化解了刀锋剑气！`);
-          } else {
-            if (!beRes.domainBlocked) owner.damageDealt += beRes.totalDamage;
-            addLog(state, `🌪️ 刀锋剑气命中 ${hit.name}，造成${beRes.totalDamage}点伤害`);
-            broadcastFx(room, { event: 'lidie2_blade_hit', targetId: hit.id, damage: beRes.totalDamage, x: hx, y: hy });
-          }
-          checkDeath(room, state, hit, owner);
+      // v1.0 方向修复：命中判定 = 轴线格 + 垂直于前进轴的相邻格（宽3格）。
+      // 旧实现用 perpX/perpY 两个标志过滤 3×3 循环，斜向 (1,1) 时两个标志都为 0，
+      // 于是不过滤任何偏移，剑气变成 3×3 范围 AOE，与技能描述和特效方向都不一致。
+      const perp = skillPerpOffset(w.dirX, w.dirY);
+      for (let off = -1; off <= 1; off++) {
+        const hx = w.x + perp.x * off, hy = w.y + perp.y * off;
+        const hit = state.players.find(q => q.alive && q !== owner && !isSameTeam(state, owner, q) &&
+          q.position.x === hx && q.position.y === hy);
+        if (!hit) continue;
+        // v33.75：剑气伤害 18 → 9（三技能刀锋与强化普攻剑气共用）
+        const beRes = applyDamage(hit, Math.max(1, Number(w.damage) || 9), state, owner);
+        if (beRes.parried) {
+          addLog(state, `⚔️ ${hit.name} 的【弹反】化解了刀锋剑气！`);
+        } else {
+          if (!beRes.domainBlocked) owner.damageDealt += beRes.totalDamage;
+          addLog(state, `🌪️ 刀锋剑气命中 ${hit.name}，造成${beRes.totalDamage}点伤害`);
+          broadcastFx(room, { event: 'lidie2_blade_hit', targetId: hit.id, damage: beRes.totalDamage, x: hx, y: hy });
         }
+        checkDeath(room, state, hit, owner);
       }
       broadcastFx(room, { event: 'lidie2_blade_move', waveId: w.id, x: w.x, y: w.y, dirX: w.dirX, dirY: w.dirY });
     }
@@ -16118,6 +16132,9 @@ function himApplySpellVuln(target, state) {
 }
 // Him·不死军团：随机召唤 303 / NULL / 恐惧魔王 / 死灵骑士 战斗2回合
 const HIM_LEGION_IDS = ['entity303', 'null_lord', 'dread_lord', 'necro_knight'];
+let himLegionIdCounter = 1;
+// v1.0：不死军团改为「AI 控制的真实角色」——加入 state.players 走完整 AI 回合与技能链路，
+// 而不是只会移动+普攻的召唤物。四名候选：实体303 / NULL零值 / 恐惧魔王 / 死灵骑士。
 function himSpawnLegion(room, state, player) {
   if (!state || !player || !player.position) return null;
   const id = HIM_LEGION_IDS[Math.floor(Math.random() * HIM_LEGION_IDS.length)];
@@ -16134,31 +16151,70 @@ function himSpawnLegion(room, state, player) {
     spot = { x: x, y: y }; break;
   }
   if (!spot) return null;
-  const summon = {
-    id: 'summon_' + (summonIdCounter++), ownerId: player.id, type: 'undead_legion',
-    legionCharId: id, himSummon: true,
-    name: def.name, image: def.image,
-    position: spot,
-    hp: def.hp || 50, maxHp: def.maxHp || def.hp || 50,
-    attack: def.attack || 4, armor: def.armor || 0,
-    range: def.attackRange || 1, moveRange: def.moveRange || 2,
-    turnsLeft: 2
+  const charData = createCharacterTemplate(id);
+  const unit = {
+    id: 'him_legion_' + (himLegionIdCounter++),
+    name: def.name + '·不死军团',
+    isAI: true, isLegionSummon: true, himSummon: true,
+    legionOwnerId: player.id, legionCharId: id, legionTurnsLeft: 2,
+    team: player.team,
+    character: charData, characterId: id, characterName: charData.name,
+    characterIcon: charData.icon, equippedSkin: null, skinIcon: null,
+    hp: charData.hp, maxHp: charData.maxHp || charData.hp,
+    attack: charData.attack, baseAttack: charData.attack,
+    armor: charData.armor || 0, defense: 0, damageReduction: 0,
+    attackRange: charData.attackRange || 1, moveRange: charData.moveRange || 2,
+    position: spot, hand: [], deck: [], effects: [], shield: 0,
+    alive: true, isReady: true, skillCooldowns: {}, skillFlags: {},
+    chargeLevel: 0, damageDealt: 0, kills: 0, gemsEarned: 0,
+    skillDamageMult: 1, pveAtkMul: 1, pveCardDmgDouble: false, pveAllyDodgeRate: 0,
+    dodgesUsedThisTurn: 0
   };
-  if (!state.summons) state.summons = [];
-  state.summons.push(summon);
-  if (room && room.pve && typeof applyPveSummonLevelBonus === 'function') applyPveSummonLevelBonus(summon, player);
-  addLog(state, `💀 ${player.name} 召唤【不死军团】成员 ${summon.name} 助战2回合`);
+  state.players.push(unit);
+  // 新成员补进轮转表（5v5 交错表 / 无极限野怪基长都要兼容）
+  if (!Array.isArray(state._turnOrder)) state._turnOrder = state.players.map((_, i) => i);
+  const newIdx = state.players.length - 1;
+  if (state._turnOrder.indexOf(newIdx) < 0) state._turnOrder.push(newIdx);
+  state._turnOrderBaseLen = state._turnOrder.length;
+  addLog(state, `💀 ${player.name} 召唤【不死军团】成员 ${def.name}（AI 控制）助战2回合`);
   if (room) {
-    broadcastGameState(room, { event: 'summon_spawn', summon: summon });
-    broadcastFx(room, { event: 'him_legion', playerId: player.id, summonId: summon.id, x: spot.x, y: spot.y, legionCharId: id });
+    broadcastGameState(room, { event: 'him_legion_spawn', playerId: player.id, legionId: unit.id, legionCharId: id });
+    broadcastFx(room, { event: 'him_legion', playerId: player.id, summonId: unit.id, x: spot.x, y: spot.y, legionCharId: id });
   }
-  return summon;
+  return unit;
+}
+// 不死军团成员退场（助战到期 / 阵亡清理）：同步移除轮转表并修正当前行动者下标
+function despawnHimLegion(room, state, unit) {
+  if (!unit || !unit.isLegionSummon || !state || !Array.isArray(state.players)) return false;
+  const idx = state.players.indexOf(unit);
+  if (idx < 0) return false;
+  if (unit.himPossessed) himOnHostLeave(room, state, unit);
+  addLog(state, `💀 ${unit.name} 的【不死军团】助战结束，退出战场`);
+  state.players.splice(idx, 1);
+  if (Array.isArray(state._turnOrder)) {
+    state._turnOrder = state._turnOrder.filter(i => i !== idx).map(i => i > idx ? i - 1 : i);
+    state._turnOrderBaseLen = state._turnOrder.length;
+  }
+  if (state.currentPlayerIndex === idx) {
+    state.currentPlayerIndex = idx > 0 ? idx - 1 : Math.max(0, state.players.length - 1);
+  } else if (state.currentPlayerIndex > idx) state.currentPlayerIndex--;
+  if (room) broadcastGameState(room, { event: 'him_legion_despawn', legionId: unit.id });
+  return true;
+}
+function cleanupDeadLegions(room, state) {
+  if (!state || !Array.isArray(state.players)) return;
+  [...state.players].forEach(p => {
+    if (p && p.isLegionSummon && !p.alive) despawnHimLegion(room, state, p);
+  });
 }
 // Him·神之意志：阵亡后附身队友（优先自己的不死军团召唤物），+20%基础数值
 function himPossessOnDeath(room, state, him) {
   if (!him || him.characterId !== 'him_anim' || him.himPossessed || !state) return false;
-  const legion = (state.summons || []).find(s => s && s.hp > 0 && s.himSummon && s.ownerId === him.id);
-  let host = legion || null, hostType = legion ? 'summon' : 'player';
+  // v1.0：优先附身 AI 控制的不死军团角色；其次兼容旧召唤物；最后才是普通队友
+  const legion = (state.players || []).find(p => p && p.alive && p.isLegionSummon && p.legionOwnerId === him.id) ||
+    (state.summons || []).find(s => s && s.hp > 0 && s.himSummon && s.ownerId === him.id);
+  let host = legion || null;
+  let hostType = legion ? (legion.isLegionSummon ? 'legion' : 'summon') : 'player';
   if (!host) {
     const allies = (state.players || []).filter(p => p && p.alive && p.id !== him.id && p.position && isSameTeam(state, him, p));
     if (!allies.length) return false;
@@ -16180,7 +16236,7 @@ function himPossessOnDeath(room, state, him) {
     himId: him.id, hostId: host.id, hostType: hostType,
     pos: him.position ? { x: him.position.x, y: him.position.y } : null
   };
-  addLog(state, `✨ ${him.name} 发动大招【神之意志】，附身 ${host.name}（基础数值+20%）！${hostType === 'summon' ? '其退场时Him将以20%血量复活' : ''}`);
+  addLog(state, `✨ ${him.name} 发动大招【神之意志】，附身 ${host.name}（基础数值+20%）！${hostType !== 'player' ? '其退场时Him将以20%血量复活' : ''}`);
   if (room) broadcastGameState(room, { event: 'him_possess', playerId: him.id, hostId: host.id, hostType: hostType });
   return true;
 }
@@ -17028,15 +17084,22 @@ function handleUseSkill(room, player, data) {
     }
     case 'sneeze_cannon': {
       // 喷嚏炮：朝1个方向蓄力1个大回合；期间吸引方向单位并吸收远程攻击
-      if (!player.position || typeof data.dirX !== 'number' || typeof data.dirY !== 'number') {
-        send(ws, 'error', { message: '请选择喷嚏炮的发射方向' }); return;
+      // v1.0 方向修复：前端只发 targetX/targetY（或某些入口漏发 dirX/dirY）时也能从落点推导方向，
+      // 统一四向归一化，不再让 (0,0) 或斜向包直接进蓄力状态。
+      let scRawX = data.dirX, scRawY = data.dirY;
+      if (typeof scRawX !== 'number' || typeof scRawY !== 'number') {
+        if (!player.position || typeof data.targetX !== 'number' || typeof data.targetY !== 'number') {
+          send(ws, 'error', { message: '请选择喷嚏炮的发射方向' }); return;
+        }
+        scRawX = data.targetX - player.position.x;
+        scRawY = data.targetY - player.position.y;
       }
+      const scDir = normalizeSkillDirection(scRawX, scRawY, false);
+      const scDx = scDir.dirX, scDy = scDir.dirY;
+      if (scDx === 0 && scDy === 0) { send(ws, 'error', { message: '喷嚏炮方向无效' }); return; }
       if (player.ssrCannon && player.ssrCannon.charging) {
         send(ws, 'error', { message: '喷嚏炮正在蓄力中' }); return;
       }
-      let scDx = Math.sign(data.dirX), scDy = Math.sign(data.dirY);
-      if (Math.abs(data.dirX) >= Math.abs(data.dirY)) scDy = 0; else scDx = 0;
-      if (scDx === 0 && scDy === 0) { send(ws, 'error', { message: '喷嚏炮方向无效' }); return; }
       player.ssrCannon = { dirX: scDx, dirY: scDy, absorbed: 0, charging: true,
         chargeTurn: (typeof state.turnProgress === 'number' ? state.turnProgress : 0) };
       state.ssrCannonPending = { ownerId: player.id, chargeTurn: player.ssrCannon.chargeTurn };
@@ -21195,10 +21258,10 @@ if (room) broadcastFx(room, {
     // ============ v34.35 死灵骑士：亡灵之刃 / 幽灵冲锋 / 回魂引 / 灵魂解放 ============
     case 'nk_death_blade': {
       const nbX = data.targetX, nbY = data.targetY;
-      if (typeof nbX !== 'number' || typeof nbY !== 'number') { send(ws, 'error', { message: '请选择1格内的投刃地块' }); return; }
+      if (typeof nbX !== 'number' || typeof nbY !== 'number') { send(ws, 'error', { message: '请选择3格内的投刃地块' }); return; }
       if (!state.board[nbY] || !state.board[nbY][nbX]) { send(ws, 'error', { message: '落点无效' }); return; }
       const nbDist = manhattanDistance(player.position, { x: nbX, y: nbY });
-      if (nbDist < 1 || nbDist > 1) { send(ws, 'error', { message: '亡灵之刃只能投向周围1格地块' }); return; }
+      if (nbDist < 1 || nbDist > 3) { send(ws, 'error', { message: '亡灵之刃只能投向3格内地块' }); return; }
       const nbHits = nkPlaceBlade(room, state, player, nbX, nbY, 7, 0);
       addLog(state, `🩸 ${player.name} 投出【亡灵之刃】至(${nbX + 1},${nbY + 1})${nbHits ? '，命中' + nbHits + '个目标造成7伤害' : ''}`);
       broadcastFx(room, { event: 'nk_death_blade', playerId: player.id, x: nbX, y: nbY, hits: nbHits });
@@ -21320,7 +21383,7 @@ if (room) broadcastFx(room, {
     case 'him_undead_legion': {
       const legion = himSpawnLegion(room, state, player);
       if (!legion) { send(ws, 'error', { message: '周围没有可召唤的空位' }); return; }
-      targets.push({ id: player.id, damage: 0, summonId: legion.id, legionCharId: legion.legionCharId });
+      targets.push({ id: player.id, damage: 0, summonId: legion.id, legionPlayerId: legion.id, legionCharId: legion.legionCharId });
       success = true;
       break;
     }
@@ -24482,6 +24545,8 @@ function tickBigRoundEffects(room, state) {
 
 function handleEndTurn(room, player) {
   const state = room.state;
+  // v1.0 不死军团：阵亡的 AI 助战角色在回合切换前清出列表（不在 checkDeath 中途改数组）
+  cleanupDeadLegions(room, state);
   // v34.22 地狱空间单挑期间冻结主战场回合推进，决斗结束后由 hellCheckEnd 恢复
   if (state.hellDuel && state.hellDuel.active) return;
 
@@ -25306,6 +25371,10 @@ function handleEndTurn(room, player) {
 
   // V25：生命之契额外回合——当前玩家若有待用的额外回合，本回合结束后不切换玩家
   const endingPlayer = state.players[state.currentPlayerIndex];
+  // v1.0 不死军团助战满 2 个自身回合后，在自己回合结束时安全退场
+  if (endingPlayer && endingPlayer.isLegionSummon && (endingPlayer.legionTurnsLeft || 0) <= 0) {
+    despawnHimLegion(room, state, endingPlayer);
+  }
   if (endingPlayer && endingPlayer.alive && (endingPlayer.pendingExtraTurns || 0) > 0) {
     endingPlayer.pendingExtraTurns--;
     addLog(state, `${endingPlayer.name} 触发【生命之契】的额外回合，再次行动！`);
@@ -25427,6 +25496,10 @@ function handleEndTurn(room, player) {
   state._turnOrderPos = pos; // v33.08：同步顺序表位置（5v5 交错推进用）
   state.currentPlayerIndex = nextIndex;
   const nextPlayer = state.players[nextIndex];
+  // v1.0 不死军团：AI 助战角色每开始一个自身回合扣 1，扣满 2 次后在其回合结束退场
+  if (nextPlayer && nextPlayer.isLegionSummon) {
+    nextPlayer.legionTurnsLeft = Math.max(0, (nextPlayer.legionTurnsLeft || 0) - 1);
+  }
 
   // v33.35 Chara 大招冻结：敌方回合不执行任何行动，短暂停顿后自动跳过；时间保持冻结。
   if (state.charaUltFreeze && charaUltFreezeBlocksPlayer(state, nextPlayer)) {
@@ -27164,11 +27237,12 @@ function checkGameOver(room) {
   
   // 检查胜利条件
   let winnerTeams = new Set();
-  let alivePlayers = state.players.filter(p => p.alive);
+  // v1.0 不死军团 AI 助战角色不参与胜负存活人数统计（不能替代真人小队、也不能成为最后赢家）
+  let alivePlayers = state.players.filter(p => p.alive && !p.isLegionSummon);
   
   if (isBrawlState(state)) {
     // v33.79 无极限乱斗：团队模式剩最后一队，乱斗模式剩最后一人为胜（v34.14 排除野怪）
-    var bAlive = state.players.filter(function (p) { return p && p.alive && !p.isWildMonster; });
+    var bAlive = state.players.filter(function (p) { return p && p.alive && !p.isWildMonster && !p.isLegionSummon; });
     var isFfa = state.brawlMode === 'ffa4' || state.brawlMode === 'ffa8';
     if (isFfa) {
       if (bAlive.length <= 1) state.winner = bAlive.length ? bAlive[0].id : null;
@@ -27183,7 +27257,7 @@ function checkGameOver(room) {
     if (core && !core.alive) {
       state.winner = 'attackers';
     } else {
-      const attackersAlive = state.players.filter(p => p.team === 0 && p.alive);
+      const attackersAlive = state.players.filter(p => p.team === 0 && p.alive && !p.isLegionSummon);
       if (attackersAlive.length === 0) {
         state.winner = 'defenders';
       }
@@ -27194,7 +27268,7 @@ function checkGameOver(room) {
     if (boss && !boss.alive) {
       state.winner = 'players';
     } else {
-      const huntersAlive = state.players.filter(p => !p.isBoss && p.alive).length;
+      const huntersAlive = state.players.filter(p => !p.isBoss && p.alive && !p.isLegionSummon).length;
       if (huntersAlive === 0) {
         state.winner = boss ? boss.id : null;
       } else if (state.absorbedTiles && state.bossTotalPassable && state.absorbedTiles.length >= state.bossTotalPassable) {
@@ -27207,7 +27281,7 @@ function checkGameOver(room) {
     if (state.islandBattle) {
       const ib = state.islandBattle;
       const icfg = ib.cfg || {};
-      const squad = state.players.filter(p => p.team === 0 && p.alive);
+      const squad = state.players.filter(p => p.team === 0 && p.alive && !p.isLegionSummon);
       const enemiesAlive = state.players.filter(p => p.team === 1 && p.alive);
       if (squad.length === 0) { state.winner = 'enemies'; }
       else {
@@ -27238,7 +27312,7 @@ function checkGameOver(room) {
     if (state.fleetBattle) {
       const fb = state.fleetBattle;
       const cfg = fb.cfg || {};
-      const squad = state.players.filter(p => p.team === 0 && p.alive && !p.isFleetGuard);
+      const squad = state.players.filter(p => p.team === 0 && p.alive && !p.isFleetGuard && !p.isLegionSummon);
       const guardsAlive = state.players.filter(p => p.team === 0 && p.alive && p.isFleetGuard);
       const enemiesAlive = state.players.filter(p => p.team === 1 && p.alive && !p.pveDormantGuard);
       // 失败：真人小队全灭
@@ -27263,7 +27337,7 @@ function checkGameOver(room) {
       return;
     }
     // v32.57 GOS 关卡：击破全部怪物 = 胜利；小队全灭 = 失败
-    const alliesAlive = state.players.filter(p => p.team === 0 && p.alive).length;
+    const alliesAlive = state.players.filter(p => p.team === 0 && p.alive && !p.isLegionSummon).length;
     // v33.44 潜行关：尚未发现玩家的巡逻守卫不算战斗目标（刺杀国王只需避开他们）
     const enemiesAlive = state.players.filter(p => p.team === 1 && p.alive && !p.pveDormantGuard).length;
     // v33.53 危机合约：清空当前波不算通关，先推进下一波；全部波次打完才判胜
@@ -27544,7 +27618,7 @@ function tryUseSkill(room, aiPlayer, skill, nearestEnemy, weakestEnemy, enemies,
       'dread_orb': 5, 'dread_hand': 3, 'dread_parry': 0, 'dread_eye': 6,
       'tt_time_jump': 2, 'tt_portal': 5, 'tt_rewind_heal': 3, 'tt_chaos_timeline': 0,
       // v34.35 死灵骑士 / Him（动画人生）
-      'nk_death_blade': 1, 'nk_phantom_charge': 3, 'nk_soul_recall': 0, 'nk_soul_liberation': 0,
+      'nk_death_blade': 3, 'nk_phantom_charge': 3, 'nk_soul_recall': 0, 'nk_soul_liberation': 0,
       'him_lightning': 4, 'him_thunder_fall': 4, 'him_undead_legion': 0, 'him_god_will': 0,
       'ender_breath': 5, 'dragon_ram': 3, 'wing_flap': 2, 'devour': 3,
       // v33.34 Sans 联动：AI 射线/审判技能射程（此前缺失导致回退3格，够不到敌人）
@@ -28506,7 +28580,8 @@ function tryUseSkill(room, aiPlayer, skill, nearestEnemy, weakestEnemy, enemies,
 
     // ============ v34.35 死灵骑士 & Him（动画人生） AI ============
     case 'nk_death_blade': {
-      if (nearestEnemy && nearestDist === 1) {
+      // v1.0 投刃范围 1→3 格：AI 可直接命中 3 格内敌人所在格
+      if (nearestEnemy && nearestDist >= 1 && nearestDist <= 3) {
         handleUseSkill(room, aiPlayer, { skillId, targetX: nearestEnemy.position.x, targetY: nearestEnemy.position.y });
         return true;
       }
@@ -30562,6 +30637,8 @@ function isPveAllyUnit(room, unit) {
 
 // 是否该把这个队友回合交给玩家（而不是 AI 自动行动）
 function shouldManualControlAlly(room, unit) {
+  // v1.0 不死军团永远由 AI 控制，不参与 PVE 队友手动接管
+  if (unit && unit.isLegionSummon) return false;
   if (!room || room.mode !== 'pve' || !room.pve) return false;
   if (room.pve.autoAlly !== false) return false;
   return isPveAllyUnit(room, unit);
@@ -32373,6 +32450,7 @@ function handleEquipSkin(ws, player, data) {
       nkPlaceBlade: nkPlaceBlade, nkPassiveAttack: nkPassiveAttack, nkRecallNearestBlade: nkRecallNearestBlade,
       handleNkLiberationAttack: handleNkLiberationAttack,
       himApplySpellVuln: himApplySpellVuln, himSpawnLegion: himSpawnLegion,
+      despawnHimLegion: despawnHimLegion, cleanupDeadLegions: cleanupDeadLegions,
       himPossessOnDeath: himPossessOnDeath, himOnHostLeave: himOnHostLeave,
       HIM_LEGION_IDS: HIM_LEGION_IDS,
       enterDreadHellDuel: enterDreadHellDuel, exitDreadHellDuelDraw: exitDreadHellDuelDraw,
@@ -32388,6 +32466,10 @@ function handleEquipSkin(ws, player, data) {
       tickPlantedTnts: tickPlantedTnts,
       tickBigRoundEffects: tickBigRoundEffects,
       handleUseCard: handleUseCard,
+      // v1.0 技能方向统一工具（前后端同口径）
+      normalizeSkillDirection: normalizeSkillDirection,
+      skillPerpOffset: skillPerpOffset,
+      tickBladeWaves: tickBladeWaves,
       __characters: CHARACTER_DEFINITIONS
     }
   };

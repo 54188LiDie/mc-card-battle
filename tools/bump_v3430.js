@@ -18,7 +18,7 @@ function replaceInFile(rel, pairs, required) {
 
 const htmlPairs = [
   ['css/battle-v3.css?v=48', 'css/battle-v3.css?v=49'],
-  ['css/pve.css?v=42', 'css/pve.css?v=43'],
+  ['css/pve.css?v=42', 'css/pve.css?v=44'],
   ['v34.29 · 点击检查更新', 'v34.30 · 点击检查更新']
 ];
 const wwwFiles = ['mobile-app/www/index.html', 'mobile-app/android/app/src/main/assets/public/index.html',
@@ -46,8 +46,8 @@ const pairs = [
   ['1.3.243', '1.3.244'],
   ['css/battle-v3.css?v=48', 'css/battle-v3.css?v=49'],
   ['battle-v3.css?v=48', 'battle-v3.css?v=49'],
-  ['css/pve.css?v=42', 'css/pve.css?v=43'],
-  ['pve.css?v=42', 'pve.css?v=43'],
+  ['css/pve.css?v=42', 'css/pve.css?v=44'],
+  ['pve.css?v=42', 'pve.css?v=44'],
   ['v34.29 · 点击检查更新', 'v34.30 · 点击检查更新'],
   ['versionCode 3429', 'versionCode 3430'],
   ['versionName "34.29"', 'versionName "34.30"'],

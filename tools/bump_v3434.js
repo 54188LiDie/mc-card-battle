@@ -18,7 +18,7 @@ function replaceInFile(rel, pairs, required) {
 
 const htmlPairs = [
   ['js/game.js?v=222', 'js/game.js?v=223'],
-  ['js/local-server.js?v=194', 'js/local-server.js?v=195'],
+  ['js/local-server.js?v=194', 'js/local-server.js?v=196'],
   ['js/audio.js?v=31', 'js/audio.js?v=32'],
   ['css/board.css?v=117', 'css/board.css?v=118'],
   ['v34.33 · 点击检查更新', 'v34.34 · 点击检查更新']
@@ -48,8 +48,8 @@ const pairs = [
   ['1.3.247', '1.3.248'],
   ['js/game.js?v=222', 'js/game.js?v=223'],
   ['game.js?v=222', 'game.js?v=223'],
-  ['js/local-server.js?v=194', 'js/local-server.js?v=195'],
-  ['local-server.js?v=194', 'local-server.js?v=195'],
+  ['js/local-server.js?v=194', 'js/local-server.js?v=196'],
+  ['local-server.js?v=194', 'local-server.js?v=196'],
   ['js/audio.js?v=31', 'js/audio.js?v=32'],
   ['audio.js?v=31', 'audio.js?v=32'],
   ['css/board.css?v=117', 'css/board.css?v=118'],

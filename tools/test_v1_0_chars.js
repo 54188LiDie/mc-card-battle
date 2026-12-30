@@ -96,7 +96,7 @@ function mkDuel(meId, foeId) {
   const c = mkDuel('necro_knight');
   const f0 = c.foe.hp;
   T.handleUseSkill(c.room, c.me, { skillId: 'nk_death_blade', targetX: 3, targetY: 2 });
-  report('B1 亡灵之刃：1格地块投刃，格上敌人7伤并标记地块，CD2',
+  report('B1 亡灵之刃：3格内地块投刃，格上敌人7伤并标记地块，CD2',
     f0 - c.foe.hp === 7 && c.state.undeadBlades['3,2'] &&
     c.state.undeadBlades['3,2'].ownerId === c.me.id && c.me.skillCooldowns.nk_death_blade === 2,
     { dmg: f0 - c.foe.hp, blades: Object.keys(c.state.undeadBlades || {}), cd: c.me.skillCooldowns.nk_death_blade });
@@ -187,23 +187,26 @@ function mkDuel(meId, foeId) {
   const c = mkDuel('him_anim');
   c.me.skillCooldowns = {};
   T.handleUseSkill(c.room, c.me, { skillId: 'him_undead_legion' });
-  const sm = (c.state.summons || [])[0];
-  report('C3 不死军团：随机召唤303/NULL/恐惧魔王/死灵骑士，战斗2回合，CD7',
-    !!sm && sm.type === 'undead_legion' && sm.himSummon && sm.turnsLeft === 2 &&
-    T.HIM_LEGION_IDS.includes(sm.legionCharId) && c.me.skillCooldowns.him_undead_legion === 7,
-    sm && { id: sm.id, char: sm.legionCharId, turns: sm.turnsLeft, cd: c.me.skillCooldowns.him_undead_legion });
+  const sm = (c.state.players || []).find(p => p.isLegionSummon);
+  report('C3 不死军团：AI 控制的真实角色（303/NULL零值/恐惧魔王/死灵骑士随机），助战2回合，CD7',
+    !!sm && sm.isAI && sm.legionTurnsLeft === 2 && sm.legionOwnerId === c.me.id &&
+    sm.team === c.me.team && sm.characterId === sm.legionCharId &&
+    T.HIM_LEGION_IDS.includes(sm.legionCharId) &&
+    (c.state._turnOrder || []).includes(c.state.players.indexOf(sm)) &&
+    c.me.skillCooldowns.him_undead_legion === 7,
+    sm && { id: sm.id, char: sm.legionCharId, turns: sm.legionTurnsLeft, cd: c.me.skillCooldowns.him_undead_legion });
 }
 {
   const c = mkDuel('him_anim');
   const sm = T.himSpawnLegion(c.room, c.state, c.me);
   const rev = T.himPossessOnDeath(c.room, c.state, c.me);
-  report('C4 神之意志：阵亡附身不死军团召唤物，宿主+20%基础数值',
+  report('C4 神之意志：阵亡附身不死军团 AI 角色，宿主+20%基础数值',
     rev && sm.himPossessed && c.me.himPendingRevive && !!c.state.himRevive &&
+    c.state.himRevive.hostType === 'legion' &&
     sm.attack === Math.round(DEFS[sm.legionCharId].attack * 1.2),
     { rev, atk: sm.attack, base: DEFS[sm.legionCharId].attack });
-  sm.hp = 0;
-  T.checkSummonDeath(c.room, c.state, sm, null);
-  report('C5 附身召唤物退场 → Him 以20%血量上限复活',
+  T.himOnHostLeave(c.room, c.state, sm);
+  report('C5 附身的不死军团角色退场 → Him 以20%血量上限复活',
     c.me.alive && c.me.hp === Math.round(c.me.maxHp * 0.2) && !c.me.himPendingRevive && !c.state.himRevive,
     { alive: c.me.alive, hp: c.me.hp, expect: Math.round(c.me.maxHp * 0.2) });
 }
@@ -245,7 +248,7 @@ report('E1 前端六处白名单齐备',
   gm.includes("'nk_soul_recall': '回魂引'") && gm.includes("'him_undead_legion': '不死军团'") &&
   gm.includes("skillId === 'nk_death_blade' || skillId === 'nk_phantom_charge' || skillId === 'him_thunder_fall'") &&
   gm.includes("else if (skillId === 'him_thunder_fall') hintText") &&
-  /dread_orb: 1, dread_hand: 1, wg_thunder_strike: 1, nk_death_blade: 1, him_thunder_fall: 1/.test(gm) &&
+  /dread_orb: 1, dread_hand: 1, wg_thunder_strike: 1, nk_death_blade: 3, him_thunder_fall: 1/.test(gm) &&
   /function playNecroHimFx\(ev, d\)/.test(gm));
 
 report('E2 血红黑 / 蓝白闪电特效与状态栏',

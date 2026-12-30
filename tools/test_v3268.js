@@ -21,11 +21,11 @@ const vidNormalOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/videos/gacha_n
 const vidSourceOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/videos/gacha_source.mp4'));
 
 // ============ S 系列：源码断言 ============
-report('S1 版本号 bump（local-server v75 / game v86 / pve v11 / pve.css v11 / style v5 / battle-v3 v12 / sw 1.3.250）',
-  htmlSrc.includes('js/local-server.js?v=195') && htmlSrc.includes('js/game.js?v=224') &&
-  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('css/pve.css?v=43') &&
+report('S1 版本号 bump（local-server v75 / game v86 / pve v11 / pve.css v11 / style v5 / battle-v3 v12 / sw 1.3.251）',
+  htmlSrc.includes('js/local-server.js?v=196') && htmlSrc.includes('js/game.js?v=225') &&
+  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('css/pve.css?v=44') &&
   htmlSrc.includes('css/style.css?v=27') && htmlSrc.includes('css/battle-v3.css?v=50') &&
-  /1.3.250/.test(swSrc));
+  /1.3.251/.test(swSrc));
 
 report('S2 A营暴击强化：普攻 critRate+0.30 / 暴伤 2.0·心流4.0 / 召唤物路径同步',
   /let attackCritRate = 0\.10 \+ 0\.2 \* \(player\.chargeLevel \|\| 0\);[\s\S]{0,120}const aCampCrit = player\.characterId === 'a_camp';[\s\S]{0,60}if \(aCampCrit\) attackCritRate \+= 0\.30;/.test(serverSrc) &&
@@ -43,7 +43,9 @@ report('S3 皮肤精简：SKIN_DEFINITIONS 只留三款贴图皮肤 + sanitizeSk
 
 report('S4 抽卡前置动画：GACHA_INTRO_VIDEOS + doPull/上线好礼接入 + 视频文件在包内',
   pveSrc.includes("normal10: 'videos/gacha_normal10.mp4'") && pveSrc.includes("source: 'videos/gacha_source.mp4'") &&
-  /function doPull\(kind, n\) \{[\s\S]{0,800}playGachaIntroVideo\(kind, n, function \(\) \{[\s\S]{0,200}playGachaCinematic/.test(pveSrc) &&
+  // v1.0 自定义抽取：doPull 增加了批量抽取（>10）跳过前置视频的分支，窗口相应放宽；
+  // 常规十连/本源共鸣仍走 playGachaIntroVideo → playGachaCinematic。
+  /function doPull\(kind, n\) \{[\s\S]{0,1600}playGachaIntroVideo\(kind, n, function \(\) \{[\s\S]{0,200}playGachaCinematic/.test(pveSrc) &&
   /playGachaIntroVideo\('normal', 10, function \(\) \{[\s\S]{0,200}playGachaCinematic\(r\.results, 'normal', function \(\) \{[\s\S]{0,200}上线好礼 · 十连共鸣/.test(pveSrc) &&
   vidNormalOk && vidSourceOk);
 

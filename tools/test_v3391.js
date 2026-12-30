@@ -1,5 +1,5 @@
 // v33.95 专项测试：角色专属普攻特效 + 重击强化 + 特效贴合场景柔化 + Sans 大招图层修复
-// 1. 版本串 board109/battle43/game187 / sw1.3.250 / 页脚 v33.95
+// 1. 版本串 board109/battle43/game187 / sw1.3.251 / 页脚 v33.95
 // 2. 角色专属普攻：SIGIL_GLYPH + atkProfile + spawnSignatureAttack（弧形刀光/sigil钉/柔粒子）
 // 3. 重击强化：spawnHeavyImpact 星爆/双层集中线/冲击环，仅暴击或≥15触发
 // 4. 全部走对象池 fxTake/parkLater + 屏幕空间 --fxm（铁律4）
@@ -25,9 +25,9 @@ const boardCss = fs.readFileSync(path.join(WWW, 'css/board.css'), 'utf8');
 const vfxCss = fs.readFileSync(path.join(WWW, 'css/battle-v3.css'), 'utf8');
 
 // ---------- 源码断言 ----------
-report('S1 版本串 board109/battle43/game187 / sw1.3.250 / 页脚v33.95',
+report('S1 版本串 board109/battle43/game187 / sw1.3.251 / 页脚v33.95',
   htmlSrc.includes('css/board.css?v=118') && htmlSrc.includes('css/battle-v3.css?v=50') &&
-  htmlSrc.includes('js/game.js?v=224') && swSrc.includes('mc-card-battle-v1.3.250') &&
+  htmlSrc.includes('js/game.js?v=225') && swSrc.includes('mc-card-battle-v1.3.251') &&
   htmlSrc.includes('v1.0 · 点击检查更新'));
 
 report('S2 角色专属普攻：SIGIL_GLYPH + atkProfile + spawnSignatureAttack',

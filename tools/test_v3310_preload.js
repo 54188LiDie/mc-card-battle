@@ -33,9 +33,9 @@ const css = fs.readFileSync(path.join(WWW, 'css', 'style.css'), 'utf8');
 
 /* ================= 静态 ================= */
 report('S1 预加载模块已引入 / 版本 bump',
-  html.includes('js/battle-preload.js?v=2') && html.includes('js/game.js?v=224') &&
+  html.includes('js/battle-preload.js?v=2') && html.includes('js/game.js?v=225') &&
   html.includes('fx-engine.js?v=9') && html.includes('css/style.css?v=27') &&
-  sw.includes('mc-card-battle-v1.3.250') && sw.includes('/public/js/battle-preload.js'));
+  sw.includes('mc-card-battle-v1.3.251') && sw.includes('/public/js/battle-preload.js'));
 report('S2 进局加载层使用经验条结构',
   ['battle-xp-fill', 'battle-xp-num', 'battle-status', 'loading-xp-shimmer', 'xp-fill-seg']
     .every(id => html.includes(id)) && !html.includes('game-loading-spinner'));

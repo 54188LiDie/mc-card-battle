@@ -25,9 +25,9 @@ const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'u
 const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 
 /* ==================== S 系列：静态链路 ==================== */
-report('S1 版本 bump（local-server v82 / game v93 / board.css v58 / sw 1.3.250）',
-  htmlSrc.includes('local-server.js?v=195') && htmlSrc.includes('js/game.js?v=224') &&
-  htmlSrc.includes('board.css?v=118') && swSrc.includes('1.3.250'));
+report('S1 版本 bump（local-server v82 / game v93 / board.css v58 / sw 1.3.251）',
+  htmlSrc.includes('local-server.js?v=196') && htmlSrc.includes('js/game.js?v=225') &&
+  htmlSrc.includes('board.css?v=118') && swSrc.includes('1.3.251'));
 
 report('S2 尖牙不再创建 DOM：早退并移除旧元素',
   gameSrc.includes("if (s.type === 'fang') {") &&

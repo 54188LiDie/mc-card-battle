@@ -26,7 +26,7 @@ report('A1 版本串 bump v34.26+',
   /js\/game\.js\?v=(21[6-9]|22[0-9])/.test(html) &&
   /js\/pve\.js\?v=(59|60)/.test(html) &&
   /css\/style\.css\?v=27/.test(html) &&
-  /mc-card-battle-v1\.3\.24[0-9]/.test(sw) &&
+  /mc-card-battle-v1\.3\.2(4[0-9]|5[0-9])/.test(sw) &&
   /v34\.(2[6-9]|3[0-9]) · 点击检查更新|v1\.0 · 点击检查更新/.test(html) &&
   /versionCode 342[6-9]|versionCode 343[0-9]|versionCode 100/.test(gradle) && /versionName "34\.(2[6-9]|3[0-9])"|versionName "1\.0"/.test(gradle));
 

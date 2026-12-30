@@ -18,8 +18,8 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ============ 静态 ============ */
 report('A1 版本串 bump v34.24',
-  /js\/local-server\.js\?v=19[2345]/.test(html) &&
-  /mc-card-battle-v1\.3\.2(3[89]|4[0-9])|mc-card-battle-v1\.3\.250/.test(sw) &&
+  /js\/local-server\.js\?v=19[2-9]/.test(html) &&
+  /mc-card-battle-v1\.3\.2(3[89]|4[0-9])|mc-card-battle-v1\.3\.251/.test(sw) &&
   /v34\.(2[456789]|3[0-9]) · 点击检查更新|v1\.0 · 点击检查更新/.test(html) &&
   /^34\.(2[456789]|3[0-9])\.0$|^1\.0\.0$/.test(pkg.version) && /^34\.(2[456789]|3[0-9])\.0$|^1\.0\.0$/.test(cloudPkg.version) &&
   /versionCode 342[456789]|versionCode 343[0-9]|versionCode 100/.test(gradle) && /versionName "34\.(2[456789]|3[0-9])"|versionName "1\.0"/.test(gradle));

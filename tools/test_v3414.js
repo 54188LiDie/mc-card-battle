@@ -55,7 +55,8 @@ report('A4 服务端：击杀经验范围 + 广播 + 胜负过滤',
   /event: 'brawl_monster_killed'/.test(ls) &&
   /event: 'brawl_exp_gained'/.test(ls) &&
   /event: 'brawl_level_up'/.test(ls) &&
-  /state\.players\.filter\(function \(p\) \{ return p && p\.alive && !p\.isWildMonster; \}\)/.test(ls) &&
+  // v1.0：不死军团 AI 助战角色同样不计入胜负存活人数（追加 && !p.isLegionSummon）
+  /state\.players\.filter\(function \(p\) \{ return p && p\.alive && !p\.isWildMonster( && !p\.isLegionSummon)?; \}\)/.test(ls) &&
   /state\._turnOrderBaseLen \|\| state\.players\.length/.test(ls));
 
 report('A5 前端：商店双栏 / 经验 HUD / 野怪标签与字幕',

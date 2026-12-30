@@ -25,10 +25,10 @@ const htmlSrc = R('mobile-app/www/index.html');
 const swSrc = R('mobile-app/www/sw.js');
 
 /* ============ S 系列：静态 ============ */
-report('S1 版本 bump（local-server 80 / game 91 / pve 15 / pve.css 15 / battle-v3 16 / sw 1.3.250）',
-  htmlSrc.includes('local-server.js?v=195') && htmlSrc.includes('js/game.js?v=224') &&
-  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('pve.css?v=43') &&
-  htmlSrc.includes('battle-v3.css?v=50') && swSrc.includes('1.3.250'));
+report('S1 版本 bump（local-server 80 / game 91 / pve 15 / pve.css 15 / battle-v3 16 / sw 1.3.251）',
+  htmlSrc.includes('local-server.js?v=196') && htmlSrc.includes('js/game.js?v=225') &&
+  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('pve.css?v=44') &&
+  htmlSrc.includes('battle-v3.css?v=50') && swSrc.includes('1.3.251'));
 
 report('S2 前端难度常量与函数（1.30 基础 / 每级 0.012 / 上限 2.40）',
   pveSrc.includes('var HARD_BASE = 1.30, HARD_PER_LEVEL = 0.012, HARD_MAX = 2.40;') &&

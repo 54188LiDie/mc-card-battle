@@ -1,5 +1,5 @@
 // v1.0 版本 bump：双安装包（玩家版强制更新 / 作者工具版不强制更新）+ 账号登录模式
-// game.js?v=223→224、account.js?v=2→3、points.js?v=8→9、sw 1.3.248→1.3.250
+// game.js?v=223→224、account.js?v=2→3、points.js?v=8→9、sw 1.3.248→1.3.251
 // 页脚 v34.34→v1.0；PC&cloud 34.34.0→1.0.0；Android 由 productFlavors 固定 versionCode 100 / versionName 1.0
 // 同时同步历史测试中的版本字面量与转义正则断言（铁律7）
 const fs = require('fs');
@@ -18,7 +18,7 @@ function replaceInFile(rel, pairs, required) {
 }
 
 const htmlPairs = [
-  ['js/game.js?v=223', 'js/game.js?v=224'],
+  ['js/game.js?v=223', 'js/game.js?v=225'],
   ['js/account.js?v=2', 'js/account.js?v=3'],
   ['js/points.js?v=8', 'js/points.js?v=10'],
   ['v34.34 · 点击检查更新', 'v1.0 · 点击检查更新']
@@ -27,7 +27,7 @@ const wwwFiles = ['mobile-app/www/index.html', 'mobile-app/android/app/src/main/
   'desktop-app/www/index.html', 'cloud/www/index.html', 'public/index.html'];
 wwwFiles.forEach(f => replaceInFile(f, htmlPairs, f === 'mobile-app/www/index.html'));
 
-replaceInFile('mobile-app/www/sw.js', [['mc-card-battle-v1.3.248', 'mc-card-battle-v1.3.250']], true);
+replaceInFile('mobile-app/www/sw.js', [['mc-card-battle-v1.3.248', 'mc-card-battle-v1.3.251']], true);
 ['mobile-app/android/app/src/main/assets/public', 'desktop-app/www', 'cloud/www', 'public'].forEach(d => {
   const src = path.join(ROOT, 'mobile-app/www/sw.js');
   const dst = path.join(ROOT, d, 'sw.js');
@@ -40,10 +40,10 @@ replaceInFile('tools/build_cloud_bundle.py', [['"version": "34.34.0"', '"version
 
 // 历史测试纯文本字面量同步
 const pairs = [
-  ['mc-card-battle-v1.3.248', 'mc-card-battle-v1.3.250'],
+  ['mc-card-battle-v1.3.248', 'mc-card-battle-v1.3.251'],
   ['1\\.3\\.248', '1\\.3\\.249'],
-  ['js/game.js?v=223', 'js/game.js?v=224'],
-  ['game.js?v=223', 'game.js?v=224'],
+  ['js/game.js?v=223', 'js/game.js?v=225'],
+  ['game.js?v=223', 'game.js?v=225'],
   ['game\\.js\\?v=223', 'game\\.js\\?v=224'],
   ['js/account.js?v=2', 'js/account.js?v=3'],
   ['account.js?v=2', 'account.js?v=3'],
@@ -70,7 +70,7 @@ fs.readdirSync(path.join(ROOT, 'tools')).forEach(f => {
     if (/1\\\.0/.test(body)) return m;
     return '/' + body + '|v1\\.0 · 点击检查更新/';
   });
-  // sw 缓存正则仅覆盖 v1.3.2x（<200）时补 1.3.250
+  // sw 缓存正则仅覆盖 v1.3.2x（<200）时补 1.3.251
   ns = ns.replace(/\/(mc-card-battle-v1\\\.3\\\.[^/\n]*)\//g, function (m, body) {
     if (/2\[0-9\]\[0-9\]|249|24\[0-9\]|2\[5-9\]|3\[0-9\]|\[3-9\]\[0-9\]/.test(body)) return m;
     return '/' + body + '|mc-card-battle-v1\\.3\\.249/';

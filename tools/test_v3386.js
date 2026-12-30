@@ -27,7 +27,7 @@ const genSrc = fs.readFileSync(path.join(ROOT, 'tools', 'gen_points_code_v3386.j
 
 /* ============ 版本与资源 ============ */
 report('VER v33.95 版本串五端一致',
-  sw.includes('mc-card-battle-v1.3.250') &&
+  sw.includes('mc-card-battle-v1.3.251') &&
   html.includes('js/points.js?v=10') && html.includes('css/style.css?v=27') &&
   html.includes('js/account.js?v=3') && html.includes('v1.0 · 点击检查更新') &&
   /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) && cloudPkg.version === '1.0.0' &&

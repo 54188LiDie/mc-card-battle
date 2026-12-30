@@ -31,8 +31,8 @@ const pkg = JSON.parse(read('package.json'));
 check('VER package.json 34.15.0', pkg.version === '34.15.0');
 check('VER SW v1.3.248', sw.includes('mc-card-battle-v1.3.248'));
 check('VER 全部资源 query',
-  idx.includes('game.js?v=202') && idx.includes('local-server.js?v=195') &&
-  idx.includes('pve.js?v=60') && idx.includes('pve.css?v=43') &&
+  idx.includes('game.js?v=202') && idx.includes('local-server.js?v=196') &&
+  idx.includes('pve.js?v=60') && idx.includes('pve.css?v=44') &&
   idx.includes('board.css?v=118') && idx.includes('battle-v3.css?v=50') && idx.includes('style.css?v=13') &&
   idx.includes('audio.js?v=32') && idx.includes('daily.js?v=6'));
 

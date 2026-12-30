@@ -23,8 +23,8 @@ const htmlSrc = fs.readFileSync(path.join(WWW, 'index.html'), 'utf8');
 const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 // ---------- 源码断言 ----------
-report('S1 版本串 local-server?v=169 / sw 1.3.250 / 页脚 v33.95',
-  htmlSrc.includes('js/local-server.js?v=195') && swSrc.includes('mc-card-battle-v1.3.250') &&
+report('S1 版本串 local-server?v=169 / sw 1.3.251 / 页脚 v33.95',
+  htmlSrc.includes('js/local-server.js?v=196') && swSrc.includes('mc-card-battle-v1.3.251') &&
   htmlSrc.includes('v1.0 · 点击检查更新'));
 report('S2 卡牌成长函数与常量存在',
   ['cardDamageAtkMul', 'cardShieldArmorMul', 'scaleCardDamage', 'scaleCardShield',

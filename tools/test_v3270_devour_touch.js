@@ -20,8 +20,8 @@ const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 const cssSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/css/board.css'), 'utf8');
 
 // ============ S 系列：静态断言 ============
-report('S1 版本号 bump（js/game.js?v=224 / sw 1.3.250）',
-  htmlSrc.includes('js/game.js?v=224') && swSrc.includes('1.3.250'));
+report('S1 版本号 bump（js/game.js?v=225 / sw 1.3.251）',
+  htmlSrc.includes('js/game.js?v=225') && swSrc.includes('1.3.251'));
 
 report('S2 前提确认：棋子默认不可命中（.pieces-layer pointer-events:none，仅 .targetable 可点）',
   cssSrc.includes('.pieces-layer {') && /\.pieces-layer \{[^}]*pointer-events: none;/.test(cssSrc) &&

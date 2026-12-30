@@ -1,12 +1,13 @@
 ﻿// Service Worker - 我的世界·卡牌对战 PWA
 // 缓存静态资源，支持离线加载界面，安装为独立应用
 
-const CACHE_NAME = 'mc-card-battle-v1.3.250';
+const CACHE_NAME = 'mc-card-battle-v1.3.251';
 const STATIC_ASSETS = [
   '/',
   '/public/index.html',
   '/public/css/style.css',
   '/public/css/board.css',
+  '/public/css/ui-comfort.css',
   '/public/css/mobile.css',
   '/public/js/game.js',
   '/public/js/keybinds.js',

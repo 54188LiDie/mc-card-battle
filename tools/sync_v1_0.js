@@ -6,8 +6,8 @@ const SRC = path.join(ROOT, 'mobile-app', 'www');
 
 const FILES = [
   'index.html', 'sw.js',
-  'js/game.js', 'js/points.js', 'js/daily.js', 'js/account.js',
-  'js/local-server.js', 'js/audio.js', 'css/board.css',
+  'js/game.js', 'js/points.js', 'js/daily.js', 'js/account.js', 'js/pve.js',
+  'js/local-server.js', 'js/audio.js', 'css/board.css', 'css/pve.css', 'css/ui-comfort.css',
   'images/necro_knight.webp', 'images/him_anim.webp'
 ];
 const MIRRORS = [

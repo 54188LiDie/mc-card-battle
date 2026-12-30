@@ -1,4 +1,4 @@
-// v1.0 历史断言最终同步：sw 1.3.250、AI池追加角色、versionCode 100、NATIVE_REV 2、HP 特例新角色
+// v1.0 历史断言最终同步：sw 1.3.251、AI池追加角色、versionCode 100、NATIVE_REV 2、HP 特例新角色
 const fs = require('fs');
 const path = require('path');
 const DIR = path.join(__dirname);
@@ -7,8 +7,8 @@ fs.readdirSync(DIR).filter(f => /^test_.*\.js$/.test(f)).forEach(f => {
   const p = path.join(DIR, f);
   let s = fs.readFileSync(p, 'utf8');
   let ns = s;
-  // 1) sw 1.3.248 -> 1.3.250（纯文本字面量）
-  ns = ns.split('1.3.248').join('1.3.250');
+  // 1) sw 1.3.248 -> 1.3.251（纯文本字面量）
+  ns = ns.split('1.3.248').join('1.3.251');
   // 2) AI_CHAR_POOL 尾部允许追加任意新角色
   ns = ns.split("(, 'time_traveler')?\\]").join("(, 'time_traveler')?(, '[a-z_0-9]+')*\\]");
   ns = ns.split("(, 'time_traveler')?]").join("(, 'time_traveler')?(, '[a-z_0-9]+')*]");

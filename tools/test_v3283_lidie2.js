@@ -114,10 +114,10 @@ report('S14 v32.86 剑气特效方向修复：旋转走 --l2ang 变量不被动�
 
 report('S12 v32.84 前端清理：不再引用 lidie2Charges 充能显示',
   !/lidie2Charges|isL2Minor|l2Charges/.test(gameSrc) &&
-  htmlSrc.includes('js/game.js?v=224') &&
-  htmlSrc.includes('js/local-server.js?v=195') &&
+  htmlSrc.includes('js/game.js?v=225') &&
+  htmlSrc.includes('js/local-server.js?v=196') &&
   htmlSrc.includes('css/board.css?v=118') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.250'"));
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.251'"));
 
 
 /* ==================== 运行时 ==================== */

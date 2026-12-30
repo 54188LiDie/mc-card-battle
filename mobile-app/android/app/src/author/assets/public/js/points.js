@@ -7,7 +7,7 @@
  *    tools/gen_points_code_v3386.js 生成一次性兑换码，玩家在游戏内核销到账。
  * 3. 未成年人禁止充值：每次下单前必须申报出生年份并勾选已满 18 周岁承诺；
  *    未满 18 周岁直接拒绝，且内置完整法规告示。
- * 4. 点券用途：PVP 模式兑换 PVP 绿宝石（角色 / 皮肤商店），
+ * 4. 点券用途：PVP 模式兑换 PVP 绿宝石（角色 / 皮肤商店）与战令勋章（10点券=1勋章），
  *    PVE 模式兑换 PVE 绿宝石 / 钻石（共鸣）。v33.88 起 PVE 角色只能共鸣获取，
  *    点券中心不再展示 PVE 角色直购界面（底层接口保留给历史测试兼容）。
  * 5. v33.87：绿宝石按 1 点券 = 100 兑换；传说英雄定价 50 点券；
@@ -57,7 +57,10 @@
     { id: 'matTpl1', points: 5, gain: 2, target: 'pveMat', matId: 'tpl1', label: '锻造模板 ×2', desc: '突破材料' },
     { id: 'matTpl2', points: 8, gain: 2, target: 'pveMat', matId: 'tpl2', label: '2阶锻造模板 ×2', desc: '高阶突破材料' },
     { id: 'pvp50', points: 50, gain: 5000, target: 'pvpGem', label: 'PVP 绿宝石 ×5000', desc: '角色商店 / 皮肤商店' },
-    { id: 'pvp200', points: 200, gain: 20000, target: 'pvpGem', label: 'PVP 绿宝石 ×20000', desc: '按新人首单优惠可更快攒齐' }
+    { id: 'pvp200', points: 200, gain: 20000, target: 'pvpGem', label: 'PVP 绿宝石 ×20000', desc: '按新人首单优惠可更快攒齐' },
+    // v1.0 PVP 点券兑换战令勋章（10 点券 = 1 勋章，与 6★ 传说角色 60 点券 / 6 勋章定价对齐）
+    { id: 'pvp_medal1', points: 10, gain: 1, target: 'pvpMedal', label: '战令勋章 ×1', desc: '战令商店兑换传说角色 / 皮肤' },
+    { id: 'pvp_medal5', points: 50, gain: 5, target: 'pvpMedal', label: '战令勋章 ×5', desc: '10点券=1勋章 · 批量兑换' }
   ];
 
   // 传说英雄（6★/legendary）约 50 点券；其余品质按阶梯下调，保持稀有度递增
@@ -242,12 +245,17 @@
   function exchange(exchangeId) {
     var ex = EXCHANGES.find(function (e) { return e.id === exchangeId; });
     if (!ex) return { ok: false, error: '兑换项不存在' };
+    if (ex.target === 'pvpMedal' && !(global.DailyQuest && global.DailyQuest.grantMedals)) {
+      return { ok: false, error: '战令模块未加载，无法兑换勋章' };
+    }
     var paid = spend(ex.points, ex.label);
     if (!paid.ok) return paid;
     var gain = ex.gain;
     if (ex.target === 'pvpGem') {
       var cur = parseInt(localStorage.getItem('mc_gems'), 10) || 0;
       localStorage.setItem('mc_gems', String(cur + gain));
+    } else if (ex.target === 'pvpMedal') {
+      global.DailyQuest.grantMedals(gain);
     } else {
       var st = global.PVE && global.PVE.state && global.PVE.state();
       if (!st) return { ok: false, error: 'PVE 存档未加载，无法兑换' };
@@ -484,12 +492,12 @@
     function renderShop(d) {
       var isPve = scope === 'pve';
       var title = isPve ? 'PVE 点券兑换' : 'PVP 点券兑换';
-      var tip = isPve ? '共用余额 · 绿宝石 / 钻石 / 升级经验 / 突破材料' : '共用余额 · 兑换后可在 PVP 角色 / 皮肤商店使用';
+      var tip = isPve ? '共用余额 · 绿宝石 / 钻石 / 升级经验 / 突破材料' : '共用余额 · 绿宝石 / 战令勋章';
       var h = '<div class="pts-section-title">' + title + ' <span>' + tip + '</span></div><div class="pts-exchange">';
       var list = EXCHANGES.filter(function (e) {
         return isPve
           ? (e.target === 'pveGem' || e.target === 'pveDia' || e.target === 'pveExp' || e.target === 'pveMat')
-          : e.target === 'pvpGem';
+          : (e.target === 'pvpGem' || e.target === 'pvpMedal');
       });
       list.forEach(function (e) {
         h += '<button class="pts-ex" onclick="PointsUI.doExchange(\'' + e.id + '\')"><b>' + e.label + '</b><span>' + e.points + ' 点券</span><small>' + e.desc + '</small></button>';
@@ -501,6 +509,7 @@
       } else {
         h += '<button class="pts-mini" onclick="PointsUI.gotoCharShop()">前往 PVP 角色商店</button>';
         h += '<button class="pts-mini" onclick="PointsUI.gotoPvpSkinShop()">前往 PVP 皮肤商店</button>';
+        h += '<button class="pts-mini" onclick="PointsUI.gotoPvpPass()">前往 PVP 战令</button>';
         // v33.97 PVP 点券直购传说角色（当前：李蝶一号 60 点券）
         var owned = ownedPvpChars();
         Object.keys(PVP_CHAR_POINT_PRICE).forEach(function (cid) {
@@ -634,7 +643,8 @@
     function doExchange(id) {
       var r = exchange(id);
       var label = r.ok && r.target === 'pveMat' ? (MAT_LABEL[r.matId] || r.matId)
-        : (r.ok && r.target === 'pveExp' ? '经验' : '游戏内货币');
+        : (r.ok && r.target === 'pveExp' ? '经验'
+          : (r.ok && r.target === 'pvpMedal' ? '战令勋章' : '游戏内货币'));
       setMsg(r.ok ? '兑换成功：获得 ' + r.gain + ' ' + label + '。' : r.error);
       render();
       toast(r.ok ? '✅ 兑换成功' : r.error);
@@ -677,6 +687,11 @@
       try { window.showPvpMode && window.showPvpMode(); } catch (e) {}
       try { window.showSkinShop && window.showSkinShop('pvp'); } catch (e) { toast('请前往 PVP 皮肤商店'); }
     }
+    function gotoPvpPass() {
+      close();
+      try { window.DailyQuestUI && window.DailyQuestUI.open && window.DailyQuestUI.open(); } catch (e) {}
+      try { window.DailyQuestUI && window.DailyQuestUI.switchTab && window.DailyQuestUI.switchTab('pvp'); } catch (e) {}
+    }
 
     return {
       open: open, close: close, setTab: setTab, render: render, currentScope: currentScope,
@@ -685,6 +700,7 @@
       doGenerateAuthorCode: doGenerateAuthorCode, fillAuthorOrder: fillAuthorOrder,
       selectPkg: selectPkg, doRedeem: doRedeem,
       doExchange: doExchange, doBuyChar: doBuyChar, doBuyPvpChar: doBuyPvpChar, copy: copy, copyOrder: copyOrder,
+      gotoPvpPass: gotoPvpPass,
       gotoGacha: gotoGacha, gotoCharShop: gotoCharShop, gotoPvpSkinShop: gotoPvpSkinShop
     };
   })();

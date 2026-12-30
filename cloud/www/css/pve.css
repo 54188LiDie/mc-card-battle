@@ -1068,6 +1068,73 @@
 }
 .pve-btn-gacha.pve-gacha-free small { color: #ffe6a8; }
 
+/* ============ v1.0 自定义抽取数量（简洁整齐的档位控件） ============ */
+.pve-custom-pull {
+  margin: 12px 0 2px;
+  padding: 12px 13px;
+  border-radius: 13px;
+  border: 1px solid rgba(150, 120, 230, 0.4);
+  background: linear-gradient(160deg, rgba(48, 36, 84, 0.94), rgba(28, 22, 54, 0.94));
+}
+.pve-custom-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 8px; margin-bottom: 10px;
+}
+.pve-custom-title { font-size: 13px; font-weight: 900; color: #e8dcff; letter-spacing: .5px; }
+.pve-custom-cost { font-size: 11px; font-weight: 700; color: #b9a8dd; }
+.pve-custom-row { display: flex; align-items: center; gap: 8px; }
+.pve-pull-presets { display: flex; flex: 1; flex-wrap: wrap; gap: 6px; }
+.pve-pull-preset {
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(150, 120, 230, 0.5);
+  background: rgba(88, 64, 152, 0.5);
+  color: #e0d4ff;
+  font-size: 11px; font-weight: 800;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.pve-pull-preset.on {
+  border-color: rgba(255, 200, 87, 0.9);
+  background: linear-gradient(180deg, #a8781e, #5e4210);
+  color: #fff3d0;
+}
+.pve-pull-count-label { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #b9a8dd; font-weight: 700; }
+.pve-pull-count {
+  width: 70px; padding: 6px 7px;
+  border-radius: 9px; text-align: center;
+  border: 1px solid rgba(150, 120, 230, 0.6);
+  background: rgba(18, 14, 36, 0.9);
+  color: #fff; font-size: 13px; font-weight: 900;
+}
+.pve-custom-tip { margin-top: 8px; font-size: 10.5px; color: #9a8cc0; font-weight: 600; }
+.pve-btn-gacha-custom {
+  grid-column: 1 / -1;
+  flex-direction: row; justify-content: center; gap: 10px;
+  padding: 9px 8px; font-size: 13px;
+  border-color: rgba(120, 200, 255, 0.55);
+  background: linear-gradient(180deg, #2d5f86, #1b3d5c);
+  box-shadow: none;
+}
+.pve-btn-gacha-custom small { font-size: 11px; color: #cbeaff; }
+
+/* 批量共鸣聚合结果 */
+.pve-pull-bulk .pve-pull-summary {
+  margin: 10px 0; padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(20, 16, 40, 0.65);
+  border: 1px solid rgba(150, 120, 230, 0.3);
+}
+.pve-pull-sum-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 4px 0; font-size: 12px;
+}
+.pve-pull-sum-row > span { color: #a99cc8; font-weight: 700; flex: 0 0 auto; }
+.pve-pull-sum-row > b { color: #f1eaff; font-weight: 800; text-align: right; }
+.pve-pull-sum-row > b i { font-style: normal; margin-left: 8px; font-weight: 900; }
+.pve-pull-sum-label { margin: 12px 0 6px; font-size: 12px; color: #cbb9ff; font-weight: 800; }
+.pve-pull-bulk .pve-pull-grid { max-height: 46vh; overflow-y: auto; }
+
 /* 本源共鸣（钻石） */
 .pve-source-box {
   margin-top: 12px;

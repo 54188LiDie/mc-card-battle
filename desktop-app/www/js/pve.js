@@ -3848,10 +3848,32 @@
     return res;
   }
 
+  /* v1.0 自定义抽取数量：支持百抽 / 千抽等任意 1~MAX_PULL_COUNT 次共鸣。
+     计费线性（单价 × 次数），与历史 1 抽 / 十连的 10 / 100 完全一致；
+     免费共鸣次数须整体覆盖本次抽取才生效（不混合扣费，沿用 v32.88 语义）。 */
+  var MAX_PULL_COUNT = 5000;
+  var PULL_PRESETS = [10, 50, 100, 500, 1000];
+  var customPullCount = 100;
+
+  function clampPullCount(n) {
+    n = Math.floor(Number(n));
+    if (!isFinite(n) || n < 1) return 1;
+    return Math.min(MAX_PULL_COUNT, n);
+  }
+  function setPullCount(n) {
+    customPullCount = clampPullCount(n);
+    if (currentTab === 'gacha') renderGacha();
+    return customPullCount;
+  }
+  function getPullCount() { return customPullCount; }
+  function pullCost(kind, n) {
+    return clampPullCount(n) * (kind === 'source' ? DIA_COST : GEM_COST);
+  }
+
   function pull(kind, n, opts) {
     var s = state();
     opts = opts || {};
-    n = n === 10 ? 10 : 1;
+    n = clampPullCount(n);
     var isSource = kind === 'source';
     var isWeapon = kind === 'weapon'; // v32.93 神兵池：独立武器池 + 独立保底
     var isGear = kind === 'gear';     // v34.04 装备共鸣：独立护甲池 + 独立保底
@@ -3863,7 +3885,7 @@
       if (useFree) {
         s.freePulls -= n;
       } else {
-        var cost = isSource ? (n === 10 ? DIA_COST_10 : DIA_COST) : (n === 10 ? GEM_COST_10 : GEM_COST);
+        var cost = pullCost(kind, n);
         var have = isSource ? s.diamonds : s.emeralds;
         if (have < cost) {
           return {
@@ -5935,6 +5957,16 @@
   /* ============================================================
      共鸣界面
      ============================================================ */
+  function customPullButton(kind, label) {
+    var isSource = kind === 'source';
+    var cost = pullCost(kind, customPullCount);
+    var cur = isSource ? '钻石' : '绿宝石';
+    var freeOk = kind === 'normal' && (state().freePulls || 0) >= customPullCount;
+    return '<button class="pve-btn pve-btn-gacha pve-btn-gacha-custom" onclick="PVE.pullCustom(\'' + kind + '\')">' +
+      '<span>' + label + ' ' + customPullCount + ' 连</span>' +
+      '<small>' + (freeOk ? '免费 · 剩 ' + state().freePulls : cur + ' ' + cost) + '</small></button>';
+  }
+
   function renderGacha() {
     var box = $('pve-tab-gacha');
     if (!box) return;
@@ -5956,6 +5988,19 @@
       '<div class="pve-pity-item"><div class="pve-pity-label">六星保底</div><div class="pve-pity-bar red"><i style="width:' + Math.min(100, s.pity.p91 / 91 * 100) + '%"></i></div><div class="pve-pity-num">' + s.pity.p91 + '/91</div></div>' +
       '</div>';
 
+    // v1.0 自定义抽取数量：一个档位控件供四个共鸣池共用（简洁、避免重复控件）
+    html += '<div class="pve-custom-pull">' +
+      '<div class="pve-custom-head"><span class="pve-custom-title">自定义抽取数量</span>' +
+      '<span class="pve-custom-cost">绿宝石 ' + pullCost('normal', customPullCount) + ' / 钻石 ' + pullCost('source', customPullCount) + '</span></div>' +
+      '<div class="pve-custom-row"><div class="pve-pull-presets">' +
+      PULL_PRESETS.map(function (p) {
+        var lab = p === 100 ? '百抽' : p === 1000 ? '千抽' : p + ' 连';
+        return '<button class="pve-pull-preset' + (p === customPullCount ? ' on' : '') + '" onclick="PVE.setPullCount(' + p + ')">' + lab + '</button>';
+      }).join('') +
+      '</div><label class="pve-pull-count-label"><input id="pve-pull-count" class="pve-pull-count" type="number" min="1" max="' + MAX_PULL_COUNT + '" value="' + customPullCount + '" onchange="PVE.setPullCount(this.value)"><span>次</span></label></div>' +
+      '<div class="pve-custom-tip">1–' + MAX_PULL_COUNT + ' 次自由填写 · 单价 10 · 批量抽取自动聚合结果</div>' +
+      '</div>';
+
     // v32.88 免费共鸣次数（兑换码赠送）
     var free = (typeof s.freePulls === 'number' && s.freePulls > 0) ? s.freePulls : 0;
     if (free > 0) {
@@ -5970,6 +6015,7 @@
     html += '<div class="pve-gacha-actions">' +
       '<button class="pve-btn pve-btn-gacha' + (free >= 1 ? ' pve-gacha-free' : '') + '" onclick="PVE.pullGem(1)"><span>共鸣</span><small>' + (free >= 1 ? '免费 · 剩 ' + free : '绿宝石 ' + GEM_COST) + '</small></button>' +
       '<button class="pve-btn pve-btn-gacha pve-btn-gacha10' + (free >= 10 ? ' pve-gacha-free' : '') + '" onclick="PVE.pullGem(10)"><span>十连共鸣</span><small>' + (free >= 10 ? '免费 · 剩 ' + free : '绿宝石 ' + GEM_COST_10) + '</small></button>' +
+      customPullButton('normal', '普通') +
       '</div>';
 
     html += '<div class="pve-source-box">' +
@@ -5981,6 +6027,7 @@
       '<div class="pve-gacha-actions">' +
       '<button class="pve-btn pve-btn-gacha pve-btn-source" onclick="PVE.pullDia(1)"><span>本源共鸣</span><small>钻石 ' + DIA_COST + '</small></button>' +
       '<button class="pve-btn pve-btn-gacha pve-btn-source pve-btn-gacha10" onclick="PVE.pullDia(10)"><span>十连本源</span><small>钻石 ' + DIA_COST_10 + '</small></button>' +
+      customPullButton('source', '本源') +
       '</div></div>';
 
     // v32.93 神兵共鸣：独立武器池；v34.04 起护甲从神兵池分离，神兵池只出武器
@@ -6001,6 +6048,7 @@
       '<div class="pve-gacha-actions">' +
       '<button class="pve-btn pve-btn-gacha pve-btn-weapon" onclick="PVE.pullWeapon(1)"><span>神兵共鸣</span><small>绿宝石 ' + GEM_COST + '</small></button>' +
       '<button class="pve-btn pve-btn-gacha pve-btn-weapon pve-btn-gacha10" onclick="PVE.pullWeapon(10)"><span>十连神兵</span><small>绿宝石 ' + GEM_COST_10 + '</small></button>' +
+      customPullButton('weapon', '神兵') +
       '</div></div>';
 
     // v34.04 装备共鸣：独立护甲池 + 独立保底（与神兵/武器分离）
@@ -6020,9 +6068,10 @@
       '<div class="pve-gacha-actions">' +
       '<button class="pve-btn pve-btn-gacha pve-btn-weapon" onclick="PVE.pullGear(1)"><span>装备共鸣</span><small>绿宝石 ' + GEM_COST + '</small></button>' +
       '<button class="pve-btn pve-btn-gacha pve-btn-weapon pve-btn-gacha10" onclick="PVE.pullGear(10)"><span>十连装备</span><small>绿宝石 ' + GEM_COST_10 + '</small></button>' +
+      customPullButton('gear', '装备') +
       '</div></div>';
 
-    html += '<div class="pve-tip">十连共鸣必出四星以上；累计 67 次必出五星；91 次必出六星角色。⚔️ 神兵共鸣是独立武器池：只出武器，独立保底（10/67/91），不消耗免费共鸣次数。🛡️ v34.04 装备共鸣是独立护甲池：只出护甲，独立保底（10/67/91），与神兵池分开。重复角色获得潜能（每层技能伤害+8%，最高5层）：每次重复额外获得经验（4★2 / 5★6 / 6★10）。重复武器自动锻造（最高5级），满级折算1绿宝石；多余武器与护甲可在角色页单件卖出或一键出售（3/4★）。护甲每级 +2% 生命、每 5 级 +3 护甲，可升级与突破；重复护甲觉醒潜能（每层甲+3血+5%，满5层减伤10%）。饰品由副本掉落，每角色可装备2件，提供攻击/生命/护甲/暴击等基础属性与专属词条。' +
+    html += '<div class="pve-tip">🆕 自定义抽取数量：可输入 1–' + MAX_PULL_COUNT + ' 次，支持百抽 / 千抽，单价 10，批量结果自动聚合展示。十连共鸣必出四星以上；累计 67 次必出五星；91 次必出六星角色。⚔️ 神兵共鸣是独立武器池：只出武器，独立保底（10/67/91），不消耗免费共鸣次数。🛡️ v34.04 装备共鸣是独立护甲池：只出护甲，独立保底（10/67/91），与神兵池分开。重复角色获得潜能（每层技能伤害+8%，最高5层）：每次重复额外获得经验（4★2 / 5★6 / 6★10）。重复武器自动锻造（最高5级），满级折算1绿宝石；多余武器与护甲可在角色页单件卖出或一键出售（3/4★）。护甲每级 +2% 生命、每 5 级 +3 护甲，可升级与突破；重复护甲觉醒潜能（每层甲+3血+5%，满5层减伤10%）。饰品由副本掉落，每角色可装备2件，提供攻击/生命/护甲/暴击等基础属性与专属词条。' +
       '<br>🆕 v32.94 新增 6★神兵：寰宇支配之剑（大招后3次必暴击）、炼狱弑神刀（技能火伤+已损血量，燃烧目标×2）、血影刀（双形态：镰刀范围流血／大招切太刀技能+20%）、阎魔刀（额外技能槽 斩/刺/挑 + 虚无刀界等连招特殊技，需攒技力）；6★护甲：疾影鞋／极光铠／雷炎／守夜人斗篷／崅炎重铠，均带专属战斗词条。' +
       '<br>🆕 v32.97 新增 6★神兵：裁决（技能吸血30%+技能伤害20%，命中使目标回血-30%）、远古法典（技能伤害50%+每10点技能伤害叠4%，最高10层）、守城重弓（+15攻击/射程+2/无视75%护甲）、绿宝石法球（+50%生命/治疗护盾效率+40%）、复苏之杖（+3攻击/治疗额外回复目标10%生命）。' +
       '<br>🎟️ 活动兑换码「<b>李蝶100米</b>」可直接领取 <b>100 次免费共鸣</b>（右上角 🎟️ 兑换；仅限普通共鸣）；首次进入 GOS 即赠 <b>100 经验</b>。</div>';
@@ -6034,26 +6083,36 @@
   function pullDia(n) { doPull('source', n); }
   function pullWeapon(n) { doPull('weapon', n); } // v32.93 独立武器池
   function pullGear(n) { doPull('gear', n); }     // v34.04 独立装备（护甲）池
+  // v1.0 自定义数量：四个共鸣池共用同一档位，避免每个池重复一套控件
+  function pullCustom(kind) { doPull(kind, customPullCount); }
 
   function doPull(kind, n) {
+    n = clampPullCount(n);
     var r = pull(kind, n);
     if (!r.ok) {
       var msg = r.err + '（需要 ' + r.need + '，现有 ' + r.have + '）';
       if (r.freePulls > 0 && kind === 'normal') {
-        msg += ' · 还有 ' + r.freePulls + ' 次免费共鸣' + (n === 10 ? '，可先单抽用掉' : '');
+        msg += ' · 还有 ' + r.freePulls + ' 次免费共鸣' + (n > 1 ? '，可先用较小档位消耗' : '');
       }
       toast(msg);
       return;
     }
     if (r.freeUsed) toast('已消耗 ' + r.freeUsed + ' 次免费共鸣，剩余 ' + r.freeLeft + ' 次');
+    var best = r.results.map(function (x) { return x.star; }).sort(function (a, b) { return b - a; })[0];
+    var finishPull = function () {
+      showPullResult(r.results, kind, null, best);
+      updateWalletUI();
+      if (currentTab === 'gacha') renderGacha();
+    };
+    // v1.0 批量抽取（>10 次）：跳过前置视频，仅在出 5★/6★ 时播一次高星 CG，避免百抽/千抽长时间等待
+    if (n > 10) {
+      if (best >= 5) playGachaCinematic(r.results, kind, finishPull);
+      else finishPull();
+      return;
+    }
     // v32.68 前置动画：普通十连/本源共鸣先播全屏视频，播完（或跳过）再进结果 CG
     playGachaIntroVideo(kind, n, function () {
-      playGachaCinematic(r.results, kind, function () {
-        var best = r.results.map(function (x) { return x.star; }).sort(function (a, b) { return b - a; })[0];
-        showPullResult(r.results, kind, null, best);
-        updateWalletUI();
-        if (currentTab === 'gacha') renderGacha();
-      });
+      playGachaCinematic(r.results, kind, finishPull);
     });
   }
 
@@ -6206,13 +6265,74 @@
     _cineTimer = setTimeout(finish, dur);
   }
 
+  /* v1.0 批量共鸣结果：百抽/千抽时不再渲染上千张卡片，改为聚合统计 + 高星亮点 */
+  var PULL_RESULT_CARD_LIMIT = 20;
+  function bulkPullSummary(results) {
+    var stars = { 3: 0, 4: 0, 5: 0, 6: 0 }, kinds = { char: 0, weapon: 0, gear: 0 };
+    var fresh = { char: 0, weapon: 0, gear: 0 }, dup = 0, exp = 0, gem = 0, potential = 0;
+    results.forEach(function (x) {
+      stars[x.star] = (stars[x.star] || 0) + 1;
+      var k = x.kind || 'char';
+      kinds[k] = (kinds[k] || 0) + 1;
+      if (x.dup) {
+        dup++;
+        if (x.converted > 0) {
+          if (x.cur === 'exp' || x.potentialGot) exp += x.converted;
+          else if (x.cur === 'emerald') gem += x.converted;
+        }
+        if (x.potentialGot) potential++;
+      } else fresh[k] = (fresh[k] || 0) + 1;
+    });
+    return { stars: stars, kinds: kinds, fresh: fresh, dup: dup, exp: exp, gem: gem, potential: potential };
+  }
+
+  function showBulkPullResult(results, kind, titleOverride, bestStar) {
+    var sm = bulkPullSummary(results);
+    var cls = bestStar >= 6 ? 'six' : bestStar >= 5 ? 'five' : bestStar >= 4 ? 'four' : 'three';
+    var title = titleOverride || (bestStar >= 6 ? '🌟 星辉降临！' : bestStar >= 5 ? '✨ 金色共鸣！' : '共鸣结果');
+    var kindName = kind === 'source' ? '本源共鸣' : kind === 'weapon' ? '神兵共鸣' : kind === 'gear' ? '装备共鸣' : '普通共鸣';
+    var html = '<div class="pve-pull-wrap ' + cls + ' pve-pull-bulk">';
+    html += '<div class="pve-pull-title">' + title + '</div>';
+    html += '<div class="pve-pull-kind">' + kindName + ' · ' + results.length + ' 次</div>';
+    html += '<div class="pve-pull-summary">';
+    html += '<div class="pve-pull-sum-row"><span>星级分布</span><b>' +
+      [6, 5, 4, 3].map(function (st) { return '<i style="color:' + (STAR_COLOR[st] || '#888') + '">' + st + '★ ' + (sm.stars[st] || 0) + '</i>'; }).join('') +
+      '</b></div>';
+    html += '<div class="pve-pull-sum-row"><span>新增获得</span><b>角色 ' + sm.fresh.char + ' · 武器 ' + sm.fresh.weapon + ' · 护甲 ' + sm.fresh.gear + '</b></div>';
+    html += '<div class="pve-pull-sum-row"><span>重复转化</span><b>' + sm.dup + ' 件' +
+      (sm.potential ? ' · 潜能 +' + sm.potential : '') +
+      (sm.exp ? ' · 经验 +' + sm.exp : '') +
+      (sm.gem ? ' · 绿宝石 +' + sm.gem : '') + '</b></div>';
+    html += '</div>';
+    // 亮点：优先 6★/5★、新获得，最多 12 张
+    var highlights = results.slice().sort(function (a, b) {
+      return (b.star - a.star) || ((a.dup ? 1 : 0) - (b.dup ? 1 : 0));
+    }).slice(0, 12);
+    html += '<div class="pve-pull-sum-label">高星亮点' + (highlights.length < results.length ? '（全部收益已入账）' : '') + '</div>';
+    html += '<div class="pve-pull-grid">';
+    highlights.forEach(function (x) {
+      var c = STAR_COLOR[x.star] || '#888';
+      var img = x.kind === 'char' ? charImgOf(x.defId) : null;
+      html += '<div class="pve-pull-card" style="--star-color:' + c + '">' +
+        '<div class="pve-pull-icon">' + (img ? '<img class="pve-pull-img" src="' + img + '" alt="">' : x.icon) + '</div>' +
+        '<div class="pve-pull-name">' + esc(x.name) + '</div>' +
+        '<div class="pve-pull-star">' + (x.star || 3) + '★' + (x.kind === 'weapon' ? ' 武器' : x.kind === 'gear' ? ' 护甲' : ' 角色') + '</div>' +
+        '</div>';
+    });
+    html += '</div>';
+    html += '<button class="pve-btn pve-btn-primary pve-pull-ok" onclick="PVE.closeModal()">确定</button></div>';
+    openModal(html);
+    try { if (typeof window.AudioSystem !== 'undefined') window.AudioSystem.play(bestStar >= 5 ? 'victory' : 'click'); } catch (e) {}
+  }
+
   function showPullResult(results, kind, titleOverride, bestStar) {
     if (!bestStar) bestStar = results.map(function (x) { return x.star; }).sort(function (a, b) { return b - a; })[0];
+    if (results.length > PULL_RESULT_CARD_LIMIT) return showBulkPullResult(results, kind, titleOverride, bestStar);
     var cls = bestStar >= 6 ? 'six' : bestStar >= 5 ? 'five' : bestStar >= 4 ? 'four' : 'three';
     var title = titleOverride || (bestStar >= 6 ? '🌟 星辉降临！' : bestStar >= 5 ? '✨ 金色共鸣！' : bestStar >= 4 ? '💜 紫色回响' : '共鸣结果');
     var html = '<div class="pve-pull-wrap ' + cls + '">';
     html += '<div class="pve-pull-title">' + title + '</div>';
-    html += '<div class="pve-pull-kind">' + (kind === 'source' ? '本源共鸣' : kind === 'weapon' ? '神兵共鸣' : '普通共鸣') + ' · ' + results.length + ' 次</div>';
+    html += '<div class="pve-pull-kind">' + (kind === 'source' ? '本源共鸣' : kind === 'weapon' ? '神兵共鸣' : kind === 'gear' ? '装备共鸣' : '普通共鸣') + ' · ' + results.length + ' 次</div>';
     html += '<div class="pve-pull-grid' + (results.length === 1 ? ' single' : '') + '">';
     results.forEach(function (x) {
       var c = STAR_COLOR[x.star] || '#888';
@@ -6605,6 +6725,11 @@
     // v32.93 独立武器池
     rollWeapon: rollWeapon, pullWeapon: pullWeapon, GEAR_POOL: GEAR_POOL,
     pullGem: pullGem, pullDia: pullDia, claimGiftTen: claimGiftTen,
+    // v1.0 自定义抽取数量
+    MAX_PULL_COUNT: MAX_PULL_COUNT, PULL_PRESETS: PULL_PRESETS,
+    setPullCount: setPullCount, getPullCount: getPullCount, pullCost: pullCost,
+    pullCustom: pullCustom, clampPullCount: clampPullCount,
+    bulkPullSummary: bulkPullSummary, PULL_RESULT_CARD_LIMIT: PULL_RESULT_CARD_LIMIT,
     // v34.04 饰品系统 + 独立装备共鸣池
     ACC_DEFS: ACC_DEFS, ACC_POOL: ACC_POOL, accDef: accDef, accStats: accStats,
     accPassiveIds: accPassiveIds, equippedAccDefs: equippedAccDefs, pickAccByStar: pickAccByStar,

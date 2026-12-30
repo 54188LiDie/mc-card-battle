@@ -213,5 +213,12 @@
  "test_v3430.js",
  "test_v3431.js",
  "test_v3432.js",
- "test_v3433.js"
+ "test_v3433.js",
+ "test_v1_0_chars.js",
+ "test_v1_0_dual_apk.js",
+ "test_v1_0_medal_exchange.js",
+ "test_v1_0_custom_pull.js",
+ "test_v1_0_blade_display.js",
+ "test_v1_0_him_legion_ai.js",
+ "test_v1_0_skill_direction.js"
 ]

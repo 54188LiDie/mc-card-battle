@@ -8,8 +8,8 @@ const PAIRS = [
   ['daily\\.js\\?v=5', 'daily\\.js\\?v=6'],
   ['points.js?v=9', 'points.js?v=10'],
   ['points\\.js\\?v=9', 'points\\.js\\?v=10'],
-  ['mc-card-battle-v1.3.249', 'mc-card-battle-v1.3.250'],
-  ['1.3.249', '1.3.250'],
+  ['mc-card-battle-v1.3.249', 'mc-card-battle-v1.3.251'],
+  ['1.3.249', '1.3.251'],
   ['1\\.3\\.249', '1\\.3\\.250']
 ];
 let changed = 0;

@@ -20,11 +20,11 @@ const steveAngryOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/steve_
 const witherMcwarOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/wither_mcwar.jpg'));
 
 // ============ S 系列：源码 ============
-report('S1 版本号 bump（local-server?v=74 / game?v=85 / pve v10 / style v4 / battle-v3 v11 / sw 1.3.250）+ 主界面「皮肤商店」',
-  htmlSrc.includes('js/local-server.js?v=195') && htmlSrc.includes('js/game.js?v=224') &&
-  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('css/pve.css?v=43') &&
+report('S1 版本号 bump（local-server?v=74 / game?v=85 / pve v10 / style v4 / battle-v3 v11 / sw 1.3.251）+ 主界面「皮肤商店」',
+  htmlSrc.includes('js/local-server.js?v=196') && htmlSrc.includes('js/game.js?v=225') &&
+  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('css/pve.css?v=44') &&
   htmlSrc.includes('css/style.css?v=27') && htmlSrc.includes('css/battle-v3.css?v=50') &&
-  /1.3.250/.test(swSrc) && htmlSrc.includes("showSkinShop('pvp')") &&
+  /1.3.251/.test(swSrc) && htmlSrc.includes("showSkinShop('pvp')") &&
   htmlSrc.includes('<h2 class="screen-title"><span class="screen-title-icon">🎨</span>PVP 皮肤商店</h2>'));
 
 report('S2 新皮肤定义：愤怒的史蒂夫(史诗300, steve_angry.jpg) / 凋灵MC战纪(传说800, wither_mcwar.jpg) / 龙MC战纪带fx',

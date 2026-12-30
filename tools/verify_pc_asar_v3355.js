@@ -31,7 +31,7 @@ check('VER package.json 33.57.0', pkg.version === '33.57.0');
 check('VER SW v1.3.169', sw.includes('mc-card-battle-v1.3.169'));
 check('VER 全部资源 query',
   idx.includes('game.js?v=160') && idx.includes('local-server.js?v=144') &&
-  idx.includes('pve.js?v=43') && idx.includes('pve.css?v=43') &&
+  idx.includes('pve.js?v=43') && idx.includes('pve.css?v=44') &&
   idx.includes('board.css?v=118') && idx.includes('battle-v3.css?v=34') && idx.includes('style.css?v=13') &&
   idx.includes('audio.js?v=24') && idx.includes('daily.js?v=6'));
 
