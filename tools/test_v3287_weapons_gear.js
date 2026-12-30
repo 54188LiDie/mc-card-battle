@@ -19,10 +19,10 @@ const pveSrc = fs.readFileSync(path.join(WWW, 'js', 'pve.js'), 'utf8');
 const pveCss = fs.readFileSync(path.join(WWW, 'css', 'pve.css'), 'utf8');
 
 // ---------------- 静态 ----------------
-report('S1 版本号 bump（local-server?v=89 / game?v=101 / pve.js?v=60 / pve.css?v=44 / sw 1.3.251）',
+report('S1 版本号 bump（local-server?v=89 / game?v=101 / pve.js?v=60 / pve.css?v=44 / sw 1.3.252）',
   htmlSrc.includes('js/local-server.js?v=196') && htmlSrc.includes('js/game.js?v=225') &&
   htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('css/pve.css?v=44') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.251'"),
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.252'"),
   {});
 
 report('S2 新武器定义：苍杀(6★剑攻15双职业) / 天堂陨落长弓(6★弓攻12) / 淬毒戟(5★攻6) / 铁剑·锋利1(4★剑攻4)',

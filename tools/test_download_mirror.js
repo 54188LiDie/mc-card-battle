@@ -13,7 +13,7 @@ const gj = fs.readFileSync(path.join(ROOT, 'mobile-app/www/js/game.js'), 'utf8')
 const seg = gj.slice(gj.indexOf('v33.51 游戏内自动更新'));
 
 report('M1 镜像列表含 ghfast.top / gh-proxy.com 且保留 null 直连兜底',
-  /var DL_MIRRORS = \['https:\/\/ghfast\.top\/', 'https:\/\/gh-proxy\.com\/', null\]/.test(seg));
+  /var DL_MIRRORS = \['https:\/\/gh-proxy\.com\/', 'https:\/\/ghfast\.top\/', null\]/.test(seg));
 
 report('M2 镜像拼接用完整原始 URL 作为路径（403 格式已修正）',
   /list\.push\(DL_MIRRORS\[i\] \? DL_MIRRORS\[i\] \+ original : original\)/.test(seg) &&

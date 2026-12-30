@@ -21605,8 +21605,12 @@
   var RELEASE_API = 'https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest';
   var RELEASE_PAGE = 'https://github.com/' + UPDATE_REPO + '/releases/latest';
   var CHECK_KEY = 'mc_update_last_check';
+  // v1.0.1 修复：更新检查也走镜像回退（gh-proxy 实测可用，ghfast 波动时自动跳过），最后兜底 GitHub 直连
+  var RELEASE_API_URLS = ['https://gh-proxy.com/', 'https://ghfast.top/', null].map(function (m) {
+    return (m || '') + RELEASE_API;
+  });
   // v33.55+ 下载加速：国内镜像优先，失败自动回退，最后兜底 GitHub 直连
-  var DL_MIRRORS = ['https://ghfast.top/', 'https://gh-proxy.com/', null];
+  var DL_MIRRORS = ['https://gh-proxy.com/', 'https://ghfast.top/', null];
   var state = { latest: null, asset: null, version: '', platform: '', urls: [], urlIndex: 0 };
   // v34.33 增量热更新：资源清单与补丁文件都放在仓库里，经国内镜像优先、直连兜底读取
   var HOT_RAW = 'https://raw.githubusercontent.com/' + UPDATE_REPO + '/main/';
@@ -21892,14 +21896,23 @@
     currentVersion(function (v) {
       ver = v;
       var ctl = new AbortController();
-      var timer = setTimeout(function () { ctl.abort(); }, 12000);
-      fetch(RELEASE_API, { signal: ctl.signal })
-        .then(function (r) {
-          clearTimeout(timer);
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          return r.json();
-        })
+      var timer = setTimeout(function () { ctl.abort(); }, 30000);
+      function fetchRelease(i) {
+        if (i >= RELEASE_API_URLS.length) throw new Error('所有更新检查源均不可用');
+        return fetch(RELEASE_API_URLS[i], { signal: ctl.signal })
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .catch(function (e) {
+            if (e && e.name === 'AbortError') throw e;
+            return fetchRelease(i + 1);
+          });
+      }
+      fetchRelease(0)
         .then(function (rel) {
+          clearTimeout(timer);
+          if (!rel || !rel.tag_name) throw new Error('发布信息为空');
           var latest = String(rel.tag_name || '').replace(/^v/i, '');
           if (!latest || verNum(latest) <= verNum(ver)) {
             if (manual) { setInfo('当前已是最新版本（v' + ver + '）'); showUpdateOverlay(false); }

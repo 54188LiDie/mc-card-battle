@@ -26,9 +26,9 @@ report('A1 版本串 bump v34.29+',
   /css\/battle-v3\.css\?v=(48|49|50)/.test(html) &&
   /css\/pve\.css\?v=(42|43|44|4[5-9])/.test(html) &&
   /mc-card-battle-v1\.3\.24(3|4|5|6|7|8|9)|mc-card-battle-v1\.3\.2[5-9][0-9]/.test(sw) &&
-  /v(34\.(29|3[0-9])|1\.0) · 点击检查更新/.test(html) &&
-  /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) &&
-  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle));
+  /v(34\.(29|3[0-9])|1\.0(?:\.\d+)?) · 点击检查更新/.test(html) &&
+  /^1\.0(?:\.\d+)?$/.test(pkg.version) &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (100|101)/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
 
 /* ===== B. BOSS 血条不遮挡结束回合 ===== */
 report('B1 BOSS 血条下移到顶栏下缘、保留原断言锚点',

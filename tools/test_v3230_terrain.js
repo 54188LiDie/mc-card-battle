@@ -46,9 +46,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 console.log('\n---------- S 系列：源码断言 ----------');
 
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.251）',
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.252）',
   htmlSrc.includes('js/local-server.js?v=196') && htmlSrc.includes('js/game.js?v=225') &&
-  htmlSrc.includes('css/board.css?v=118') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.251'"));
+  htmlSrc.includes('css/board.css?v=118') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.252'"));
 
 report('S2 新地形类型：冰山(不可通行) + 毒雾',
   serverSrc.includes("ICE: { id: 'ice', name: '冰山', passable: false") &&

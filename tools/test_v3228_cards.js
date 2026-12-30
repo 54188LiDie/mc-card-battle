@@ -53,9 +53,9 @@ console.log('\n---------- S 系列：源码断言 ----------');
 const NEW_CARDS = ['mending', 'protection_book', 'sharpness_book', 'shulker_shell', 'guardian_eye',
   'nether_star', 'snowball', 'thunder_cloud', 'campfire', 'bottle_of_enchanting', 'stonecutter', 'brewing_stand'];
 
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.251）',
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.252）',
   htmlSrc.includes('js/local-server.js?v=196') && htmlSrc.includes('js/game.js?v=225') &&
-  htmlSrc.includes('css/board.css?v=118') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.251'"));
+  htmlSrc.includes('css/board.css?v=118') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.252'"));
 
 report('S2 12张新卡全部进入 CARD_TEMPLATES（含稀有度）',
   NEW_CARDS.every(id => new RegExp("\\{ id: '" + id + "'").test(serverSrc)) &&

@@ -23,11 +23,11 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.251', swSrc.includes('mc-card-battle-v1.3.251'));
+report('VER SW v1.3.252', swSrc.includes('mc-card-battle-v1.3.252'));
 report('VER js/game.js?v=225', idxSrc.includes('js/game.js?v=225'));
 report('VER board.css?v=118', idxSrc.includes('css/board.css?v=118'));
 report('VER battle-v3.css?v=50', idxSrc.includes('css/battle-v3.css?v=50'));
-report('VER PC 1.0.0', /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version));
+report('VER PC 1.0.0', /^1\.0(?:\.\d+)?$/.test(pkg.version));
 
 /* ================= 需求1：龙骨炮第一步高亮 + Undertale 骷髅炮台 ================= */
 report('BB1 highlightCell 支持 sans-origin 类型',

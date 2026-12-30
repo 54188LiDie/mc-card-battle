@@ -115,8 +115,8 @@ report('E1 版本号（水墨皮肤资源版本链仍在）',
 report('E2 缓存版本 >= 1.3.219',
   /mc-card-battle-v1\.3\.(2[0-9]|3[0-9])/.test(fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8')));
 report('E3 Android 版本 >= 3406/34.06',
-  /versionCode 34[0-9][0-9]|versionCode 100/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')) &&
-  /versionName "34\.(0[0-9]|[1-9][0-9])"|versionName "1\.0"/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
+  /versionCode 34[0-9][0-9]|versionCode (100|101)/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')) &&
+  /versionName "34\.(0[0-9]|[1-9][0-9])"|versionName "1\.0(?:\.\d+)?"/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
 
 console.log('\n==== v34.06 专项: ' + pass + ' passed, ' + fail + ' failed ====');
 process.exit(fail ? 1 : 0);

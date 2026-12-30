@@ -89,7 +89,7 @@ report('S9 方向格可视化 + 资源版本 / SW 缓存版本同步',
   comfort.includes('.board-cell.skill-dir-cell') &&
   html.includes('js/game.js?v=225') && html.includes('js/local-server.js?v=196') &&
   html.includes('css/pve.css?v=44') &&
-  sw.includes("mc-card-battle-v1.3.251") && sw.includes("'/public/css/ui-comfort.css'"),
+  sw.includes("mc-card-battle-v1.3.252") && sw.includes("'/public/css/ui-comfort.css'"),
   {});
 
 /* ===== 提取前端纯函数做运行时校验 ===== */

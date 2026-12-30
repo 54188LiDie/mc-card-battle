@@ -21,11 +21,11 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ============ 版本 ============ */
 report('VER v33.75 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.251') &&
+  sw.includes('mc-card-battle-v1.3.252') &&
   idx.includes('js/game.js?v=225') && idx.includes('js/local-server.js?v=196') &&
-  idx.includes('css/board.css?v=118') && idx.includes('v1.0 · 点击检查更新') &&
-  /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) && cloudPkg.version === '1.0.0' &&
-  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle));
+  idx.includes('css/board.css?v=118') && idx.includes('v1.0.1 · 点击检查更新') &&
+  /^1\.0(?:\.\d+)?$/.test(pkg.version) && /^1\.0(?:\.\d+)?$/.test(cloudPkg.version) &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (100|101)/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
 
 /* ============ 蝶二：三技能伤害 9 ============ */
 report('S1 三技能刀锋伤害 18→9（定义/提示/剑气波）',

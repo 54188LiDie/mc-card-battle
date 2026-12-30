@@ -24,9 +24,9 @@ report('A1 版本串 bump v34.25+',
   /js\/local-server\.js\?v=19[2-9]/.test(html) &&
   /js\/game\.js\?v=(21[5-9]|22[0-9])/.test(html) &&
   /css\/board\.css\?v=(11[6-9]|12[0-9])/.test(html) &&
-  /mc-card-battle-v1\.3\.2(39|4[0-9])|mc-card-battle-v1\.3\.251/.test(sw) &&
-  /v34\.(2[5-9]|3[0-9]) · 点击检查更新|v1\.0 · 点击检查更新/.test(html) &&
-  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle));
+  /mc-card-battle-v1\.3\.2(39|4[0-9])|mc-card-battle-v1\.3\.252/.test(sw) &&
+  /v34\.(2[5-9]|3[0-9]) · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (100|101)/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
 
 report('A2 TNT 模板与放置/引爆链路',
   /id: 'tnt', name: 'TNT', type: 'tnt_place', value: 40, range: 2, radius: 3, knockback: 2/.test(ls) &&

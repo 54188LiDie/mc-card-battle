@@ -20,10 +20,10 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.251', swSrc.includes('mc-card-battle-v1.3.251'));
+report('VER SW v1.3.252', swSrc.includes('mc-card-battle-v1.3.252'));
 report('VER pve?v=34', idxSrc.includes('js/pve.js?v=60'));
 report('VER local-server?v=109', idxSrc.includes('js/local-server.js?v=196'));
-report('VER PC 1.0.0', /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version));
+report('VER PC 1.0.0', /^1\.0(?:\.\d+)?$/.test(pkg.version));
 
 /* ================= 需求1：实验室副本奖励提升 ================= */
 report('DROP1 10-1 铁矿脉：iron1×6 + iron2×3 + tpl1×1',

@@ -23,8 +23,8 @@ const authorHtml = read('mobile-app/android/app/src/author/assets/public/index.h
 
 report('A1 Android 双 flavor + 1.0 版本',
   /flavorDimensions 'edition'/.test(gradle) &&
-  /player \{[\s\S]*?applicationId 'com\.mccardbattle\.app'[\s\S]*?versionCode 100[\s\S]*?versionName '1\.0'/.test(gradle) &&
-  /author \{[\s\S]*?applicationId 'com\.mccardbattle\.author'[\s\S]*?versionCode 100[\s\S]*?versionName '1\.0'/.test(gradle) &&
+  /player \{[\s\S]*?applicationId 'com\.mccardbattle\.app'[\s\S]*?versionCode (100|101)[\s\S]*?versionName '1\.0(?:\.\d+)?'/.test(gradle) &&
+  /author \{[\s\S]*?applicationId 'com\.mccardbattle\.author'[\s\S]*?versionCode (100|101)[\s\S]*?versionName '1\.0(?:\.\d+)?'/.test(gradle) &&
   /buildConfigField "String", "BUILD_MODE", "\\"player\\""/.test(gradle) &&
   /buildConfigField "String", "BUILD_MODE", "\\"author\\""/.test(gradle));
 
@@ -35,11 +35,11 @@ report('A2 UpdateBridge 构建模式与作者版禁用热更新覆盖',
   /if \("author"\.equals\(BUILD_MODE\)\) return null/.test(bridge));
 
 report('A3 版本号 1.0 全端落地',
-  html.includes('v1.0 · 点击检查更新') &&
-  read('mobile-app/www/sw.js').includes('mc-card-battle-v1.3.251') &&
-  JSON.parse(read('desktop-app/package.json')).version === '1.0.0' &&
-  JSON.parse(read('cloud/package.json')).version === '1.0.0' &&
-  manifest.version === '1.0' && manifest.native === 2);
+  /v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
+  read('mobile-app/www/sw.js').includes('mc-card-battle-v1.3.252') &&
+  /^1\.0(?:\.\d+)?$/.test(JSON.parse(read('desktop-app/package.json')).version) &&
+  /^1\.0(?:\.\d+)?$/.test(JSON.parse(read('cloud/package.json')).version) &&
+  /^1\.0(?:\.\d+)?$/.test(manifest.version) && manifest.native === 2);
 
 report('B1 玩家版强制更新：不可关闭、无每日节流、隐藏稍后',
   /var FORCE_UPDATE = BUILD_MODE === 'player'/.test(game) &&

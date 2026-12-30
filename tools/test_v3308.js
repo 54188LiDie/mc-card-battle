@@ -40,7 +40,7 @@ report('V1 版本 bump',
   htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('pve.css?v=44') &&
   htmlSrc.includes('board.css?v=118') && htmlSrc.includes('style.css?v=27') &&
   htmlSrc.includes('audio.js?v=32') && htmlSrc.includes('daily.js?v=6') &&
-  swSrc.includes('1.3.251'));
+  swSrc.includes('1.3.252'));
 
 // --- 护甲入神兵池 ---
 report('A1 神兵池护甲已分离到独立装备共鸣池（v34.04）',

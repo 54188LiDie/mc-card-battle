@@ -26,9 +26,9 @@ report('A1 版本串 bump v34.30',
   /css\/pve\.css\?v=44/.test(html) &&
   /css\/board\.css\?v=118/.test(html) &&
   /mc-card-battle-v1\.3\.24(4|5|6|7|8|9)|mc-card-battle-v1\.3\.2[5-9][0-9]/.test(sw) &&
-  /v(34\.(3[0-9])|1\.0) · 点击检查更新/.test(html) &&
-  /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) &&
-  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle));
+  /v(34\.(3[0-9])|1\.0(?:\.\d+)?) · 点击检查更新/.test(html) &&
+  /^1\.0(?:\.\d+)?$/.test(pkg.version) &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (100|101)/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
 
 /* ===== B. 水墨破阵视野显示 ===== */
 report('B1 水墨地形 filter 不再覆盖 vision-dark',

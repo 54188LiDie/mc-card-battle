@@ -220,5 +220,6 @@
  "test_v1_0_custom_pull.js",
  "test_v1_0_blade_display.js",
  "test_v1_0_him_legion_ai.js",
- "test_v1_0_skill_direction.js"
+ "test_v1_0_skill_direction.js",
+ "test_v1_0_auto_update.js"
 ]

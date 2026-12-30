@@ -25,9 +25,9 @@ report('A1 版本串 bump v34.32',
   /js\/local-server\.js\?v=(195|19[6-9]|2[0-9][0-9])/.test(html) &&
   /js\/game\.js\?v=(221|222|223|22[4-9]|2[3-9][0-9])/.test(html) &&
   /mc-card-battle-v1\.3\.24(6|7|8|9)|mc-card-battle-v1\.3\.2[5-9][0-9]/.test(sw) &&
-  /v(34\.(3[2-9])|1\.0) · 点击检查更新/.test(html) &&
-  /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version) &&
-  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode 100/.test(gradle) && /versionName "(34\.3[0-9]|1\.0)"|versionName "1\.0"/.test(gradle));
+  /v(34\.(3[2-9])|1\.0(?:\.\d+)?) · 点击检查更新/.test(html) &&
+  /^1\.0(?:\.\d+)?$/.test(pkg.version) &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (100|101)/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
 
 /* ===== B. 5v5 固定三图 ===== */
 const L = require(path.join(WWW, 'js', 'local-server.js'));

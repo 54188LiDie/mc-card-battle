@@ -20,10 +20,10 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.251', swSrc.includes('mc-card-battle-v1.3.251'));
+report('VER SW v1.3.252', swSrc.includes('mc-card-battle-v1.3.252'));
 report('VER local-server.js?v=196', idxSrc.includes('js/local-server.js?v=196'));
 report('VER board.css?v=118', idxSrc.includes('css/board.css?v=118'));
-report('VER PC 1.0.0', /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version));
+report('VER PC 1.0.0', /^1\.0(?:\.\d+)?$/.test(pkg.version));
 
 /* ================= 静态：血量特例 ================= */
 report('S1 Chara 血量特例源码存在',

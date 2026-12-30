@@ -29,8 +29,8 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 report('VER local-server.js?v=196', idx.includes('js/local-server.js?v=196'));
 report('VER js/game.js?v=225', idx.includes('js/game.js?v=225'));
 report('VER board.css?v=118', idx.includes('css/board.css?v=118'));
-report('VER SW v1.3.251', sw.includes('mc-card-battle-v1.3.251'));
-report('VER PC 1.0.0', /^(1\.0\.0|1\.0(\.0)?)$/.test(pkg.version));
+report('VER SW v1.3.252', sw.includes('mc-card-battle-v1.3.252'));
+report('VER PC 1.0.0', /^1\.0(?:\.\d+)?$/.test(pkg.version));
 
 /* ============ A. 真刀一段：飞行剑气光波 ============ */
 report('A1 createCharaCrescentQi 改为飞行剑气光波（含五层结构）',

@@ -33,9 +33,9 @@ const manifest = fs.readFileSync(path.join(ROOT, 'mobile-app/android/app/src/mai
 const mainJava = fs.readFileSync(path.join(ROOT, 'mobile-app/android/app/src/main/java/com/mccardbattle/app/MainActivity.java'), 'utf8');
 
 // ================= 静态 =================
-report('S1 版本号 bump（local-server?v=68 / game?v=84 / battle-v3?v=10 / sw 1.3.251）',
+report('S1 版本号 bump（local-server?v=68 / game?v=84 / battle-v3?v=10 / sw 1.3.252）',
   html.includes('js/local-server.js?v=196') && html.includes('js/game.js?v=225') &&
-  html.includes('css/battle-v3.css?v=50') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.251'"));
+  html.includes('css/battle-v3.css?v=50') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.252'"));
 
 report('S2 统一入口 lockBattleLandscape + 三重保障（原生桥 / orientation.lock / fullscreen）',
   gameSrc.includes('function lockBattleLandscape(on)') &&
