@@ -1,1 +1,0 @@
-const {app,BrowserWindow}=require("electron");app.whenReady().then(()=>{const w=new BrowserWindow({width:300,height:200});w.loadURL("data:text/html,hello");setTimeout(()=>app.quit(),8000);});

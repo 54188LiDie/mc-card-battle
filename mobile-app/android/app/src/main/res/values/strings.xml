@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">破晓之战S7执行者</string>
-    <string name="title_activity_main">破晓之战S7执行者</string>
-    <string name="package_name">com.mccardbattle.app</string>
-    <string name="custom_url_scheme">com.mccardbattle.app</string>
-</resources>
