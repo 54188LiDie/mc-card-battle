@@ -40,7 +40,7 @@ report('A3 版本串 bump v34.17（历史断言随版本前移）',
   /js\/game\.js\?v=20[89]|js\/game\.js\?v=2[1-9][0-9]/.test(html) &&
   /mc-card-battle-v1\.3\.(2[2-9]|3[0-9])/.test(sw) &&
   /v34\.1[7-9] · 点击检查更新|v34\.[2-9][0-9] · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
-  /versionCode 341[7-9]|versionCode 34[2-9][0-9]|versionCode (100|101)/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
+  /versionCode 341[7-9]|versionCode 34[2-9][0-9]|versionCode (10[0-2])/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
 
 /* ===================== B. 运行时环境 ===================== */
 const store = {};

@@ -19,10 +19,10 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 /* ============ 静态 ============ */
 report('A1 版本串 bump v34.24',
   /js\/local-server\.js\?v=19[2-9]/.test(html) &&
-  /mc-card-battle-v1\.3\.2(3[89]|4[0-9])|mc-card-battle-v1\.3\.252/.test(sw) &&
+  /mc-card-battle-v1\.3\.2(3[89]|4[0-9])|mc-card-battle-v1\.3\.25[0-9]/.test(sw) &&
   /v34\.(2[456789]|3[0-9]) · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
   /^34\.(2[456789]|3[0-9])\.0$|^1\.0(?:\.\d+)?$/.test(pkg.version) && /^34\.(2[456789]|3[0-9])\.0$|^1\.0(?:\.\d+)?$/.test(cloudPkg.version) &&
-  /versionCode 342[456789]|versionCode 343[0-9]|versionCode (100|101)/.test(gradle) && /versionName "34\.(2[456789]|3[0-9])"|versionName "1\.0(?:\.\d+)?"/.test(gradle));
+  /versionCode 342[456789]|versionCode 343[0-9]|versionCode (10[0-2])/.test(gradle) && /versionName "34\.(2[456789]|3[0-9])"|versionName "1\.0(?:\.\d+)?"/.test(gradle));
 
 report('A2 模拟网络延迟常量清零（发包10ms/回包5ms/欢迎20ms）',
   /取消 10ms 模拟网络延迟[\s\S]{0,400}\}, 0\);/.test(ls) &&

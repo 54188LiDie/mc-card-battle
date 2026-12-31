@@ -111,11 +111,11 @@ DIRS.forEach(function (d, i) {
 report('E1 版本号（水墨皮肤资源版本链仍在）',
   /js\/local-server\.js\?v=(18[0-9]|19[0-9]|2[0-9][0-9])/.test(html) &&
   /js\/game\.js\?v=(19[0-9]|2[0-9][0-9])/.test(html) &&
-  /css\/board\.css\?v=11[0-9]/.test(html));
+  /css\/board\.css\?v=1[12][0-9]/.test(html));
 report('E2 缓存版本 >= 1.3.219',
   /mc-card-battle-v1\.3\.(2[0-9]|3[0-9])/.test(fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8')));
 report('E3 Android 版本 >= 3406/34.06',
-  /versionCode 34[0-9][0-9]|versionCode (100|101)/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')) &&
+  /versionCode 34[0-9][0-9]|versionCode (10[0-2])/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')) &&
   /versionName "34\.(0[0-9]|[1-9][0-9])"|versionName "1\.0(?:\.\d+)?"/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
 
 console.log('\n==== v34.06 专项: ' + pass + ' passed, ' + fail + ' failed ====');

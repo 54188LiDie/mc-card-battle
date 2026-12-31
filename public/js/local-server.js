@@ -262,7 +262,7 @@ function getRandomAIName(used = []) {
 
 // ============ v31.2：AI 选人优化 ============
 // AI 角色池（不含BOSS）
-const AI_CHAR_POOL = ['steve', 'banana_cat', 'alex', 'golem_golden', 'evoker', 'piglin_priest', 'blood_abyss', 'a_camp', 'wither', 'entity303', 'lidie4', 'lidie2', 'lidie1', 'twilight_lich', 'illusionist', 'sha', 'baizhou', 'drowned_king', 'drowned_king_wargod', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king', 'sans', 'chara', 'tv_yi', 'puffer_joe', 'mustard', 'snake_him', 'ssr', 'null_lord', 'dread_lord', 'time_traveler', 'necro_knight', 'him_anim'];
+const AI_CHAR_POOL = ['steve', 'banana_cat', 'alex', 'golem_golden', 'evoker', 'piglin_priest', 'blood_abyss', 'a_camp', 'wither', 'entity303', 'lidie4', 'lidie2', 'lidie1', 'twilight_lich', 'illusionist', 'sha', 'baizhou', 'drowned_king', 'drowned_king_wargod', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king', 'sans', 'chara', 'tv_yi', 'puffer_joe', 'mustard', 'snake_him', 'ssr', 'null_lord', 'dread_lord', 'time_traveler', 'necro_knight', 'him_anim', 'herobrine_blood', 'pillager_king'];
 
 // 为 AI 分配角色：尽量每个 AI 角色都不同，也不会与玩家（或已占用）角色重复
 // forced：玩家指定的角色列表（优先采用，风暴猎人模式可选队友用）
@@ -486,7 +486,9 @@ const TERRAIN_TYPES = {
   // v32.26：祭坛——纯收益地块（不烧不减速），占领规则在 handleEndTurn / 回合开始结算
   ALTAR: { id: 'altar', name: '远古祭坛', passable: true, color: '#c9a227' },
   // v33.08 第二幕：虚空——格子仍存在但不可通行/不渲染为陆地，用于雕刻非方形群岛/环形地图
-  VOID: { id: 'void', name: '虚空', passable: false, color: '#0a0a12' }
+  VOID: { id: 'void', name: '虚空', passable: false, color: '#0a0a12' },
+  // v1.0.2 血眼Herobrine：黑曜石柱——黑曜石柱技能召唤的特殊地形，不可通行，是【曜石爆发】的能量来源
+  OBSIDIAN_PILLAR: { id: 'obsidian_pillar', name: '黑曜石柱', passable: false, color: '#1a1026' }
 };
 
 // ============ 地图定义 ============
@@ -2631,7 +2633,31 @@ const CHARACTER_DEFINITIONS = {
       { id: 'him_thunder_fall', name: '落雷', cd: 5, description: '对4格内1个地块降下落雷，此地块上的目标受到20点电磁伤害', icon: '🌩️' },
       { id: 'him_undead_legion', name: '不死军团', cd: 7, description: '随机召唤1个AI控制的不死军团成员（实体303、NULL零值、恐惧魔王、死灵骑士）助战2回合，可使用其完整技能组', icon: '💀' }
     ],
-    ultimate: { id: 'him_god_will', name: '神之意志', cd: 0, description: '被击败后附身在队友身上，为队友增加20%基础数值；若附身在【不死军团】召唤的角色上，其退场时Him以20%血量上限复活（无CD）', icon: '✨' } }
+    ultimate: { id: 'him_god_will', name: '神之意志', cd: 0, description: '被击败后附身在队友身上，为队友增加20%基础数值；若附身在【不死军团】召唤的角色上，其退场时Him以20%血量上限复活（无CD）', icon: '✨' } },
+
+  // === v1.0.2 新角色：血眼Herobrine（刺客/法师·黑曜石暗紫） ===
+  'herobrine_blood': { id: 'herobrine_blood', name: '血眼Herobrine', rarity: 'epic', icon: '🧿', class: '刺客/法师', image: 'images/herobrine_blood.webp',
+    hp: 57, maxHp: 57, attack: 4, chargedAttack: 6, attackRange: 2, moveRange: 2, armor: 3,
+    skill: '黑曜石刺', passive: '血瞳强化',
+    description: '【血眼Herobrine】黑曜石支配者（攻4血57甲3距2）。被动·血瞳强化：普攻命中后，下一个技能伤害+10%暗属性伤害。黑曜石刺(cd3)：向前方（横竖方向）最多4格地块伸出黑曜石刺，对刺上方目标造成15伤害并附加40%破甲（2回合）。黑曜石柱(cd2)：在4格内1个地块召唤黑曜石柱，击退其上敌人并造成10伤害，该地块变为特殊地形【黑曜石柱】（不可通行）。穿刺(cd4)：伸出巨大锥形黑曜石柱，对5格内1个目标造成20伤害并清空其护甲值。大招曜石爆发(cd7)：将能量注入场上所有黑曜石柱，每根石柱对周围3格内最近的目标造成15点真实伤害（无视护甲）。',
+    abilities: [
+      { id: 'hb_spike', name: '黑曜石刺', cd: 3, description: '向前方（横竖方向）最多4格地块伸出黑曜石刺，对刺上方目标造成15伤害并附加40%破甲（2回合）', icon: '⬛' },
+      { id: 'hb_pillar', name: '黑曜石柱', cd: 2, description: '在4格内1个地块召唤黑曜石柱：击退其上敌人并造成10伤害，该地块变为特殊地形【黑曜石柱】（不可通行，曜石爆发的能量来源）', icon: '🗿' },
+      { id: 'hb_pierce', name: '穿刺', cd: 4, description: '伸出巨大锥形黑曜石柱，对5格内1个目标造成20伤害并清空其护甲值（3回合内护甲归零）', icon: '🔺' }
+    ],
+    ultimate: { id: 'hb_burst', name: '曜石爆发', cd: 7, description: '将能量注入场上所有黑曜石柱：每根石柱对周围3格内最近的目标造成15点真实伤害（无视护甲），多根石柱可命中多个目标', icon: '💥' } },
+
+  // === v1.0.2 新角色：掠夺者之王（坦克·红斧/幽灵马） ===
+  'pillager_king': { id: 'pillager_king', name: '掠夺者之王', rarity: 'epic', icon: '🪓', class: '坦克', image: 'images/pillager_king.webp',
+    hp: 65, maxHp: 65, attack: 6, chargedAttack: 8, attackRange: 2, moveRange: 2, armor: 5,
+    skill: '斧延伸', passive: '掠夺强化',
+    description: '【掠夺者之王】劫掠军团统帅（攻6血65甲5距2）。被动·掠夺强化：每次使用技能进入2回合强化形态——攻击距离+2、伤害+3、护甲+4。斧延伸(cd2)：伸出红斧横扫4格内所有目标，造成5伤害，每击中1个目标回复自身5血。银斧(cd3)：对3格内1个目标投掷银斧，造成7伤害并减速2回合。恼鬼协同(cd5)：召唤3只唤魔者同款恼鬼协同作战3回合，并将最近的敌人传送到地图任意位置。大招幽灵马冲锋(cd4)：向前冲锋最多4格，冲撞路径上所有敌人——造成15伤害、附加50%法术易伤（2回合）并回复自身50血，敌人被推到落点前方1格；强化形态下召唤幽灵马一起冲锋，路径2格宽度内的目标一起被拖到落点前方。',
+    abilities: [
+      { id: 'pk_axe_extend', name: '斧延伸', cd: 2, description: '伸出红斧，对4格内所有目标造成5伤害，每击中1个目标回复自身5点血量', icon: '🪓' },
+      { id: 'pk_silver_axe', name: '银斧', cd: 3, description: '对3格内1个目标投掷银斧，造成7伤害并减速2回合（期间只能移动1格）', icon: '🥈' },
+      { id: 'pk_vex_synergy', name: '恼鬼协同', cd: 5, description: '召唤3只恼鬼协同作战3回合（唤魔者同款，攻5血10），并将最近的敌人传送到地图任意位置', icon: '👻' }
+    ],
+    ultimate: { id: 'pk_horse_charge', name: '幽灵马冲锋', cd: 4, description: '向前冲锋最多4格，冲撞路径上所有敌人：造成15伤害、附加50%法术易伤（2回合）、自身回复50血，敌人被推到落点前方1格；强化形态下召唤幽灵马一起冲锋，路径2格宽度内的目标一起被拖到落点前方', icon: '🐴' } }
 };
 
 // ============ v32.94 阎魔刀·装备赋予技能 + 连招特殊技 ============
@@ -2805,8 +2831,8 @@ function createCharacterTemplate(charId) {
       icon: def.icon,
       image: def.image || null,
       // v33.29 Chara 血量特例：定义值即实战值 45；v33.41 TV-壹 定义值即实战值 50；v33.49 香蕉猫定义值即实战值 45；v33.54 河豚乔40/芥末35定义值即实战值；v33.73 SSR 67；v33.78 李蝶三号分身 50，均不受全局 +50% 平衡倍率影响
-      hp: tankHp(Math.round(def.hp * (def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' || def.id === 'snake_him' || def.id === 'ssr' || def.id === 'lidie3' || def.id === 'lidie1' || def.id === 'null_lord' || def.id === 'dread_lord' || def.id === 'time_traveler' || def.id === 'drowned_king_wargod' || def.id === 'necro_knight' || def.id === 'him_anim' ? 1 : HP_BALANCE_MULT))),
-      maxHp: tankHp(Math.round((def.maxHp || def.hp) * (def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' || def.id === 'snake_him' || def.id === 'ssr' || def.id === 'lidie3' || def.id === 'lidie1' || def.id === 'null_lord' || def.id === 'dread_lord' || def.id === 'time_traveler' || def.id === 'drowned_king_wargod' || def.id === 'necro_knight' || def.id === 'him_anim' ? 1 : HP_BALANCE_MULT))),
+      hp: tankHp(Math.round(def.hp * (def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' || def.id === 'snake_him' || def.id === 'ssr' || def.id === 'lidie3' || def.id === 'lidie1' || def.id === 'null_lord' || def.id === 'dread_lord' || def.id === 'time_traveler' || def.id === 'drowned_king_wargod' || def.id === 'necro_knight' || def.id === 'him_anim' || def.id === 'herobrine_blood' || def.id === 'pillager_king' ? 1 : HP_BALANCE_MULT))),
+      maxHp: tankHp(Math.round((def.maxHp || def.hp) * (def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' || def.id === 'snake_him' || def.id === 'ssr' || def.id === 'lidie3' || def.id === 'lidie1' || def.id === 'null_lord' || def.id === 'dread_lord' || def.id === 'time_traveler' || def.id === 'drowned_king_wargod' || def.id === 'necro_knight' || def.id === 'him_anim' || def.id === 'herobrine_blood' || def.id === 'pillager_king' ? 1 : HP_BALANCE_MULT))),
       attack: atk,
       chargedAttack: Math.max(atk, charged),
       attackRange: def.attackRange,
@@ -4029,9 +4055,12 @@ function trySansMissWindow(room, state, attacker, target, opts) {
 }
 
 // v33.34 MISS 闪避成功的公共结算（真人与 AI 共用）：消耗攻击者行动标记 + 广播 + 日志。
-function resolveSansMissSuccess(room, state, player, attackerId) {
+// v1.0.3 修复：source 为普攻时才消耗 actionUsed.attack——此前技能/卡牌伤害（deferred 批次，
+// source=skillId/cardId/'skill'）被目标 MISS/格挡/弹反闪避后，会把普攻错误标记为已使用，
+// 表现为「释放技能后普攻按钮置灰」（如死灵骑士亡灵之刃命中 MISS 系角色被自动闪避）。
+function resolveSansMissSuccess(room, state, player, attackerId, source) {
   state.actionUsed = state.actionUsed || {};
-  state.actionUsed.attack = true;
+  if (!source || source === 'attack') state.actionUsed.attack = true;
   var _isL1 = player.characterId === 'lidie1';
   var _isDread = player.characterId === 'dread_lord';
   if (_isDread) {
@@ -4073,7 +4102,8 @@ function tryAISansMiss(room, state, attacker, target, opts) {
   if (Math.random() >= AI_SANS_MISS_RATE) return false;
   target._aiSansMissUsed = (target._aiSansMissUsed || 0) + 1;
   sansMissLock(target);                                     // 闪避后短暂锁定，避免连续
-  resolveSansMissSuccess(room, state, target, attacker ? attacker.id : null);
+  // v1.0.3：透传伤害来源——技能/卡牌伤害被 AI MISS 闪避时不消耗普攻行动
+  resolveSansMissSuccess(room, state, target, attacker ? attacker.id : null, opts && opts.source);
   // 批处理伤害（技能/卡牌）：闪避成功需一并丢弃挂起批次，避免残留
   if (opts && opts.deferred) {
     var d = opts.deferred;
@@ -4094,7 +4124,8 @@ function handleSansMissResponse(ws, player, data) {
   if (sansMissIsLocked(player)) return;
   if (state.sansMissTimeout) { clearTimeout(state.sansMissTimeout); state.sansMissTimeout = null; }
   state.pendingSansMiss = null;
-  resolveSansMissSuccess(room, state, player, pd.attackerId);
+  // v1.0.3：透传伤害来源——技能/卡牌伤害被真人 MISS/格挡/弹反闪避时不消耗普攻行动
+  resolveSansMissSuccess(room, state, player, pd.attackerId, pd.source);
   if (ws) send(ws, 'sans_miss_result', { ok: true });
 }
 
@@ -9718,6 +9749,16 @@ function buildPveAllyCharacter(entry) {
   tpl.accKusanagi = accPassives.indexOf('acc_kusanagi') >= 0;    // 名刀司命：免疫一次死亡+3回合无敌
   tpl.accButlerOrb = accPassives.indexOf('acc_butler_orb') >= 0; // 执事法球：40%冷却缩减
   tpl.accFormChoice = accPassives.indexOf('acc_form_choice') >= 0; // v34.26 金坷垃：开局自选形态
+  // v1.0.3 新年夜·跨年焰火：基础数值+20%（攻击/护甲/生命上限，蓄力攻击等比）+ 技能伤害+50%。
+  // 位于 atkDisplay 对齐之后：此时 tpl.attack 已是场外对齐后的最终攻击基数，×1.2 即最终值。
+  if (accPassives.indexOf('acc_new_year_base') >= 0) {
+    tpl.attack = Math.max(1, Math.round((tpl.attack || 1) * 1.20));
+    if (tpl.chargedAttack) tpl.chargedAttack = Math.max(1, Math.round(tpl.chargedAttack * 1.20));
+    tpl.armor = Math.round((tpl.armor || 0) * 1.20);
+    tpl.hp = Math.max(1, Math.round((tpl.hp || 100) * 1.20));
+    tpl.maxHp = tpl.hp;
+    tpl.skillDamageMult = (tpl.skillDamageMult || 1) * 1.50;
+  }
   // v34.02 PVE 李蝶一号：记录养成后的面板基准（星级/武器/等级/天赋放大后的最终值）。
   // 变身（lidie1Transform）时按形态比例缩放这些基准，使烈炎/紫电形态继承初始武道形态的养成增伤，
   // 而不是被 LIDIE1_FORMS 里的基础固定值（攻4/7/9）覆盖导致普攻伤害暴跌。参照 v33.72 蛇刃 pveSnakeAtk 方案。
@@ -12778,6 +12819,11 @@ function resolveAttackDamage(room, state, player, target) {
   
   // v33.44 PVE 怪物普攻附加：矛兵流血 / 弓箭手燃烧
   pveMobApplyAttackEffects(room, state, player, target, finalDamage);
+  // v1.0.2 血眼Herobrine被动·血瞳强化：普攻命中后下一个技能 +10% 暗属性伤害
+  if (!wasParried && dmgResult.damage > 0 && player.characterId === 'herobrine_blood') {
+    player.hbEmpowered = true;
+    if (room) broadcastFx(room, { event: 'hb_empower_ready', playerId: player.id });
+  }
   checkDeath(room, state, target, player);
   checkGameOver(room);
   // v33.35：返回本次普攻结算结果，供一闪等技能复用完整普攻语义（暴击/强普剑气/弹反）。
@@ -15930,6 +15976,237 @@ function ssrCannonPullTick(room, state) {
     cx += dx; cy += dy;
   }
   if (pulled.length && room) broadcastFx(room, { event: 'ssr_cannon_pull', ownerId: owner.id, victims: pulled });
+}
+
+// ============ v1.0.2 血眼Herobrine（刺客/法师·黑曜石）通用逻辑 ============
+// 被动·血瞳强化：普攻命中后下一个技能 +10% 暗属性伤害（hbEmpowered 由 resolveAttackDamage 置位）
+function hbDarkMul(player) {
+  if (!player || player.characterId !== 'herobrine_blood') return { mul: 1, dark: false };
+  if (player.hbEmpowered) {
+    player.hbEmpowered = false;
+    return { mul: 1.10, dark: true };
+  }
+  return { mul: 1, dark: false };
+}
+// 扫描场上全部黑曜石柱地块
+function hbPillarCells(state) {
+  const cells = [];
+  if (!state || !Array.isArray(state.board)) return cells;
+  for (let y = 0; y < state.board.length; y++) {
+    const row = state.board[y];
+    if (!Array.isArray(row)) continue;
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] && row[x].id === 'obsidian_pillar') cells.push({ x: x, y: y });
+    }
+  }
+  return cells;
+}
+// 曜石爆发：每根石柱对周围3格内最近目标 15 真实伤害（无视护甲）
+function hbObsidianBurst(room, state, player, darkMul) {
+  const pillars = hbPillarCells(state);
+  let hits = 0;
+  pillars.forEach(pc => {
+    let best = null, bestD = 99;
+    (state.players || []).forEach(t => {
+      if (!t || !t.alive || t.id === player.id || isSameTeam(state, player, t)) return;
+      if (!t.position) return;
+      const d = manhattanDistance(pc, t.position);
+      if (d >= 1 && d <= 3 && d < bestD) { bestD = d; best = t; }
+    });
+    if (!best) return;
+    const dmg = Math.max(1, Math.round(15 * (darkMul || 1)));
+    const r = applyDamage(best, dmg, state, player, { ignoreArmor: true, skillId: 'hb_burst' });
+    const fin = r.parried ? 0 : (r.totalDamage || 0);
+    if (fin > 0) player.damageDealt += fin;
+    hits++;
+    addLog(state, `💥 (${pc.x + 1},${pc.y + 1}) 的黑曜石柱爆发，${best.name} 受到${fin || dmg}点真实伤害`);
+    if (room) broadcastFx(room, { event: 'hb_burst', playerId: player.id, x: pc.x, y: pc.y, targetId: best.id, damage: fin || dmg });
+    checkDeath(room, state, best, player);
+  });
+  return { pillars: pillars.length, hits: hits };
+}
+// 黑曜石柱地形：地块变为不可通行特殊地形（参照冰山写入方式）
+function hbPlacePillarTerrain(room, state, x, y, owner) {
+  if (!state || !state.board[y] || !state.board[y][x]) return false;
+  state.board[y][x] = { ...TERRAIN_TYPES.OBSIDIAN_PILLAR, x: x, y: y };
+  if (room) broadcastGameState(room, { event: 'terrain_changed', x: x, y: y, terrain: 'obsidian_pillar', burning: 0, reason: 'hb_obsidian_pillar' });
+  return true;
+}
+
+// ============ v1.0.2 掠夺者之王（坦克·红斧/幽灵马）通用逻辑 ============
+// 被动·掠夺强化：每次使用技能进入2回合强化形态（攻击距离+2/伤害+3/护甲+4，直接按实体303形态切换先例调整面板）
+function pkEmpowerStart(room, state, player) {
+  if (!player || player.characterId !== 'pillager_king') return false;
+  if ((player.pillagerEmpoweredTurns || 0) > 0) {
+    player.pillagerEmpoweredTurns = 2;
+    addLog(state, `🐗 ${player.name} 的【掠夺强化】刷新：强化形态持续2回合（攻击距离+2/伤害+3/护甲+4）`);
+  } else {
+    player.pillagerEmpoweredTurns = 2;
+    player.attack += 3;
+    player.chargedAttack = (player.chargedAttack || player.attack) + 3;
+    player.armor += 4;
+    player.attackRange += 2;
+    addLog(state, `🐗 ${player.name} 进入【强化形态】：攻击距离+2、伤害+3、护甲+4，持续2回合`);
+  }
+  if (room) broadcastFx(room, { event: 'pk_empower', playerId: player.id, empowered: true });
+  return true;
+}
+// 掠夺者技能伤害：基础值 + 强化形态 3 点伤害
+function pkSkillDamage(player, base) {
+  const emp = player && player.characterId === 'pillager_king' && (player.pillagerEmpoweredTurns || 0) > 0;
+  return Math.max(1, base + (emp ? 3 : 0));
+}
+// 恼鬼协同：召唤3只唤魔者同款恼鬼（战斗3回合）+ 把最近的敌人传送到地图随机空位
+function pkSummonVexes(room, state, player) {
+  const vexAttack = 5 + ((player.pillagerEmpoweredTurns || 0) > 0 ? 2 : 0);
+  const cap = 3;
+  let summoned = 0;
+  const trySummon = function (pos) {
+    if (summoned >= cap) return;
+    if (pos.x < 0 || pos.x >= boardCols(state) || pos.y < 0 || pos.y >= boardRows(state)) return;
+    if (state.players.some(p => p.alive && p.position.x === pos.x && p.position.y === pos.y)) return;
+    if (state.summons.some(s => s.position.x === pos.x && s.position.y === pos.y && !s.ghost)) return;
+    state.summons.push({
+      id: 'summon_' + summonIdCounter++,
+      ownerId: player.id,
+      type: 'vex',
+      pkVex: true,
+      name: '恼鬼' + (summoned + 1),
+      position: { x: pos.x, y: pos.y },
+      hp: 10,
+      maxHp: 10,
+      attack: vexAttack,
+      turnsLeft: 3,
+      direction: { x: 0, y: 0 },
+      range: 1,
+      movesLeft: 0,
+      trail: [],
+      isCurrentTurn: false
+    });
+    applyPveSummonLevelBonus(state.summons[state.summons.length - 1], player);
+    summoned++;
+  };
+  [{ x: player.position.x - 1, y: player.position.y }, { x: player.position.x + 1, y: player.position.y },
+   { x: player.position.x, y: player.position.y - 1 }, { x: player.position.x, y: player.position.y + 1 }].forEach(trySummon);
+  const fb = [[0, -1], [0, 1], [-2, 2], [-1, -1], [1, 1], [-1, 1], [1, -1], [-2, 2]];
+  for (let i = 0; i < fb.length && summoned < cap; i++) {
+    trySummon({ x: player.position.x + fb[i][0], y: player.position.y + fb[i][1] });
+  }
+  // 传送最近的敌人到地图任意空位
+  let teleported = null;
+  let nearest = null, nearestD = 99;
+  (state.players || []).forEach(t => {
+    if (!t || !t.alive || t.id === player.id || isSameTeam(state, player, t)) return;
+    if (!t.position) return;
+    const d = manhattanDistance(player.position, t.position);
+    if (d < nearestD) { nearestD = d; nearest = t; }
+  });
+  if (nearest) {
+    const cols = boardCols(state), rows = boardRows(state);
+    const free = [];
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      if (!state.board[y] || !state.board[y][x] || state.board[y][x].passable === false) continue;
+      if (x === nearest.position.x && y === nearest.position.y) continue;
+      if (state.players.some(p => p.alive && p.position.x === x && p.position.y === y)) continue;
+      if (state.summons.some(s => s.hp > 0 && s.position.x === x && s.position.y === y && !s.ghost)) continue;
+      free.push({ x: x, y: y });
+    }
+    if (free.length) {
+      const spot = free[Math.floor(Math.random() * free.length)];
+      const from = { x: nearest.position.x, y: nearest.position.y };
+      nearest.position = spot;
+      teleported = nearest;
+      addLog(state, `👻 恼鬼抓住 ${nearest.name}，将其从(${from.x + 1},${from.y + 1})传送到(${spot.x + 1},${spot.y + 1})！`);
+      if (room) broadcastFx(room, { event: 'pk_vex_teleport', playerId: player.id, targetId: nearest.id, from: from, to: spot });
+    }
+  }
+  addLog(state, `🐗 ${player.name} 发动【恼鬼协同】：召唤${summoned}只恼鬼（战斗3回合）${teleported ? '，并传送了 ' + teleported.name : ''}`);
+  if (room) broadcastFx(room, { event: 'pk_vex_synergy', playerId: player.id, vexes: summoned, teleportedId: teleported ? teleported.id : null });
+  return { vexes: summoned, teleported: !!teleported };
+}
+// 幽灵马冲锋：向前最多4格，路径敌人15伤+50%法术易伤+推到落点前方；强化形态拖拽路径2格宽度目标并召唤幽灵马
+function pkHorseCharge(room, state, player, dirX, dirY) {
+  const cols = boardCols(state), rows = boardRows(state);
+  const empowered = (player.pillagerEmpoweredTurns || 0) > 0;
+  const from = { x: player.position.x, y: player.position.y };
+  const path = [];
+  let land = { x: from.x, y: from.y };
+  for (let step = 1; step <= 4; step++) {
+    const nx = land.x + dirX, ny = land.y + dirY;
+    if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || !canMoveTo(state.board, nx, ny) || isBuildingAt(state, nx, ny)) break;
+    // 队友/友方召唤物挡路：冲锋停止（敌人会被拖走，不阻挡）
+    const block = (state.players || []).some(p => p && p.alive && p.id !== player.id && p.position &&
+      p.position.x === nx && p.position.y === ny && isSameTeam(state, player, p)) ||
+      (state.summons || []).some(s => s && s.hp > 0 && s.position && s.position.x === nx && s.position.y === ny && isAllySummon(state, player, s));
+    if (block) break;
+    path.push({ x: nx, y: ny });
+    land = { x: nx, y: ny };
+  }
+  if (!path.length) return { ok: false, reason: '冲锋路径被阻挡' };
+  // 收集路径目标（强化形态：路径2格宽度内一起拖拽）
+  const hitIds = [];
+  const seen = {};
+  const collectAt = function (cell, maxD) {
+    (state.players || []).forEach(t => {
+      if (!t || !t.alive || t.id === player.id || isSameTeam(state, player, t)) return;
+      if (!t.position || seen[t.id]) return;
+      const d = manhattanDistance(cell, t.position);
+      const inCorridor = maxD === 0 ? (t.position.x === cell.x && t.position.y === cell.y) : (d <= maxD);
+      if (inCorridor) { seen[t.id] = true; hitIds.push(t.id); }
+    });
+  };
+  path.forEach(cell => collectAt(cell, empowered ? 2 : 0));
+  // 落点前方1格（被占/出界时就近找空位）
+  const front = { x: land.x + dirX, y: land.y + dirY };
+  const frontOk = front.x >= 0 && front.y >= 0 && front.x < cols && front.y < rows &&
+    canMoveTo(state.board, front.x, front.y) && !isBuildingAt(state, front.x, front.y) &&
+    !(state.players || []).some(p => p.alive && p.id !== player.id && !hitIds.includes(p.id) && p.position.x === front.x && p.position.y === front.y);
+  const spots = [];
+  if (frontOk) spots.push(front);
+  [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(d => {
+    const c = { x: front.x + d[0], y: front.y + d[1] };
+    if (c.x < 0 || c.y < 0 || c.x >= cols || c.y >= rows) return;
+    if (!canMoveTo(state.board, c.x, c.y) || isBuildingAt(state, c.x, c.y)) return;
+    if (spots.some(s => s.x === c.x && s.y === c.y)) return;
+    if ((state.players || []).some(p => p.alive && p.id !== player.id && !hitIds.includes(p.id) && p.position.x === c.x && p.position.y === c.y)) return;
+    spots.push(c);
+  });
+  const dmg = pkSkillDamage(player, 15);
+  let hits = 0;
+  hitIds.forEach(id => {
+    const t = (state.players || []).find(p => p.id === id && p.alive);
+    if (!t) return;
+    // 推/拖到落点前方
+    const spot = spots.shift();
+    if (spot) {
+      const tFrom = { x: t.position.x, y: t.position.y };
+      t.position = spot;
+      if (room) broadcastGameState(room, { event: 'knockback_move', playerId: t.id, from: tFrom, to: { x: spot.x, y: spot.y } });
+    }
+    if (isDragonInvulnerable(state, t)) return;
+    const r = applyDamage(t, dmg, state, player, { skillId: 'pk_horse_charge' });
+    const fin = r.parried ? 0 : (r.totalDamage || 0);
+    if (fin > 0) player.damageDealt += fin;
+    if (!r.parried && t.alive) {
+      t.effects = t.effects || [];
+      const ex = t.effects.find(e => e.type === 'vulnerable' && e.source === 'pk_horse_charge');
+      if (ex) { ex.duration = Math.max(ex.duration || 0, 2); ex.ampPct = 0.5; }
+      else t.effects.push({ type: 'vulnerable', ampPct: 0.5, duration: 2, source: 'pk_horse_charge', label: '法术易伤', spellOnly: true });
+      addLog(state, `🐴 ${t.name} 被幽灵马冲撞，受到${fin || dmg}伤害并附加50%法术易伤`);
+    }
+    hits++;
+    checkDeath(room, state, t, player);
+  });
+  player.position = land;
+  if (room) broadcastGameState(room, { event: 'player_move', playerId: player.id, from: from, to: { x: land.x, y: land.y } });
+  state.actionUsed.move = true;
+  const healed = himHealUnit(room, player, 50, 'pk_charge');
+  addLog(state, `🐴 ${player.name} 发动【幽灵马冲锋】${empowered ? '（强化形态·幽灵马随行）' : ''}：冲锋${path.length}格，冲撞${hits}个目标${hits ? '（各' + dmg + '伤害+50%法术易伤）' : ''}${healed ? '，回复' + healed + '血' : ''}`);
+  if (room) broadcastFx(room, {
+    event: 'pk_horse_charge', playerId: player.id, from: from, to: land, path: path,
+    dirX: dirX, dirY: dirY, hits: hits, empowered: empowered, heal: healed, damage: dmg
+  });
+  return { ok: true, hits: hits, path: path, land: land };
 }
 
 // ============ v34.35 死灵骑士 & Him（动画人生）通用逻辑 ============
@@ -21256,6 +21533,212 @@ if (room) broadcastFx(room, {
     }
 
     // ============ v34.35 死灵骑士：亡灵之刃 / 幽灵冲锋 / 回魂引 / 灵魂解放 ============
+    // ============ v1.0.2 血眼Herobrine（刺客/法师） ============
+    case 'hb_spike': {
+      // 黑曜石刺：向前方（横竖方向）最多4格地块伸出黑曜石刺
+      let sdx = typeof data.dirX === 'number' ? Math.sign(data.dirX) : 0;
+      let sdy = typeof data.dirY === 'number' ? Math.sign(data.dirY) : 0;
+      if (sdx !== 0 && sdy !== 0) { if (Math.abs(data.dirX) >= Math.abs(data.dirY)) sdy = 0; else sdx = 0; }
+      if (sdx === 0 && sdy === 0 && typeof data.targetX === 'number' && typeof data.targetY === 'number') {
+        const sddx = data.targetX - player.position.x, sddy = data.targetY - player.position.y;
+        if (Math.abs(sddx) >= Math.abs(sddy)) { sdx = Math.sign(sddx); sdy = 0; } else { sdx = 0; sdy = Math.sign(sddy); }
+      }
+      if ((sdx === 0 && sdy === 0) || (sdx !== 0 && sdy !== 0)) { send(ws, 'error', { message: '请点击横竖方向的地块选择黑曜石刺方向' }); return; }
+      const spCols = boardCols(state), spRows = boardRows(state);
+      const spikeCells = [];
+      for (let i = 1; i <= 4; i++) {
+        const sx = player.position.x + sdx * i, sy = player.position.y + sdy * i;
+        if (sx < 0 || sy < 0 || sx >= spCols || sy >= spRows) break;
+        spikeCells.push({ x: sx, y: sy });
+      }
+      if (!spikeCells.length) { send(ws, 'error', { message: '前方没有可伸刺的地块' }); return; }
+      const spDark = hbDarkMul(player);
+      const spDmg = Math.max(1, Math.round(15 * spDark.mul));
+      let spHits = 0;
+      spikeCells.forEach(cell => {
+        (state.players || []).forEach(t => {
+          if (!t || !t.alive || t.id === player.id || isSameTeam(state, player, t)) return;
+          if (!t.position || t.position.x !== cell.x || t.position.y !== cell.y) return;
+          if (isDragonInvulnerable(state, t)) return;
+          const r = applyDamage(t, spDmg, state, player, { skillId: 'hb_spike' });
+          const fin = r.parried ? 0 : (r.totalDamage || 0);
+          if (fin > 0) player.damageDealt += fin;
+          if (!r.parried && t.alive) {
+            t.effects = t.effects || [];
+            t.effects = t.effects.filter(e => e.type !== 'armor_shred');
+            t.effects.push({ type: 'armor_shred', pct: 0.4, duration: 2, label: '黑曜破甲' });
+            addLog(state, `⬛ ${t.name} 被黑曜石刺穿透，受到${fin || spDmg}伤害并附加40%破甲`);
+          }
+          spHits++;
+          checkDeath(room, state, t, player);
+        });
+        (state.summons || []).forEach(sm => {
+          if (!isTargetableSummon(sm) || isAllySummon(state, player, sm)) return;
+          if (!sm.position || sm.position.x !== cell.x || sm.position.y !== cell.y) return;
+          const d = applySummonDamage(room, state, sm, spDmg, player, {});
+          if (d > 0) player.damageDealt += d;
+          spHits++;
+          checkSummonDeath(room, state, sm, player);
+        });
+      });
+      addLog(state, `🧿 ${player.name} 向前方伸出【黑曜石刺】（${spikeCells.length}格），命中${spHits}个目标${spDark.dark ? '（血瞳强化：+10%暗属性伤害）' : ''}`);
+      if (room) broadcastFx(room, { event: 'hb_spike', playerId: player.id, dirX: sdx, dirY: sdy, cells: spikeCells, hits: spHits, damage: spDmg, dark: spDark.dark });
+      targets.push({ id: player.id, damage: 0 });
+      success = true;
+      break;
+    }
+    case 'hb_pillar': {
+      const plX = data.targetX, plY = data.targetY;
+      if (typeof plX !== 'number' || typeof plY !== 'number') { send(ws, 'error', { message: '请选择黑曜石柱的召唤地块' }); return; }
+      if (!state.board[plY] || !state.board[plY][plX]) { send(ws, 'error', { message: '落点无效' }); return; }
+      const plDist = manhattanDistance(player.position, { x: plX, y: plY });
+      if (plDist < 1 || plDist > 4) { send(ws, 'error', { message: '黑曜石柱只能召唤在4格内地块' }); return; }
+      if (state.board[plY][plX].id === 'obsidian_pillar') { send(ws, 'error', { message: '该地块已是黑曜石柱' }); return; }
+      const plDark = hbDarkMul(player);
+      const plDmg = Math.max(1, Math.round(10 * plDark.mul));
+      let plHits = 0;
+      let plEnemy = null;
+      let plFin = 0;
+      (state.players || []).forEach(t => {
+        if (!t || !t.alive || t.id === player.id || isSameTeam(state, player, t)) return;
+        if (!t.position || t.position.x !== plX || t.position.y !== plY) return;
+        plEnemy = t;
+      });
+      if (plEnemy) {
+        // 击退其上敌人（被地形/单位阻挡时少退或不动）
+        knockbackPlayer(room, state, plEnemy, player.position, 1);
+        if (!isDragonInvulnerable(state, plEnemy)) {
+          const r = applyDamage(plEnemy, plDmg, state, player, { skillId: 'hb_pillar' });
+          plFin = r.parried ? 0 : (r.totalDamage || 0);
+          if (plFin > 0) player.damageDealt += plFin;
+          plHits++;
+          checkDeath(room, state, plEnemy, player);
+        }
+      }
+      // 石柱落下：地块变为黑曜石柱（敌人被击退后此格无人才能落柱）
+      const stillOccupied = (state.players || []).some(p => p && p.alive && p.position && p.position.x === plX && p.position.y === plY) ||
+        (state.summons || []).some(s => s && s.hp > 0 && s.position && s.position.x === plX && s.position.y === plY && !s.ghost);
+      let placed = false;
+      if (!stillOccupied) placed = hbPlacePillarTerrain(room, state, plX, plY, player);
+      addLog(state, `🧿 ${player.name} 召唤【黑曜石柱】至(${plX + 1},${plY + 1})${plHits ? '，击退其上敌人并造成' + (plFin || plDmg) + '伤害' : ''}${placed ? '，地块化为黑曜石柱特殊地形' : (stillOccupied ? '（该格仍被占据，石柱未能落下）' : '')}`);
+      if (room) broadcastFx(room, { event: 'hb_pillar', playerId: player.id, x: plX, y: plY, hits: plHits, damage: plDmg, placed: placed, dark: plDark.dark });
+      targets.push({ id: player.id, damage: 0 });
+      success = true;
+      break;
+    }
+    case 'hb_pierce': {
+      const pcTargetId = data.targetId;
+      if (!pcTargetId) { send(ws, 'error', { message: '请选择穿刺目标' }); return; }
+      const pcT = state.players.find(p => p.id === pcTargetId && p.alive);
+      if (!pcT) { send(ws, 'error', { message: '目标无效' }); return; }
+      if (pcT.id === player.id) { send(ws, 'error', { message: '不能穿刺自己' }); return; }
+      if (isSameTeam(state, player, pcT)) { send(ws, 'error', { message: '无友伤规则：不能以队友为目标' }); return; }
+      if (manhattanDistance(player.position, pcT.position) > 5) { send(ws, 'error', { message: '穿刺范围5格' }); return; }
+      const piDark = hbDarkMul(player);
+      const piDmg = Math.max(1, Math.round(20 * piDark.mul));
+      if (isDragonInvulnerable(state, pcT)) return;
+      const pr = applyDamage(pcT, piDmg, state, player, { skillId: 'hb_pierce' });
+      const pfin = pr.parried ? 0 : (pr.totalDamage || 0);
+      if (pfin > 0) player.damageDealt += pfin;
+      if (!pr.parried && pcT.alive) {
+        pcT.effects = pcT.effects || [];
+        pcT.effects = pcT.effects.filter(e => e.type !== 'armor_shred');
+        pcT.effects.push({ type: 'armor_shred', pct: 1, duration: 3, label: '穿刺·护甲清空' });
+        addLog(state, `🔺 ${pcT.name} 被锥形黑曜石柱刺穿，受到${pfin || piDmg}伤害，护甲被清空（3回合）`);
+      }
+      if (room) broadcastFx(room, { event: 'hb_pierce', playerId: player.id, targetId: pcT.id, damage: pfin || piDmg, dark: piDark.dark });
+      targets.push({ id: pcT.id, damage: pfin });
+      success = true;
+      break;
+    }
+    case 'hb_burst': {
+      const buPillars = hbPillarCells(state);
+      if (!buPillars.length) { send(ws, 'error', { message: '场上没有黑曜石柱，先用【黑曜石柱】召唤' }); return; }
+      const buDark = hbDarkMul(player);
+      const buRes = hbObsidianBurst(room, state, player, buDark.mul);
+      addLog(state, `🧿 ${player.name} 发动【曜石爆发】：能量注入${buRes.pillars}根黑曜石柱，命中${buRes.hits}个目标（15真实伤害/柱${buDark.dark ? '，血瞳强化+10%暗属性伤害' : ''}）`);
+      if (room) broadcastFx(room, { event: 'hb_burst_start', playerId: player.id, pillars: buRes.pillars, hits: buRes.hits, dark: buDark.dark });
+      targets.push({ id: player.id, damage: 0 });
+      success = true;
+      break;
+    }
+
+    // ============ v1.0.2 掠夺者之王（坦克） ============
+    case 'pk_axe_extend': {
+      const aeDmg = pkSkillDamage(player, 5);
+      let aeHits = 0;
+      let aeHeal = 0;
+      (state.players || []).forEach(t => {
+        if (!t || !t.alive || t.id === player.id || isSameTeam(state, player, t)) return;
+        if (!t.position || manhattanDistance(player.position, t.position) > 4) return;
+        if (isDragonInvulnerable(state, t)) return;
+        const r = applyDamage(t, aeDmg, state, player, { skillId: 'pk_axe_extend' });
+        const fin = r.parried ? 0 : (r.totalDamage || 0);
+        if (fin > 0) { player.damageDealt += fin; aeHits++; aeHeal += 5; }
+        checkDeath(room, state, t, player);
+      });
+      (state.summons || []).forEach(sm => {
+        if (!isTargetableSummon(sm) || isAllySummon(state, player, sm)) return;
+        if (!sm.position || manhattanDistance(player.position, sm.position) > 4) return;
+        const d = applySummonDamage(room, state, sm, aeDmg, player, {});
+        if (d > 0) { player.damageDealt += d; aeHits++; aeHeal += 5; }
+        checkSummonDeath(room, state, sm, player);
+      });
+      const aeHealed = aeHeal > 0 ? himHealUnit(room, player, aeHeal, 'pk_axe') : 0;
+      addLog(state, `🪓 ${player.name} 发动【斧延伸】：4格内命中${aeHits}个目标（各${aeDmg}伤害）${aeHealed ? '，回复' + aeHealed + '血' : ''}`);
+      if (room) broadcastFx(room, { event: 'pk_axe_extend', playerId: player.id, hits: aeHits, heal: aeHealed, damage: aeDmg });
+      targets.push({ id: player.id, damage: 0 });
+      pkEmpowerStart(room, state, player);
+      success = true;
+      break;
+    }
+    case 'pk_silver_axe': {
+      const saTargetId = data.targetId;
+      if (!saTargetId) { send(ws, 'error', { message: '请选择银斧目标' }); return; }
+      const saT = state.players.find(p => p.id === saTargetId && p.alive);
+      if (!saT) { send(ws, 'error', { message: '目标无效' }); return; }
+      if (saT.id === player.id) { send(ws, 'error', { message: '不能投掷自己' }); return; }
+      if (isSameTeam(state, player, saT)) { send(ws, 'error', { message: '无友伤规则：不能以队友为目标' }); return; }
+      if (manhattanDistance(player.position, saT.position) > 3) { send(ws, 'error', { message: '银斧射程3格' }); return; }
+      const saDmg = pkSkillDamage(player, 7);
+      if (isDragonInvulnerable(state, saT)) return;
+      const sr = applyDamage(saT, saDmg, state, player, { skillId: 'pk_silver_axe' });
+      const sfin = sr.parried ? 0 : (sr.totalDamage || 0);
+      if (sfin > 0) player.damageDealt += sfin;
+      let saSlowed = false;
+      if (!sr.parried && saT.alive) saSlowed = applySlowUnit(room, state, saT, 2, '【银斧】');
+      addLog(state, `🥈 ${player.name} 掷出【银斧】命中 ${saT.name}：${sfin || saDmg}伤害${saSlowed ? '并减速2回合' : ''}`);
+      if (room) broadcastFx(room, { event: 'pk_silver_axe', playerId: player.id, targetId: saT.id, damage: sfin || saDmg, slowed: saSlowed });
+      targets.push({ id: saT.id, damage: sfin });
+      pkEmpowerStart(room, state, player);
+      success = true;
+      break;
+    }
+    case 'pk_vex_synergy': {
+      const vsRes = pkSummonVexes(room, state, player);
+      if (vsRes.vexes === 0 && !vsRes.teleported) { send(ws, 'error', { message: '周围没有可召唤恼鬼的空间' }); return; }
+      targets.push({ id: player.id, damage: 0 });
+      pkEmpowerStart(room, state, player);
+      success = true;
+      break;
+    }
+    case 'pk_horse_charge': {
+      let hcDx = typeof data.dirX === 'number' ? Math.sign(data.dirX) : 0;
+      let hcDy = typeof data.dirY === 'number' ? Math.sign(data.dirY) : 0;
+      if (hcDx !== 0 && hcDy !== 0) { if (Math.abs(data.dirX) >= Math.abs(data.dirY)) hcDy = 0; else hcDx = 0; }
+      if (hcDx === 0 && hcDy === 0 && typeof data.targetX === 'number' && typeof data.targetY === 'number') {
+        const hdx = data.targetX - player.position.x, hdy = data.targetY - player.position.y;
+        if (Math.abs(hdx) >= Math.abs(hdy)) { hcDx = Math.sign(hdx); hcDy = 0; } else { hcDx = 0; hcDy = Math.sign(hdy); }
+      }
+      if ((hcDx === 0 && hcDy === 0) || (hcDx !== 0 && hcDy !== 0)) { send(ws, 'error', { message: '请点击横竖方向的地块选择冲锋方向' }); return; }
+      const hcRes = pkHorseCharge(room, state, player, hcDx, hcDy);
+      if (!hcRes.ok) { send(ws, 'error', { message: hcRes.reason || '冲锋路径被阻挡' }); return; }
+      targets.push({ id: player.id, damage: 0 });
+      pkEmpowerStart(room, state, player);
+      success = true;
+      break;
+    }
+
     case 'nk_death_blade': {
       const nbX = data.targetX, nbY = data.targetY;
       if (typeof nbX !== 'number' || typeof nbY !== 'number') { send(ws, 'error', { message: '请选择3格内的投刃地块' }); return; }
@@ -23437,6 +23920,21 @@ function processSummonsAtTurnStart(room, state, player) {
   }
   if (!state.summons || state.summons.length === 0) return;
 
+  // v1.0.2 掠夺者之王·恼鬼协同：恼鬼战斗3个自身回合后退场
+  if (player) {
+    [...state.summons].forEach(s => {
+      if (!s || !s.pkVex || s.ownerId !== player.id || s.hp <= 0) return;
+      s.turnsLeft = (s.turnsLeft === undefined ? 3 : s.turnsLeft) - 1;
+      if (s.turnsLeft <= 0) {
+        s.hp = 0;
+        addLog(state, `👻 ${player.name} 的【恼鬼协同】结束，恼鬼退回位面`);
+        state.summons = state.summons.filter(x => x !== s);
+        if (room) broadcastGameState(room, { event: 'summon_despawn', summonId: s.id });
+      }
+    });
+  }
+  if (!state.summons || state.summons.length === 0) return;
+
   // v32.8 主人已死亡的幻术分身直接消散（丝线断裂）
   const deadOwnerIds = new Set(state.players.filter(p => !p.alive).map(p => p.id));
   if (deadOwnerIds.size > 0) {
@@ -24516,6 +25014,19 @@ function tickBigRoundEffects(room, state) {
         p.nullReignTurns = 0;
         addLog(state, `🌑 ${p.name} 的【君临】效果结束`);
         if (room) broadcastGameState(room, { event: 'null_reign_end', targetId: p.id });
+      }
+    }
+    // v1.0.2 掠夺者之王·掠夺强化：持续2回合，到期回收 +3攻/+4甲/+2攻击距离
+    if ((p.pillagerEmpoweredTurns || 0) > 0 && p !== state.players[state.currentPlayerIndex]) {
+      p.pillagerEmpoweredTurns--;
+      if (p.pillagerEmpoweredTurns <= 0) {
+        p.pillagerEmpoweredTurns = 0;
+        p.attack = Math.max(1, (p.attack || 6) - 3);
+        if (p.chargedAttack) p.chargedAttack = Math.max(1, p.chargedAttack - 3);
+        p.armor = Math.max(0, (p.armor || 0) - 4);
+        p.attackRange = Math.max(1, (p.attackRange || 1) - 2);
+        addLog(state, `🐗 ${p.name} 的【强化形态】结束（攻击-3/护甲-4/攻击距离-2）`);
+        if (room) broadcastFx(room, { event: 'pk_empower', playerId: p.id, empowered: false });
       }
     }
     if (p.effects && Array.isArray(p.effects)) {
@@ -27620,6 +28131,9 @@ function tryUseSkill(room, aiPlayer, skill, nearestEnemy, weakestEnemy, enemies,
       // v34.35 死灵骑士 / Him（动画人生）
       'nk_death_blade': 3, 'nk_phantom_charge': 3, 'nk_soul_recall': 0, 'nk_soul_liberation': 0,
       'him_lightning': 4, 'him_thunder_fall': 4, 'him_undead_legion': 0, 'him_god_will': 0,
+      // v1.0.2 血眼Herobrine / 掠夺者之王
+      'hb_spike': 4, 'hb_pillar': 4, 'hb_pierce': 5, 'hb_burst': 0,
+      'pk_axe_extend': 0, 'pk_silver_axe': 3, 'pk_vex_synergy': 0, 'pk_horse_charge': 8,
       'ender_breath': 5, 'dragon_ram': 3, 'wing_flap': 2, 'devour': 3,
       // v33.34 Sans 联动：AI 射线/审判技能射程（此前缺失导致回退3格，够不到敌人）
       'bone_blaster': 6, 'bone_spike': 4, 'judgement': 6,
@@ -28573,6 +29087,65 @@ function tryUseSkill(room, aiPlayer, skill, nearestEnemy, weakestEnemy, enemies,
     case 'wg_thunder_strike': {
       if (nearestEnemy && nearestDist >= 1 && nearestDist <= 4) {
         handleUseSkill(room, aiPlayer, { skillId, targetX: nearestEnemy.position.x, targetY: nearestEnemy.position.y });
+        return true;
+      }
+      break;
+    }
+
+    // ============ v1.0.2 血眼Herobrine / 掠夺者之王 AI ============
+    case 'hb_spike': {
+      if (nearestEnemy && nearestDist >= 1 && nearestDist <= 4) {
+        const sdx = nearestEnemy.position.x - aiPlayer.position.x, sdy = nearestEnemy.position.y - aiPlayer.position.y;
+        const sdir = Math.abs(sdx) >= Math.abs(sdy) ? { x: Math.sign(sdx), y: 0 } : { x: 0, y: Math.sign(sdy) };
+        handleUseSkill(room, aiPlayer, { skillId, dirX: sdir.x, dirY: sdir.y });
+        return true;
+      }
+      break;
+    }
+    case 'hb_pillar': {
+      if (nearestEnemy && nearestDist >= 1 && nearestDist <= 4) {
+        handleUseSkill(room, aiPlayer, { skillId, targetX: nearestEnemy.position.x, targetY: nearestEnemy.position.y });
+        return true;
+      }
+      break;
+    }
+    case 'hb_pierce': {
+      if (nearestEnemy && nearestDist <= 5) {
+        handleUseSkill(room, aiPlayer, { skillId, targetId: nearestEnemy.id });
+        return true;
+      }
+      break;
+    }
+    case 'hb_burst': {
+      // 场上有黑曜石柱且柱旁3格内有敌人时爆发
+      const buPillars = hbPillarCells(state);
+      if (buPillars.length && (state.players || []).some(t => t && t.alive && !isSameTeam(state, aiPlayer, t) &&
+        buPillars.some(pc => manhattanDistance(pc, t.position) <= 3))) {
+        handleUseSkill(room, aiPlayer, { skillId });
+        return true;
+      }
+      break;
+    }
+    case 'pk_axe_extend': {
+      if (nearestDist <= 4) { handleUseSkill(room, aiPlayer, { skillId }); return true; }
+      break;
+    }
+    case 'pk_silver_axe': {
+      if (nearestEnemy && nearestDist <= 3) {
+        handleUseSkill(room, aiPlayer, { skillId, targetId: nearestEnemy.id });
+        return true;
+      }
+      break;
+    }
+    case 'pk_vex_synergy': {
+      if (nearestDist <= 6) { handleUseSkill(room, aiPlayer, { skillId }); return true; }
+      break;
+    }
+    case 'pk_horse_charge': {
+      if (nearestEnemy && nearestDist >= 1 && nearestDist <= 4) {
+        const hdx = nearestEnemy.position.x - aiPlayer.position.x, hdy = nearestEnemy.position.y - aiPlayer.position.y;
+        const hdir = Math.abs(hdx) >= Math.abs(hdy) ? { x: Math.sign(hdx), y: 0 } : { x: 0, y: Math.sign(hdy) };
+        handleUseSkill(room, aiPlayer, { skillId, dirX: hdir.x, dirY: hdir.y });
         return true;
       }
       break;
@@ -29642,6 +30215,10 @@ function aiTakeTurnCore(room, aiPlayer) {
       // v34.35 死灵骑士：灵魂解放 > 幽灵冲锋 > 回魂引 > 投刃；Him：闪电 > 落雷 > 不死军团
       'nk_soul_liberation': 1, 'nk_phantom_charge': 2, 'nk_soul_recall': 2, 'nk_death_blade': 3,
       'him_lightning': 1, 'him_thunder_fall': 2, 'him_undead_legion': 3, 'him_god_will': 9,
+      // v1.0.2 血眼Herobrine：曜石爆发 > 黑曜石柱布场 > 黑曜石刺 > 穿刺
+      'hb_burst': 1, 'hb_pillar': 2, 'hb_spike': 2, 'hb_pierce': 3,
+      // v1.0.2 掠夺者之王：幽灵马冲锋开团 > 斧延伸AOE吸血 > 恼鬼协同 > 银斧收尾
+      'pk_horse_charge': 1, 'pk_axe_extend': 1, 'pk_vex_synergy': 2, 'pk_silver_axe': 3,
       // v32.32 冰术师：冰块冲击控制最优先，大招冰块巡航次之，冰墙地形封锁，冰盾保命
       'ice_chunk_impact': 1, 'ice_ult': 2, 'ice_wall': 3, 'ice_shield': 4, 'poison_arrow': 1, 'summon_spirits': 2, 'growth': 3, 'nature_blessing': 4, 'slow_arrow': 1, 'fine_snow': 2, 'frost_fall': 3, 'wanderer_cloak': 4, 'creeper_copy': 2, 'creeper_blast': 1, 'creeper_vanish': 3, 'creeper_soul_swap': 4,       'flame_slash': 1, 'ash_burn': 2, 'ember_ghost': 4, 'jun_yan_armor': 2,
       // v32.83 李蝶二号分身（刺客）：一闪突进 > 突刺位移 > 刀锋剑气
@@ -31345,7 +31922,9 @@ function getShopCharacters(player) {
     { id: 'dread_lord', name: '恐惧魔王', rarity: 'epic', icon: '👁️', price: 300, owned: player.ownedCharacters.includes('dread_lord'), class: '法师', hp: 60, attack: 3, attackRange: 4, description: '【恐惧魔王】法师(攻3甲4血60距4)。凋灵法球(cd2)：5格内1地块中心15灼热伤害、周围2格10灼热伤害。死亡之手(cd4)：3格内1地块4灼热伤害+点燃+禁锢1大回合，禁锢期间每受伤1次CD-1。死亡弹反(无CD)：被攻击时0.6秒点击弹反，成功发射2发13灼热穿透黑激光。大招恐惧之眼(cd5)：凝视目标，每次受伤叠1层恐惧，5层后拉入6×6岩浆地狱空间单挑（50%减伤/25%冷却缩减/免疫岩浆），胜者回主战场原位' },
     { id: 'time_traveler', name: '时间行者', rarity: 'epic', icon: '⏳', price: 300, owned: player.ownedCharacters.includes('time_traveler'), class: '辅助', hp: 85, attack: 3, attackRange: 2, description: '【时间行者】时空辅助(攻3甲4血85距2)。时间穿梭(cd3)：周围2格敌人各15伤害并改为正午~午夜任意时间(同步左上角时钟)。传送门(cd4)：原地+5格内地块留门，队友踏入传送，存在2大回合。时光倒流(cd3)：周围3格友军恢复上回合损失血量并全技能CD-1。大招错乱时空(cd7)：倒流回过去3回合内任意一回合(恢复全员状态与位置)，刷新队友大招并恢复30%生命' },
     { id: 'necro_knight', name: '死灵骑士', rarity: 'epic', icon: '🩸', price: 300, owned: player.ownedCharacters.includes('necro_knight'), class: '刺客/战士', hp: 55, attack: 4, attackRange: 1, description: '【死灵骑士】血红黑亡灵骑士(攻4血55甲3距1)。亡灵之刃(cd2)：1格地块投刃标记，格上敌人7伤。幽灵冲锋(cd2)：位移3格，落点前方1格投刃7伤。回魂引(cd2)：召回最近亡灵之刃，路径3+15%已损血量伤害并触发一次被动。大招灵魂解放(cd6)：4回合基础攻+3(可增伤)/移速+1；被动踏入刃格拾取，周围2格各10伤、每命中回5血；解放时普攻4格冲刺路径2倍普攻伤，经刃格落点15伤+8回血' },
-    { id: 'him_anim', name: 'Him（动画人生）', rarity: 'epic', icon: '⚡', price: 300, owned: player.ownedCharacters.includes('him_anim'), class: '法师', hp: 60, attack: 5, attackRange: 3, description: '【Him（动画人生）】蓝色雷电法师(攻5血60甲2距3)。闪电(cd3)：4格内所有敌人8电磁伤+50%法术脆弱(2回合)。落雷(cd5)：4格内1地块20电磁伤。不死军团(cd7)：随机召唤303/NULL/恐惧魔王/死灵骑士助战2回合。大招神之意志(无CD)：阵亡后附身队友+20%基础数值；若附身不死军团召唤物，其退场时Him以20%血量复活' }
+    { id: 'him_anim', name: 'Him（动画人生）', rarity: 'epic', icon: '⚡', price: 300, owned: player.ownedCharacters.includes('him_anim'), class: '法师', hp: 60, attack: 5, attackRange: 3, description: '【Him（动画人生）】蓝色雷电法师(攻5血60甲2距3)。闪电(cd3)：4格内所有敌人8电磁伤+50%法术脆弱(2回合)。落雷(cd5)：4格内1地块20电磁伤。不死军团(cd7)：随机召唤303/NULL/恐惧魔王/死灵骑士助战2回合。大招神之意志(无CD)：阵亡后附身队友+20%基础数值；若附身不死军团召唤物，其退场时Him以20%血量复活' },
+    { id: 'herobrine_blood', name: '血眼Herobrine', rarity: 'epic', icon: '🧿', price: 300, owned: player.ownedCharacters.includes('herobrine_blood'), class: '刺客/法师', hp: 57, attack: 4, attackRange: 2, description: '【血眼Herobrine】黑曜石支配者(攻4血57甲3距2)。被动血瞳强化：普攻命中后下一个技能+10%暗属性伤害。黑曜石刺(cd3)：横竖方向4格15伤+40%破甲。黑曜石柱(cd2)：4格内落柱击退+10伤，地块化为黑曜石柱(不可通行)。穿刺(cd4)：5格20伤并清空护甲。大招曜石爆发(cd7)：每根黑曜石柱对周围3格最近目标15真实伤害' },
+    { id: 'pillager_king', name: '掠夺者之王', rarity: 'epic', icon: '🪓', price: 300, owned: player.ownedCharacters.includes('pillager_king'), class: '坦克', hp: 65, attack: 6, attackRange: 2, description: '【掠夺者之王】劫掠军团统帅(攻6血65甲5距2)。被动掠夺强化：每次用技能进入2回合强化形态(+2攻击距离/+3伤害/+4护甲)。斧延伸(cd2)：4格AOE 5伤，每中1人回5血。银斧(cd3)：3格7伤+减速2回合。恼鬼协同(cd5)：召唤3只恼鬼战斗3回合，并传送最近敌人到随机位置。大招幽灵马冲锋(cd4)：冲锋4格，路径敌人15伤+50%法术易伤+推到落点前1格，回50血；强化形态召唤幽灵马，路径2格宽度目标一起拖到落点前' }
   ];
   
   return shopList;
@@ -32451,6 +33030,9 @@ function handleEquipSkin(ws, player, data) {
       handleNkLiberationAttack: handleNkLiberationAttack,
       himApplySpellVuln: himApplySpellVuln, himSpawnLegion: himSpawnLegion,
       despawnHimLegion: despawnHimLegion, cleanupDeadLegions: cleanupDeadLegions,
+      // v1.0.2 血眼Herobrine / 掠夺者之王
+      hbPillarCells: hbPillarCells, hbDarkMul: hbDarkMul, hbPlacePillarTerrain: hbPlacePillarTerrain,
+      pkEmpowerStart: pkEmpowerStart, pkSkillDamage: pkSkillDamage, pkSummonVexes: pkSummonVexes, pkHorseCharge: pkHorseCharge,
       himPossessOnDeath: himPossessOnDeath, himOnHostLeave: himOnHostLeave,
       HIM_LEGION_IDS: HIM_LEGION_IDS,
       enterDreadHellDuel: enterDreadHellDuel, exitDreadHellDuelDraw: exitDreadHellDuelDraw,

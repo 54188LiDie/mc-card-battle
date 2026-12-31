@@ -27,7 +27,7 @@ report('A1 版本串 bump v34.32',
   /mc-card-battle-v1\.3\.24(6|7|8|9)|mc-card-battle-v1\.3\.2[5-9][0-9]/.test(sw) &&
   /v(34\.(3[2-9])|1\.0(?:\.\d+)?) · 点击检查更新/.test(html) &&
   /^1\.0(?:\.\d+)?$/.test(pkg.version) &&
-  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (100|101)/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-2])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
 
 /* ===== B. 5v5 固定三图 ===== */
 const L = require(path.join(WWW, 'js', 'local-server.js'));
@@ -202,14 +202,15 @@ report('E1 射手普攻基础伤害 +60%（attack / chargedAttack）', archers.l
 
 report('E2 坦克护甲 +10%、生命 +20%', tanks.length >= 3 && tanks.every(k => {
   const d = DEFS[k], t = tplOf(k);
-  const noGlobal = ['tv_yi', 'puffer_joe'].indexOf(k) >= 0;
+  // v1.0.2 新增坦克/新角色走全局血量例外（×1），其余坦克按 ×1.5；再套坦克 ×1.2
+  const noGlobal = ['tv_yi', 'puffer_joe', 'pillager_king'].indexOf(k) >= 0;
   return t.armor === Math.round((d.armor || 0) * 1.1) &&
     t.hp === Math.round(Math.round(d.hp * (noGlobal ? 1 : 1.5)) * 1.2) && t.maxHp === t.hp;
 }), { tanks: tanks.length });
 
 report('E3 其他职业数值不变（攻击 = 定义值，生命 = 定义值×1.5 或特例原值）', others.every(k => {
   const d = DEFS[k], t = tplOf(k);
-  const noGlobal = /def\.id === 'chara'[\s\S]{0,600}def\.id === '[a-z_0-9]+'( \|\| def\.id === '[a-z_0-9]+')* \? 1 : HP_BALANCE_MULT/.test(ls) && ['chara', 'tv_yi', 'banana_cat', 'puffer_joe', 'mustard', 'snake_him', 'ssr', 'lidie3', 'lidie1', 'null_lord', 'dread_lord', 'time_traveler', 'drowned_king_wargod', 'necro_knight', 'him_anim'].indexOf(k) >= 0;
+  const noGlobal = /def\.id === 'chara'[\s\S]{0,600}def\.id === '[a-z_0-9]+'( \|\| def\.id === '[a-z_0-9]+')* \? 1 : HP_BALANCE_MULT/.test(ls) && ['chara', 'tv_yi', 'banana_cat', 'puffer_joe', 'mustard', 'snake_him', 'ssr', 'lidie3', 'lidie1', 'null_lord', 'dread_lord', 'time_traveler', 'drowned_king_wargod', 'necro_knight', 'him_anim', 'herobrine_blood', 'pillager_king'].indexOf(k) >= 0;
   return t.attack === d.attack && t.hp === Math.round(d.hp * (noGlobal ? 1 : 1.5)) && t.armor === (d.armor || 0);
 }));
 

@@ -3423,7 +3423,7 @@
     if (!board) return;
     var cellEl = board.querySelector('.board-cell[data-x="' + d.x + '"][data-y="' + d.y + '"]');
     if (!cellEl) return;
-    var cls = ['plain', 'lava', 'mountain', 'water', 'forest', 'sand', 'fog', 'ice', 'poison', 'altar', 'void'];
+    var cls = ['plain', 'lava', 'mountain', 'water', 'forest', 'sand', 'fog', 'ice', 'poison', 'altar', 'void', 'obsidian_pillar'];
     cls.forEach(function(c) { cellEl.classList.remove(c); });
     cellEl.classList.add(d.terrain || 'plain');
     if (State.game && State.game.board && State.game.board[d.y]) {
@@ -3449,7 +3449,8 @@
       water: '💧 水面涌动，地形变为水域',
       forest: '🌱 草木生长，地形变为森林',
       ice: '🧊 水面冻结成冰山！',
-      poison: '☠️ 迷雾化为毒雾！'
+      poison: '☠️ 迷雾化为毒雾！',
+      obsidian_pillar: '⬛ 黑曜石柱拔地而起！'
     };
     AudioSystem.play(d.terrain === 'lava' ? 'cannonImpact' : 'block');
     showToast(terrainMsgs[d.terrain] || '地形发生变化', 'info');
@@ -3460,7 +3461,7 @@
   function renderTerrainStates() {
     var board = $('game-board');
     if (!board || !State.game || !State.game.board) return;
-    var terrainCls = ['plain', 'lava', 'mountain', 'water', 'forest', 'sand', 'fog', 'ice', 'poison', 'altar', 'void'];
+    var terrainCls = ['plain', 'lava', 'mountain', 'water', 'forest', 'sand', 'fog', 'ice', 'poison', 'altar', 'void', 'obsidian_pillar'];
     // v33.77 炮台实体索引：按坐标直取，渲染耐久条/占领态
     var ib = State.game.islandBattle;
     var turretMap = null;
@@ -5667,6 +5668,13 @@
     if (p.pufferGiantForm && !(p.effects || []).some(e => e.type === 'puffer_giant')) {
       chips.push({ icon: '💥', text: '巨大化', label: '巨大化：85%减伤，受击反弹20%伤害并使周围2格敌人中毒', good: true });
     }
+    // v1.0.2 血眼Herobrine·血瞳强化 / 掠夺者之王·强化形态 常显
+    if (p.characterId === 'herobrine_blood' && p.hbEmpowered) {
+      chips.push({ icon: '🧿', text: '血瞳强化', label: '血瞳强化：下一个技能伤害+10%暗属性伤害', good: true });
+    }
+    if (p.characterId === 'pillager_king' && (p.pillagerEmpoweredTurns || 0) > 0) {
+      chips.push({ icon: '🐗', text: '强化' + p.pillagerEmpoweredTurns, label: '掠夺强化·强化形态（剩余' + p.pillagerEmpoweredTurns + '回合）：攻击距离+2、伤害+3、护甲+4', good: true });
+    }
     // v33.61 蛇刃Him：形态与蓄力层数常显
     if (p.snakeForm) {
       var shFormNames = { black: '黑刃', liberated: '蛇刃-解放', devoured: '噬魂·蛇刃-解放', yohun: '曜魂' };
@@ -7124,6 +7132,8 @@
     drowned_king_wargod: { main:'#7ce8ff', glow:'rgba(120,230,255,.9)', rgb:'110,225,255', family:'storm', sigil:'blade' },
     necro_knight: { main:'#ff2b45', glow:'rgba(180,12,32,.92)', rgb:'235,25,48', family:'blood', sigil:'blade' },
     him_anim: { main:'#7cd8ff', glow:'rgba(235,250,255,.95)', rgb:'120,215,255', family:'storm', sigil:'bolt' },
+    herobrine_blood: { main:'#a45cff', glow:'rgba(120,40,220,.92)', rgb:'164,92,255', family:'illusion', sigil:'eye' },
+    pillager_king: { main:'#7ce0d0', glow:'rgba(110,235,215,.9)', rgb:'124,224,208', family:'frost', sigil:'axe' },
     ice_mage:       { main:'#a8ecff', glow:'rgba(130,225,255,.85)',rgb:'170,235,255', family:'frost',   sigil:'snow' },
     druid:          { main:'#9be870', glow:'rgba(120,225,90,.85)', rgb:'155,230,115', family:'nature',  sigil:'leaf' },
     wanderer:       { main:'#d9c9a3', glow:'rgba(220,200,150,.8)', rgb:'220,205,165', family:'adventure', sigil:'cloak' },
@@ -7480,6 +7490,20 @@
           }
           _skillPayload.dirX = _scDir.dirX;
           _skillPayload.dirY = _scDir.dirY;
+        }
+      }
+      // v1.0.2 血眼Herobrine·黑曜石刺 / 掠夺者之王·幽灵马冲锋：同为横竖方向技能，统一四向归一化
+      if (skillId === 'hb_spike' || skillId === 'pk_horse_charge') {
+        var _hbSelf = (State.game.players || []).find(function (p) { return p.id === State.game.myId; });
+        if (_hbSelf && _hbSelf.position) {
+          var _hbDir = normalizeFourDir(target.x - _hbSelf.position.x, target.y - _hbSelf.position.y);
+          if (!_hbDir.dirX && !_hbDir.dirY) {
+            showToast(skillId === 'hb_spike' ? '⬛ 请点击横竖方向的地块选择黑曜石刺方向' : '🐴 请点击横竖方向的地块选择冲锋方向', 'error');
+            safeSfx('error');
+            return false;
+          }
+          _skillPayload.dirX = _hbDir.dirX;
+          _skillPayload.dirY = _hbDir.dirY;
         }
       }
       send('game_action', _skillPayload);
@@ -9203,15 +9227,23 @@
     if (skillId === 'him_lightning') showToast('⚡【闪电】4格内所有敌人8电磁伤害并附加50%法术脆弱', 'info');
     if (skillId === 'him_thunder_fall') showToast('🌩️【落雷】点击4格内地块：其上目标受到20电磁伤害', 'info');
     if (skillId === 'him_undead_legion') showToast('💀【不死军团】随机召唤1名不死军团成员助战2回合', 'info');
+    // v1.0.2 血眼Herobrine / 掠夺者之王
+    if (skillId === 'hb_spike') showToast('⬛【黑曜石刺】点击横竖方向地块伸出黑曜石刺（前方4格）：15伤害+40%破甲', 'info');
+    if (skillId === 'hb_pillar') showToast('🗿【黑曜石柱】点击4格内地块落柱：击退其上敌人+10伤害，地块化为黑曜石柱', 'info');
+    if (skillId === 'hb_burst') showToast('💥【曜石爆发】每根场上黑曜石柱对周围3格内最近目标造成15真实伤害', 'info');
+    if (skillId === 'pk_axe_extend') showToast('🪓【斧延伸】4格内所有目标5伤害，每击中1个目标回复自身5血', 'info');
+    if (skillId === 'pk_vex_synergy') showToast('👻【恼鬼协同】召唤3只恼鬼战斗3回合，并将最近的敌人传送到地图任意位置', 'info');
+    if (skillId === 'pk_horse_charge') showToast('🐴【幽灵马冲锋】点击横竖方向地块冲锋（最多4格）：路径敌人15伤+50%法术易伤+推到落点前方，回50血', 'info');
 
     // 末影珍珠/赐盾/尖牙/闪现/血袭突刺/A营破防(突刺形态)/凋灵之首/冲撞/303腥风/瞬身刀/火矢/瞬步/爆炸箭/史蒂夫矿车 需要选择目标位置（乱流v30.5改为即时AOE无需选目标）
-    if (skillId === 'ender_pearl' || skillId === 'grant_shield' || skillId === 'fangs' || skillId === 'flash_dash' || skillId === 'blood_assault' || skillId === 'wither_skull' || skillId === 'charge_dash' || skillId === 'gale_dash' || skillId === 'flash_blade' || skillId === 'storm_flight' || skillId === 'fire_arrow' || skillId === 'blink_step' || skillId === 'blink_teleport' || skillId === 'dragon_breath' || skillId === 'illusion_clone' || skillId === 'lightning_rod' || skillId === 'riptide' || skillId === 'ice_chunk_impact' || skillId === 'ice_ult' || skillId === 'poison_arrow' || skillId === 'frost_fall' || skillId === 'creeper_soul_swap' || skillId === 'flame_slash' || skillId === 'fine_snow' || skillId === 'ash_burn' || skillId === 'ender_breath' || skillId === 'dragon_ram' || skillId === 'spit_out' || skillId === 'poke_dash' || skillId === 'blink_strike' || skillId === 'dash_slash' || skillId === 'blade_edge' || skillId === 'minecart' || skillId === 'bone_blaster' || skillId === 'bone_spike' || skillId === 'chara_true_blade' || skillId === 'chara_genocide' || (skillId === 'chara_spin_blade' && (State.charaCastStage || 1) === 2) || (skillId === 'arrow_ult' && State.pendingUltMode === 'explosion') || (skillId === 'form_strike' && (myPlayer.formState || 'break') !== 'smash') || skillId === 'tv_grab' || skillId === 'tv_charged_fist' || skillId === 'tv_suplex' || skillId === 'star_thrust' || skillId === 'midnight_slash' || skillId === 'mustard_slam' || skillId === 'sh_dash' || skillId === 'snot_bullet' || skillId === 'sneeze_cannon' || skillId === 'blackhole_orb' || skillId === 'antimatter_nuke' || skillId === 'wg_whirlwind' || skillId === 'ld1_dash' || skillId === 'ld1_flame_dash' || skillId === 'ld1_edge' || skillId === 'ld1_flower_spear' || skillId === 'ld1_five_thunder' || skillId === 'ld1_fire_ring' || skillId === 'ld1_thunder_thrust' || skillId === 'null_smoke' || skillId === 'dread_orb' || skillId === 'dread_hand' || skillId === 'tt_portal' || skillId === 'wg_thunder_strike' || skillId === 'nk_death_blade' || skillId === 'nk_phantom_charge' || skillId === 'him_thunder_fall') {
+    if (skillId === 'ender_pearl' || skillId === 'grant_shield' || skillId === 'fangs' || skillId === 'flash_dash' || skillId === 'blood_assault' || skillId === 'wither_skull' || skillId === 'charge_dash' || skillId === 'gale_dash' || skillId === 'flash_blade' || skillId === 'storm_flight' || skillId === 'fire_arrow' || skillId === 'blink_step' || skillId === 'blink_teleport' || skillId === 'dragon_breath' || skillId === 'illusion_clone' || skillId === 'lightning_rod' || skillId === 'riptide' || skillId === 'ice_chunk_impact' || skillId === 'ice_ult' || skillId === 'poison_arrow' || skillId === 'frost_fall' || skillId === 'creeper_soul_swap' || skillId === 'flame_slash' || skillId === 'fine_snow' || skillId === 'ash_burn' || skillId === 'ender_breath' || skillId === 'dragon_ram' || skillId === 'spit_out' || skillId === 'poke_dash' || skillId === 'blink_strike' || skillId === 'dash_slash' || skillId === 'blade_edge' || skillId === 'minecart' || skillId === 'bone_blaster' || skillId === 'bone_spike' || skillId === 'chara_true_blade' || skillId === 'chara_genocide' || (skillId === 'chara_spin_blade' && (State.charaCastStage || 1) === 2) || (skillId === 'arrow_ult' && State.pendingUltMode === 'explosion') || (skillId === 'form_strike' && (myPlayer.formState || 'break') !== 'smash') || skillId === 'tv_grab' || skillId === 'tv_charged_fist' || skillId === 'tv_suplex' || skillId === 'star_thrust' || skillId === 'midnight_slash' || skillId === 'mustard_slam' || skillId === 'sh_dash' || skillId === 'snot_bullet' || skillId === 'sneeze_cannon' || skillId === 'blackhole_orb' || skillId === 'antimatter_nuke' || skillId === 'wg_whirlwind' || skillId === 'ld1_dash' || skillId === 'ld1_flame_dash' || skillId === 'ld1_edge' || skillId === 'ld1_flower_spear' || skillId === 'ld1_five_thunder' || skillId === 'ld1_fire_ring' || skillId === 'ld1_thunder_thrust' || skillId === 'null_smoke' || skillId === 'dread_orb' || skillId === 'dread_hand' || skillId === 'tt_portal' || skillId === 'wg_thunder_strike' || skillId === 'nk_death_blade' || skillId === 'nk_phantom_charge' || skillId === 'him_thunder_fall' || skillId === 'hb_spike' || skillId === 'hb_pillar' || skillId === 'pk_horse_charge') {
       // v34.07 自动索敌：仅对"指定敌方位置"的攻击型地块技能自动选敌；位移/方向类不自动
       var AUTO_CELL_ATTACK = { fire_arrow: 1, frost_fall: 1, ice_ult: 1, ld1_five_thunder: 1,
         dragon_breath: 1, ender_breath: 1, poison_arrow: 1, ash_burn: 1, fine_snow: 1,
         flame_slash: 1, ice_chunk_impact: 1, lightning_rod: 1, moonfall: 1,
         ld1_edge: 1, ld1_flower_spear: 1,
-        dread_orb: 1, dread_hand: 1, wg_thunder_strike: 1, nk_death_blade: 3, him_thunder_fall: 1 };
+        dread_orb: 1, dread_hand: 1, wg_thunder_strike: 1, nk_death_blade: 3, him_thunder_fall: 1,
+        hb_pillar: 4 };
       if (AUTO_CELL_ATTACK[skillId] && tryAutoCastSkill(skillId, true)) return;
       requestPauseTurnTimer(); // 选目标期间暂停回合计时
       State.actionMode = 'skill_target';
@@ -9256,6 +9288,9 @@
       else if (skillId === 'nk_death_blade') hintText = '🩸【亡灵之刃】点击周围3格内地块：投刃标记，格上敌人7伤';
       else if (skillId === 'nk_phantom_charge') hintText = '👻【幽灵冲锋】点击3格内落点：位移3格并在前方1格投刃7伤';
       else if (skillId === 'him_thunder_fall') hintText = '🌩️【落雷】点击4格内地块：其上目标受到20电磁伤害';
+      else if (skillId === 'hb_spike') hintText = '⬛【黑曜石刺】点击横竖方向的地块选择伸刺方向：前方最多4格地块伸出黑曜石刺，刺上目标15伤害+40%破甲';
+      else if (skillId === 'hb_pillar') hintText = '🗿【黑曜石柱】点击4格内地块：击退其上敌人+10伤害，地块化为黑曜石柱（曜石爆发能量来源）';
+      else if (skillId === 'pk_horse_charge') hintText = '🐴【幽灵马冲锋】点击横竖方向的地块选择冲锋方向：向前冲锋最多4格，路径敌人15伤+50%法术易伤+推到落点前方1格，自身回50血';
       else if (skillId === 'blackhole_orb') hintText = '🕳️【黑洞能量体】点击棋盘选择落点（4格内）：每回合吸引周围3格敌人移1格，2回合后爆炸25电磁伤（距离衰减）+10%易伤';
       else if (skillId === 'antimatter_nuke') {
         var nukeFuse = State.pendingUltMode >= 2 && State.pendingUltMode <= 5 ? State.pendingUltMode : 3;
@@ -9325,7 +9360,7 @@
     }
 
     // 飞刀/三叉戟/烟花火箭/血袭/魔眼/剑锋/303回刀/冲击/闪光箭/幻术之箭/回魂 需要选择目标敌人棋子
-    if (skillId === 'flying_knife' || skillId === 'trident' || skillId === 'firework_rocket' || skillId === 'blood_strike' || skillId === 'demon_eye' || skillId === 'blade_mark' || skillId === 'reel_blade' || skillId === 'impact_shot' || skillId === 'dragon_charge' || skillId === 'illusion_arrow' || skillId === 'soul_recoil' || skillId === 'alloy_blade' || skillId === 'round_kick' || skillId === 'alloy_dagger' || skillId === 'devour' || skillId === 'judgement' || (skillId === 'arrow_ult' && State.pendingUltMode === 'flash') || skillId === 'yamato_thrust' || skillId === 'yamato_lift' || skillId === 'void_blade' || skillId === 'samidare' || skillId === 'dimensional_slash' || skillId === 'puffer_bounce' || skillId === 'mustard_arm' || skillId === 'sh_heavy' || skillId === 'wg_heavy_chop' || skillId === 'null_annihilate' || skillId === 'dread_eye') {
+    if (skillId === 'flying_knife' || skillId === 'trident' || skillId === 'firework_rocket' || skillId === 'blood_strike' || skillId === 'demon_eye' || skillId === 'blade_mark' || skillId === 'reel_blade' || skillId === 'impact_shot' || skillId === 'dragon_charge' || skillId === 'illusion_arrow' || skillId === 'soul_recoil' || skillId === 'alloy_blade' || skillId === 'round_kick' || skillId === 'alloy_dagger' || skillId === 'devour' || skillId === 'judgement' || (skillId === 'arrow_ult' && State.pendingUltMode === 'flash') || skillId === 'yamato_thrust' || skillId === 'yamato_lift' || skillId === 'void_blade' || skillId === 'samidare' || skillId === 'dimensional_slash' || skillId === 'puffer_bounce' || skillId === 'mustard_arm' || skillId === 'sh_heavy' || skillId === 'wg_heavy_chop' || skillId === 'null_annihilate' || skillId === 'dread_eye' || skillId === 'hb_pierce' || skillId === 'pk_silver_axe') {
       // v32.65 吞噬：3格内没有可吞目标时直接提示并保持原状态，不进入空选目标态
       if (skillId === 'devour') {
         const dvAny = State.game.players.some(t => t.alive && t.id !== myPlayer.id && !feSameTeam(t, myPlayer) && !t.devouredBy && !t.isBoss
@@ -9360,6 +9395,8 @@
       else if (skillId === 'sh_heavy') setHint('🗡️【重劈】点击2格内的1个敌人：造成15点伤害');
       else if (skillId === 'null_annihilate') setHint('🌑【湮灭之力】点击2格内的1个敌人：5伤害并附加5层湮灭之息（每层受击引爆4真伤+6%易伤）');
       else if (skillId === 'dread_eye') setHint('👁️【恐惧之眼】凝视1个目标：其每次受伤叠加1层恐惧，5层后带入6×6岩浆地狱空间单挑');
+      else if (skillId === 'hb_pierce') setHint('🔺【穿刺】点击5格内的敌人：锥形黑曜石柱造成20伤害并清空其护甲值');
+      else if (skillId === 'pk_silver_axe') setHint('🥈【银斧】点击3格内的敌人：投掷银斧造成7伤害并减速2回合');
       else if (skillId === 'wg_heavy_chop') setHint('🪓【重劈】点击3格内的1个敌人：造成10伤害并击晕2回合（霸体免疫）');
       else if (yamatoHint[skillId]) setHint('点击敌人棋子使用' + yamatoHint[skillId] + '（射程3格）');
       else setHint('点击敌人棋子选择' + nameHint + '目标（' + rangeHint + '）');
@@ -9959,6 +9996,29 @@
         if (d < 1 || d > nkRange) continue;
         if (!(State.game.board[y] && State.game.board[y][x])) continue;
         highlightCell(x, y, d === 1 ? 'danger' : 'move');
+      }
+    }
+    // v1.0.2 血眼Herobrine：黑曜石刺（横竖方向前4格）/ 黑曜石柱（4格菱形落点）/ 幽灵马冲锋（横竖方向4格）
+    if (skillId === 'hb_spike' || skillId === 'pk_horse_charge') {
+      const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+      dirs.forEach(dv => {
+        for (let i = 1; i <= 4; i++) {
+          const nx = px + dv[0] * i, ny = py + dv[1] * i;
+          if (nx < 0 || ny < 0 || nx >= boardCols() || ny >= boardRows()) break;
+          if (!(State.game.board[ny] && State.game.board[ny][nx])) break;
+          const foe = State.game.players.some(p => p.alive && p.id !== myPlayer.id && !feSameTeam(p, myPlayer) && p.position.x === nx && p.position.y === ny);
+          highlightCell(nx, ny, foe ? 'danger' : 'move');
+        }
+      });
+    }
+    if (skillId === 'hb_pillar') {
+      for (let x = 0; x < boardCols(); x++) for (let y = 0; y < boardRows(); y++) {
+        const d = Math.abs(x - px) + Math.abs(y - py);
+        if (d < 1 || d > 4) continue;
+        if (!(State.game.board[y] && State.game.board[y][x])) continue;
+        if (State.game.board[y][x].id === 'obsidian_pillar') continue;
+        const foe = State.game.players.some(p => p.alive && p.id !== myPlayer.id && !feSameTeam(p, myPlayer) && p.position.x === x && p.position.y === y);
+        highlightCell(x, y, foe ? 'danger' : 'move');
       }
     }
     // v34.34 溺尸王（战神之刃）·雷击（4格落点，有敌人标红）
@@ -10769,6 +10829,20 @@
         }
       });
     }
+    // v1.0.2 血眼Herobrine·穿刺（5格）/ 掠夺者之王·银斧（3格）
+    if (skillId === 'hb_pierce' || skillId === 'pk_silver_axe') {
+      var _hbRange = skillId === 'hb_pierce' ? 5 : 3;
+      (State.game.players || []).forEach(function (t) {
+        if (!t || !t.alive || !t.position || t.id === myPlayer.id || feSameTeam(t, myPlayer)) return;
+        if (Math.abs(t.position.x - px) + Math.abs(t.position.y - py) <= _hbRange) {
+          var cellEl = document.querySelector('.board-cell[data-x="' + t.position.x + '"][data-y="' + t.position.y + '"]');
+          if (cellEl) cellEl.classList.add('skill-range-danger');
+          var piece = $('piece-' + t.id), panel = $('panel-' + t.id);
+          if (piece) piece.classList.add('targetable');
+          if (panel) panel.classList.add('targetable');
+        }
+      });
+    }
   }
   
   // ============ 大招全屏视频（BloodAbyss 血袭突刺 / A营 心流） ============
@@ -11104,6 +11178,8 @@
       'wg_sweep': '🌀', 'wg_empower': '⚡', 'wg_overload': '🔋', 'wg_thunder_strike': '🌩️',
       'nk_death_blade': '🗡️', 'nk_phantom_charge': '👻', 'nk_soul_recall': '🩸', 'nk_soul_liberation': '💀',
       'him_lightning': '⚡', 'him_thunder_fall': '🌩️', 'him_undead_legion': '💀', 'him_god_will': '✨',
+      'hb_spike': '⬛', 'hb_pillar': '🗿', 'hb_pierce': '🔺', 'hb_burst': '💥',
+      'pk_axe_extend': '🪓', 'pk_silver_axe': '🥈', 'pk_vex_synergy': '👻', 'pk_horse_charge': '🐴',
       'ice_wall': '🧊', 'ice_chunk_impact': '🎯', 'ice_shield': '🛡️', 'ice_ult': '🌨️', 'slow_arrow': '🏹', 'wanderer_cloak': '🧥', 'fine_snow': '🌨️', 'frost_fall': '❄️', 'creeper_copy': '👥', 'creeper_vanish': '👻', 'creeper_blast': '💥', 'creeper_soul_swap': '🌀', 'flame_slash': '🔥', 'ash_burn': '⚔️', 'ember_ghost': '👻', 'jun_yan_armor': '🗡️',
       'poke_dash': '🗡️', 'sword_shield': '🛡️', 'heavy_slam': '🔨', 'empower_blade': '⚡',
       // v33.96 李蝶一号分身（三形态）
@@ -11169,6 +11245,8 @@
     'wg_sweep': '横扫', 'wg_empower': '赋电', 'wg_overload': '超载', 'wg_thunder_strike': '雷击',
     'nk_death_blade': '亡灵之刃', 'nk_phantom_charge': '幽灵冲锋', 'nk_soul_recall': '回魂引', 'nk_soul_liberation': '灵魂解放',
     'him_lightning': '闪电', 'him_thunder_fall': '落雷', 'him_undead_legion': '不死军团', 'him_god_will': '神之意志',
+    'hb_spike': '黑曜石刺', 'hb_pillar': '黑曜石柱', 'hb_pierce': '穿刺', 'hb_burst': '曜石爆发',
+    'pk_axe_extend': '斧延伸', 'pk_silver_axe': '银斧', 'pk_vex_synergy': '恼鬼协同', 'pk_horse_charge': '幽灵马冲锋',
     'ice_wall': '冰墙', 'ice_chunk_impact': '冰块冲击', 'ice_shield': '冰盾', 'ice_ult': '冰冰冰', 'slow_arrow': '缓慢之箭', 'wanderer_cloak': '流浪斗篷', 'fine_snow': '细雪', 'frost_fall': '落霜', 'creeper_copy': '复制', 'creeper_vanish': '隐匿', 'creeper_blast': '自爆', 'creeper_soul_swap': '魂移', 'flame_slash': '炎斩', 'ash_burn': '焚烬', 'ember_ghost': '余火', 'jun_yan_armor': '崅炎',
     'poke_dash': '戳刺', 'sword_shield': '剑盾', 'heavy_slam': '重击', 'empower_blade': '赋能盾剑',
     'ender_breath': '龙息', 'dragon_ram': '冲撞', 'wing_flap': '振翼', 'roar': '咆哮', 'devour': '吞噬', 'spit_out': '吐出',
@@ -11292,6 +11370,15 @@
       case 'him_lightning': case 'him_thunder_fall':
         AudioSystem.play('lightning'); setTimeout(function(){ AudioSystem.play('explosionEpic'); }, 120); break;
       case 'him_undead_legion': AudioSystem.play('magic3'); break;
+      // —— v1.0.2 血眼Herobrine / 掠夺者之王 ——
+      case 'hb_spike': AudioSystem.play('slashHeavy'); setTimeout(function(){ AudioSystem.play('magic3'); }, 90); break;
+      case 'hb_pillar': AudioSystem.play('impactBig'); setTimeout(function(){ AudioSystem.play('magic3'); }, 120); break;
+      case 'hb_pierce': AudioSystem.play('slashHeavy'); setTimeout(function(){ AudioSystem.play('explosionBig'); }, 120); break;
+      case 'hb_burst': case 'hb_burst_start': AudioSystem.play('explosionEpic'); setTimeout(function(){ AudioSystem.play('magic3'); }, 140); break;
+      case 'pk_axe_extend': AudioSystem.play('slashHeavy'); AudioSystem.play('whooshFast'); break;
+      case 'pk_silver_axe': AudioSystem.play('arrowShot'); setTimeout(function(){ AudioSystem.play('hit2'); }, 100); break;
+      case 'pk_vex_synergy': AudioSystem.play('magic3'); break;
+      case 'pk_horse_charge': AudioSystem.play('whooshFast'); setTimeout(function(){ AudioSystem.play('explosionBig'); }, 140); break;
       // —— v32.32 冰术师 ——
       case 'ice_wall': AudioSystem.play('magic3'); AudioSystem.play('freeze'); break;
       case 'poison_arrow': AudioSystem.play('arrowShot'); AudioSystem.play('hit2'); break;
@@ -13782,6 +13869,12 @@
       case 'nk_phantom_charge': case 'nk_soul_liberation': case 'nk_liberation_dash':
       case 'him_lightning': case 'him_thunder_fall': case 'him_legion': case 'him_possess': case 'him_revive':
         playNecroHimFx(event, d);
+        break;
+      // ===== v1.0.2 血眼Herobrine / 掠夺者之王 演出 =====
+      case 'hb_spike': case 'hb_pillar': case 'hb_pierce': case 'hb_burst': case 'hb_burst_start':
+      case 'hb_empower_ready': case 'pk_axe_extend': case 'pk_silver_axe': case 'pk_vex_synergy':
+      case 'pk_vex_teleport': case 'pk_horse_charge': case 'pk_empower':
+        playObsidianPillagerFx(event, d);
         break;
       case 'wg_heavy_chop':
         playWargodHeavyChopFx(d);
@@ -17662,6 +17755,132 @@
       if (labels[ev] && d.playerId) showSkillFloatText(d.playerId, labels[ev], 'skill-movement');
     } catch (e) {}
   }
+  // ============ v1.0.2 血眼Herobrine / 掠夺者之王 技能演出 ============
+  function playObsidianPillagerFx(ev, d) {
+    try {
+      var oc = pieceCenterInLayer(d.playerId);
+      var tc = (typeof d.x === 'number' && typeof d.y === 'number') ? (function () { try { return fxCellCenter(d.x, d.y); } catch (e) { return null; } })() : null;
+      var tgtC = d.targetId ? pieceCenterInLayer(d.targetId) : null;
+      if (ev === 'hb_spike') {
+        // 沿方向逐格升起黑曜石刺（暗紫黑曜+血红眼芒）
+        var cells = d.cells || [];
+        cells.forEach(function (c, i) {
+          var cc = null;
+          try { cc = fxCellCenter(c.x, c.y); } catch (e) {}
+          if (!cc) return;
+          var sp = bcFxEl('fx-hb-spike', cc.x - 16, cc.y - 34, 32, 40, i * 60, 620);
+          if (sp && d.dark) sp.classList.add('fx-hb-dark');
+        });
+        if (oc) {
+          bcFxEl('fx-hb-eye', oc.x - 26, oc.y - 26, 52, 52, 0, 700);
+          if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(oc.x, oc.y, d.dark ? 'wither' : 'purple', 16, { speed: 200, sizeMul: 1.05 });
+        }
+        if (d.playerId) showSkillFloatText(d.playerId, '⬛ 黑曜石刺!', 'skill-movement');
+      } else if (ev === 'hb_pillar') {
+        if (tc) {
+          bcFxEl('fx-hb-pillar', tc.x - 22, tc.y - 62, 44, 76, 0, 700);
+          bcFxEl('fx-hb-shock', tc.x - 46, tc.y - 46, 92, 92, 90, 620);
+          if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(tc.x, tc.y, 'wither', 20, { speed: 240, sizeMul: 1.15, gravity: 60 });
+        }
+        if (d.playerId) showSkillFloatText(d.playerId, '🗿 黑曜石柱!', 'skill-movement');
+      } else if (ev === 'hb_pierce') {
+        var pc2 = tgtC || tc;
+        if (oc && pc2) {
+          // 锥形巨柱从施法者刺向目标
+          var dx = pc2.x - oc.x, dy = pc2.y - oc.y;
+          var len = Math.max(30, Math.sqrt(dx * dx + dy * dy));
+          var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+          var cone = bcFxEl('fx-hb-cone', oc.x - 10, oc.y - 10, len + 24, 26, 0, 640,
+            { '--fxang': ang + 'deg' });
+          if (cone && d.dark) cone.classList.add('fx-hb-dark');
+        }
+        if (pc2) {
+          bcFxEl('fx-hb-shock', pc2.x - 40, pc2.y - 40, 80, 80, 100, 560);
+          if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(pc2.x, pc2.y, 'wither', 18, { speed: 220, sizeMul: 1.1 });
+        }
+        if (d.playerId) showSkillFloatText(d.playerId, '🔺 穿刺!', 'skill-movement');
+        if (d.targetId) showFloatText(d.targetId, '🛡️护甲清空', 'shield');
+      } else if (ev === 'hb_burst' || ev === 'hb_burst_start') {
+        if (tc) {
+          bcFxEl('fx-hb-burst', tc.x - 40, tc.y - 40, 80, 80, 0, 680);
+          for (var bi = 0; bi < 6; bi++) {
+            var ba = (bi / 6) * Math.PI * 2;
+            bcFxEl('fx-hb-shard', tc.x - 5, tc.y - 5, 10, 10, bi * 40, 560,
+              { '--hb-dx': Math.cos(ba) * 70 + 'px', '--hb-dy': Math.sin(ba) * 70 + 'px' });
+          }
+          if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(tc.x, tc.y, 'wither', 22, { speed: 260, sizeMul: 1.2 });
+        }
+        if (d.targetId) showFloatText(d.targetId, '-' + (d.damage || 15) + ' 真伤', 'damage');
+        if (ev === 'hb_burst_start' && d.playerId) showSkillFloatText(d.playerId, '💥 曜石爆发!', 'skill-movement');
+      } else if (ev === 'hb_empower_ready') {
+        if (oc) bcFxEl('fx-hb-eye', oc.x - 22, oc.y - 22, 44, 44, 0, 620);
+        if (d.playerId) showFloatText(d.playerId, '🧿血瞳强化', 'shield');
+      } else if (ev === 'pk_axe_extend') {
+        if (oc) {
+          bcFxEl('fx-pk-axe-ring', oc.x - 52, oc.y - 52, 104, 104, 0, 660);
+          bcFxEl('fx-pk-axe-ring fx-pk-axe-ring2', oc.x - 34, oc.y - 34, 68, 68, 90, 620);
+          if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(oc.x, oc.y, 'blood', 18, { speed: 220, sizeMul: 1.1 });
+        }
+        if (d.playerId) showSkillFloatText(d.playerId, '🪓 斧延伸!', 'skill-movement');
+        if (d.heal) showFloatText(d.playerId, '+' + d.heal, 'heal');
+      } else if (ev === 'pk_silver_axe') {
+        var sa2 = tgtC || tc;
+        if (oc && sa2) {
+          var sdx = sa2.x - oc.x, sdy = sa2.y - oc.y;
+          var sang = Math.atan2(sdy, sdx) * 180 / Math.PI;
+          bcFxEl('fx-pk-axe-fly', oc.x - 12, oc.y - 12, 24, 24, 0, 420,
+            { '--fxang': sang + 'deg', '--pk-fly': Math.max(30, Math.sqrt(sdx * sdx + sdy * sdy)) + 'px' });
+        }
+        if (sa2) {
+          bcFxEl('fx-hb-shock', sa2.x - 36, sa2.y - 36, 72, 72, 120, 520);
+          if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(sa2.x, sa2.y, 'blood', 14, { speed: 200, sizeMul: 1 });
+        }
+        if (d.playerId) showSkillFloatText(d.playerId, '🥈 银斧!', 'skill-movement');
+        if (d.slowed && d.targetId) showFloatText(d.targetId, '⛓️减速', 'shield');
+      } else if (ev === 'pk_vex_synergy' || ev === 'pk_vex_teleport') {
+        if (ev === 'pk_vex_teleport' && d.from && d.to) {
+          var fc = null, tc2 = null;
+          try { fc = fxCellCenter(d.from.x, d.from.y); } catch (e) {}
+          try { tc2 = fxCellCenter(d.to.x, d.to.y); } catch (e) {}
+          if (fc) bcFxEl('fx-pk-vex-pull', fc.x - 30, fc.y - 30, 60, 60, 0, 560);
+          if (tc2) {
+            bcFxEl('fx-pk-vex-pull', tc2.x - 30, tc2.y - 30, 60, 60, 140, 560);
+            if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(tc2.x, tc2.y, 'purple', 14, { speed: 200, sizeMul: 1 });
+          }
+          if (d.targetId) showFloatText(d.targetId, '👻被传送!', 'shield');
+        } else if (oc) {
+          for (var vi = 0; vi < (d.vexes || 3); vi++) {
+            bcFxEl('fx-pk-vex', oc.x - 18 + (vi - 1) * 30, oc.y - 40, 36, 36, vi * 90, 700);
+          }
+        }
+        if (d.playerId) showSkillFloatText(d.playerId, '👻 恼鬼协同!', 'skill-movement');
+      } else if (ev === 'pk_horse_charge') {
+        // 幽灵马：从起点冲向落点的青白色马形光轨 + 路径冲击波
+        var pathC = d.path || [];
+        if (oc) bcFxEl('fx-pk-horse', oc.x - 34, oc.y - 30, 68, 60, 0, 620,
+          { '--pk-dx': (((d.to && d.to.x ? d.to.x : 0) - (d.from && d.from.x ? d.from.x : 0)) * 40) + 'px',
+            '--pk-dy': (((d.to && d.to.y ? d.to.y : 0) - (d.from && d.from.y ? d.from.y : 0)) * 40) + 'px' });
+        pathC.forEach(function (c, i) {
+          var cc = null;
+          try { cc = fxCellCenter(c.x, c.y); } catch (e) {}
+          if (cc) bcFxEl('fx-pk-gallop', cc.x - 24, cc.y - 24, 48, 48, 60 + i * 70, 480);
+        });
+        var landC = d.to ? (function () { try { return fxCellCenter(d.to.x, d.to.y); } catch (e) { return null; } })() : null;
+        if (landC) bcFxEl('fx-hb-shock', landC.x - 44, landC.y - 44, 88, 88, 320, 560);
+        if (window.FX && typeof window.FX.burst === 'function' && landC) window.FX.burst(landC.x, landC.y, 'purple', 20, { speed: 240, sizeMul: 1.15 });
+        if (d.playerId) {
+          showSkillFloatText(d.playerId, d.empowered ? '🐴👻 幽灵马冲锋!' : '🐴 幽灵马冲锋!', 'skill-movement');
+          if (d.heal) showFloatText(d.playerId, '+' + d.heal, 'heal');
+        }
+      } else if (ev === 'pk_empower') {
+        if (oc) {
+          bcFxEl('fx-pk-empower', oc.x - 34, oc.y - 34, 68, 68, 0, 760);
+          if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(oc.x, oc.y, d.empowered ? 'purple' : 'ice', 16, { speed: 200, sizeMul: 1.05 });
+        }
+        if (d.playerId) showFloatText(d.playerId, d.empowered ? '🐗强化形态' : '强化结束', d.empowered ? 'shield' : 'damage');
+      }
+    } catch (e) {}
+  }
   // ============ v34.34 溺尸王（战神之刃）独立角色：横扫 / 赋电 / 超载 / 雷击演出 ============
   function playWargodStandaloneFx(ev, d) {
     try {
@@ -21480,6 +21699,11 @@
     function renderList() {
       var el = $('daily-body');
       if (!el) return;
+      // v1.0.3 新年活动页签：由 NewYearEventUI 独立渲染
+      if (tab === 'ny' && window.NewYearEventUI) {
+        el.innerHTML = window.NewYearEventUI.renderBody();
+        return;
+      }
       var quests = window.DailyQuest.getView(tab);
       var html = '<div class="daily-quests">';
       quests.forEach(function (q) {
@@ -21523,7 +21747,7 @@
     function refresh() { renderWallet(); renderList(); }
     return {
       open: function (which) {
-        if (which === 'pve' || which === 'pvp') tab = which;
+        if (which === 'pve' || which === 'pvp' || which === 'ny') tab = which;
         var m = $('daily-modal');
         if (!m) return;
         m.style.display = 'flex';
@@ -21532,9 +21756,11 @@
       close: function () { var m = $('daily-modal'); if (m) m.style.display = 'none'; },
       switchTab: function (t) {
         tab = t;
-        var p = $('daily-tab-pve'), v = $('daily-tab-pvp');
+        var p = $('daily-tab-pve'), v = $('daily-tab-pvp'), ny = $('daily-tab-ny');
         if (p) p.className = 'daily-tab' + (t === 'pve' ? ' sel' : '');
         if (v) v.className = 'daily-tab' + (t === 'pvp' ? ' sel' : '');
+        // v1.0.3 新年活动页签
+        if (ny) ny.className = 'daily-tab' + (t === 'ny' ? ' sel' : '');
         refresh();
       },
       refresh: refresh,

@@ -24,7 +24,7 @@ report('A1 版本串 bump v34.17',
   /css\/board\.css\?v=11[3-9]|css\/board\.css\?v=1[2-9][0-9]/.test(html) &&
   /mc-card-battle-v1\.3\.(2[2-9]|3[0-9])/.test(sw) &&
   /v34\.1[7-9] · 点击检查更新|v34\.[2-9][0-9] · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
-  /versionCode 341[7-9]|versionCode 34[2-9][0-9]|versionCode (100|101)/.test(gradle));
+  /versionCode 341[7-9]|versionCode 34[2-9][0-9]|versionCode (10[0-2])/.test(gradle));
 
 report('B1 fxClampBoardPoint 不再硬夹 [2, clientWidth-2]（左上角回归根因）',
   /function fxClampBoardPoint\(p\)[\s\S]{0,260}return \{ x: p\.x, y: p\.y \};/.test(gm) &&

@@ -7,8 +7,8 @@ android {
         applicationId "com.mccardbattle.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 101
-        versionName "1.0.1"
+        versionCode 102
+        versionName "1.0.2"
         manifestPlaceholders = [appName: '破晓之战S7执行者']
         buildConfigField "String", "BUILD_MODE", "\"player\""
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -36,16 +36,16 @@ android {
         player {
             dimension 'edition'
             applicationId 'com.mccardbattle.app'
-            versionCode 101
-            versionName '1.0.1'
+            versionCode 102
+            versionName '1.0.2'
             manifestPlaceholders = [appName: '破晓之战S7执行者']
             buildConfigField "String", "BUILD_MODE", "\"player\""
         }
         author {
             dimension 'edition'
             applicationId 'com.mccardbattle.author'
-            versionCode 101
-            versionName '1.0.1'
+            versionCode 102
+            versionName '1.0.2'
             manifestPlaceholders = [appName: '破晓之战S7执行者·作者工具']
             buildConfigField "String", "BUILD_MODE", "\"author\""
         }

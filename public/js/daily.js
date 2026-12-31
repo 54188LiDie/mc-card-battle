@@ -138,6 +138,12 @@
       if (next !== prev) { s.progress[q.id] = next; n++; }
     });
     if (n) save();
+    // v1.0.3 新年限定活动：同名事件自动转发到 NewYearEvent（battle/win/kill/skill/login 全复用）
+    try {
+      if (global.NewYearEvent && typeof global.NewYearEvent.report === 'function') {
+        global.NewYearEvent.report(event, amount);
+      }
+    } catch (e) {}
     return n;
   }
 

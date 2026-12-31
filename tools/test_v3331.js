@@ -25,12 +25,12 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.252', swSrc.includes('mc-card-battle-v1.3.252'));
-report('VER local-server.js?v=196', idxSrc.includes('js/local-server.js?v=196'));
-report('VER js/game.js?v=225', idxSrc.includes('js/game.js?v=225'));
+report('VER SW v1.3.252', swSrc.includes('mc-card-battle-v1.3.255'));
+report('VER local-server.js?v=199', idxSrc.includes('js/local-server.js?v=199'));
+report('VER js/game.js?v=227', idxSrc.includes('js/game.js?v=227'));
 report('VER fx-engine.js?v=9', idxSrc.includes('js/fx-engine.js?v=9'));
 report('VER story-cg.js?v=2', idxSrc.includes('js/story-cg.js?v=2'));
-report('VER board.css?v=118', idxSrc.includes('css/board.css?v=118'));
+report('VER board.css?v=120', idxSrc.includes('css/board.css?v=120'));
 report('VER PC 1.0.0', /^1\.0(?:\.\d+)?$/.test(pkg.version));
 
 /* ============ A. story-cg.js ============ */

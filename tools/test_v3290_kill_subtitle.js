@@ -73,11 +73,11 @@ report('S8 字幕重启动画用双 rAF，函数体内不读布局尺寸',
   /requestAnimationFrame\(function \(\) \{\s*requestAnimationFrame/.test(subFn) &&
   !/void\s+\w+\.offsetWidth/.test(subFn), {});
 
-report('S9 版本号：local-server?v=91 / game?v=105 / board.css?v=118 / sw 1.3.252',
-  htmlSrc.includes('js/local-server.js?v=196') &&
-  htmlSrc.includes('js/game.js?v=225') &&
-  htmlSrc.includes('css/board.css?v=118') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.252'"), {});
+report('S9 版本号：local-server?v=91 / game?v=105 / board.css?v=120 / sw 1.3.252',
+  htmlSrc.includes('js/local-server.js?v=199') &&
+  htmlSrc.includes('js/game.js?v=227') &&
+  htmlSrc.includes('css/board.css?v=120') &&
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.255'"), {});
 
 report('S10 暴露可观测测试钩子 __killSubtitle',
   /window\.__killSubtitle\s*=\s*\{[\s\S]{0,180}isPlayerKill: isPlayerKill, show: showKillSubtitle, hide: hideKillSubtitle/.test(gameSrc), {});

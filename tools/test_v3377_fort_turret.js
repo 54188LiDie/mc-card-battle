@@ -21,11 +21,11 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ============ 版本 ============ */
 report('VER v33.77 全端版本一致',
-  sw.includes('mc-card-battle-v1.3.252') &&
-  idx.includes('js/game.js?v=225') && idx.includes('js/local-server.js?v=196') &&
-  idx.includes('css/board.css?v=118') &&
-  idx.includes('v1.0.1 · 点击检查更新') && /^1\.0(?:\.\d+)?$/.test(pkg.version) &&
-  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (100|101)/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
+  sw.includes('mc-card-battle-v1.3.255') &&
+  idx.includes('js/game.js?v=227') && idx.includes('js/local-server.js?v=199') &&
+  idx.includes('css/board.css?v=120') &&
+  idx.includes('v1.0.2 · 点击检查更新') && /^1\.0(?:\.\d+)?$/.test(pkg.version) &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-2])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
 
 /* ============ ① 炮台靠近玩家 + 2格占领 ============ */
 report('S1 炮台位置前移到靠近玩家出生行（y=h-3）',

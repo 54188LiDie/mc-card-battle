@@ -26,7 +26,7 @@ report('A1 v34.22+ 版本串与资源串',
   /js\/game\.js\?v=(21[3-9]|[2-9][0-9][0-9])/.test(html) &&
   /mc-card-battle-v1\.3\.(23[6-9]|2[4-9][0-9]|[3-9][0-9][0-9])/.test(sw) &&
   /v34\.(2[2-9]|[3-9][0-9]) · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
-  /versionCode 34(2[2-9]|[3-9][0-9])|versionCode (100|101)/.test(gradle) && /versionName "34\.(2[2-9]|[3-9][0-9])"|versionName "1\.0(?:\.\d+)?"/.test(gradle));
+  /versionCode 34(2[2-9]|[3-9][0-9])|versionCode (10[0-2])/.test(gradle) && /versionName "34\.(2[2-9]|[3-9][0-9])"|versionName "1\.0(?:\.\d+)?"/.test(gradle));
 
 report('A2 前端修复：overlay 移除后复位 _hellUiBound + 置顶全屏 + 隐藏主战场输入层',
   /_hellUiBound = false;\s*return;/.test(gm) &&

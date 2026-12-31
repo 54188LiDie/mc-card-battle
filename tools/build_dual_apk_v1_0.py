@@ -108,8 +108,8 @@ def main():
         'author': os.path.join(APP, 'build', 'outputs', 'apk', 'author', 'debug', 'app-author-debug.apk')
     }
     names = {
-        'player': '破晓之战S7执行者-v1.0.1-玩家版.apk',
-        'author': '破晓之战S7执行者-v1.0.1-作者工具版.apk'
+        'player': '破晓之战S7执行者-v1.0.2-玩家版.apk',
+        'author': '破晓之战S7执行者-v1.0.2-作者工具版.apk'
     }
     os.makedirs(OUT, exist_ok=True)
     targets = [OUT]

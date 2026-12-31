@@ -22,10 +22,10 @@ const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER local-server.js?v=196', idx.includes('js/local-server.js?v=196'));
-report('VER js/game.js?v=225', idx.includes('js/game.js?v=225'));
-report('VER board.css?v=118', idx.includes('css/board.css?v=118'));
-report('VER sw 1.3.252', sw.includes('mc-card-battle-v1.3.252'));
+report('VER local-server.js?v=199', idx.includes('js/local-server.js?v=199'));
+report('VER js/game.js?v=227', idx.includes('js/game.js?v=227'));
+report('VER board.css?v=120', idx.includes('css/board.css?v=120'));
+report('VER sw 1.3.252', sw.includes('mc-card-battle-v1.3.255'));
 report('VER PC 1.0.0', /^1\.0(?:\.\d+)?$/.test(pkg.version));
 
 /* ============ A. 旋刀二段方向 ============ */

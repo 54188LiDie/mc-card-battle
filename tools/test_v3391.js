@@ -26,8 +26,8 @@ const vfxCss = fs.readFileSync(path.join(WWW, 'css/battle-v3.css'), 'utf8');
 
 // ---------- 源码断言 ----------
 report('S1 版本串 board109/battle43/game187 / sw1.3.252 / 页脚v33.95',
-  htmlSrc.includes('css/board.css?v=118') && htmlSrc.includes('css/battle-v3.css?v=50') &&
-  htmlSrc.includes('js/game.js?v=225') && swSrc.includes('mc-card-battle-v1.3.252') &&
+  htmlSrc.includes('css/board.css?v=120') && htmlSrc.includes('css/battle-v3.css?v=50') &&
+  htmlSrc.includes('js/game.js?v=227') && swSrc.includes('mc-card-battle-v1.3.255') &&
   /v1\.0(?:\.\d+)? · 点击检查更新/.test(htmlSrc));
 
 report('S2 角色专属普攻：SIGIL_GLYPH + atkProfile + spawnSignatureAttack',

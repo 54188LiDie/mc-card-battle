@@ -25,10 +25,10 @@ const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'u
 const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 
 /* ==================== 静态 ==================== */
-report('S1 版本 bump（local-server v83 / game v94 / pve.js v16 / pve.css v16 / board.css v59 / sw 1.3.252）',
-  htmlSrc.includes('local-server.js?v=196') && htmlSrc.includes('js/game.js?v=225') &&
-  htmlSrc.includes('pve.js?v=60') && htmlSrc.includes('pve.css?v=44') &&
-  htmlSrc.includes('board.css?v=118') && swSrc.includes('1.3.252'));
+report('S1 版本 bump（local-server v83 / game v94 / pve.js v16 / pve.css v16 / board.css v59 / sw 1.3.25x）',
+  htmlSrc.includes('local-server.js?v=199') && htmlSrc.includes('js/game.js?v=227') &&
+  htmlSrc.includes('pve.js?v=61') && htmlSrc.includes('pve.css?v=44') &&
+  htmlSrc.includes('board.css?v=120') && swSrc.includes('1.3.255'));
 
 const CHAR_IDS = ['steve', 'alex', 'golem_golden', 'evoker', 'blood_abyss', 'a_camp', 'lidie4',
   'piglin_priest', 'twilight_lich', 'entity303', 'ice_mage', 'druid', 'drowned_king',

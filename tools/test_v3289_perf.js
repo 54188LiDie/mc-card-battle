@@ -90,10 +90,10 @@ report('S9 CSS/JS：隐藏态切断加载层无限动画，且不用 :has() 全�
   gameSrc.includes("loading.classList.remove('splash-hidden')"), {});
 
 report('S10 版本号：local-server?v=91 / game?v=105 / style.css?v=13 / sw 1.3.252',
-  htmlSrc.includes('js/local-server.js?v=196') &&
-  htmlSrc.includes('js/game.js?v=225') &&
+  htmlSrc.includes('js/local-server.js?v=199') &&
+  htmlSrc.includes('js/game.js?v=227') &&
   htmlSrc.includes('css/style.css?v=27') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.252'"), {});
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.255'"), {});
 
 const fxTakeCount = (gameSrc.match(/fxTake\(/g) || []).length;
 // v32.96：fxPark 调用统一改由 parkLater 调度（内部再调 fxPark），两者之和为回收入口总数

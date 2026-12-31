@@ -25,7 +25,7 @@ report('A1 版本串 bump v34.18+（随后续 bump 前移）',
   /css\/board\.css\?v=(11[4-9]|12[0-9])/.test(html) &&
   /mc-card-battle-v1\.3\.2[3-9][0-9]/.test(sw) &&
   /v34\.(1[89]|[2-9][0-9]) · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
-  /versionCode 34(1[89]|[2-9][0-9])|versionCode (100|101)/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')) &&
+  /versionCode 34(1[89]|[2-9][0-9])|versionCode (10[0-2])/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')) &&
   /"version": "34\.(1[89]|[2-9][0-9])\.0"|"version": "1\.0(?:\.\d+)?"/.test(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8')));
 
 report('A2 时间行者注册（定义/AI池/商店/头像）与香蕉猫大招CD4',

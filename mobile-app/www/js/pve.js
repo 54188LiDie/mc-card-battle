@@ -274,7 +274,10 @@
       passive: { id: 'acc_butler_orb', name: '执事', desc: '获得40%冷却缩减', icon: '🔮' } },
     // v34.26 新增：金坷垃——多形态角色开局自选形态
     a_jin_kela: { id: 'a_jin_kela', name: '金坷垃', star: 6, icon: '🌾', stats: { atk: 2 },
-      passive: { id: 'acc_form_choice', name: '开局变形', desc: '拥有多个形态的角色开局可自选形态出战（李蝶一号/蛇刃Him）', icon: '🌾' } }
+      passive: { id: 'acc_form_choice', name: '开局变形', desc: '拥有多个形态的角色开局可自选形态出战（李蝶一号/蛇刃Him）', icon: '🌾' } },
+    // v1.0.3 新年限定活动：特殊饰品「新年夜」——活动任务礼包限定，不进掉落池
+    a_new_year_eve: { id: 'a_new_year_eve', name: '新年夜', star: 6, icon: '🎆', stats: {},
+      passive: { id: 'acc_new_year_base', name: '跨年焰火', desc: '基础数值+20%（攻击/护甲/生命上限），技能伤害+50%', icon: '🎆' } }
   };
   var ACC_POOL = {
     3: ['a_atk_ring', 'a_hp_amulet', 'a_armor_band'],

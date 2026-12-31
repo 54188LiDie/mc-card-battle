@@ -24,14 +24,14 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 
 /* ===== A. 版本串与五端同步 ===== */
 report('A1 版本串 bump v34.34 全端一致',
-  /js\/game\.js\?v=225/.test(html) &&
+  /js\/game\.js\?v=22[5-9]/.test(html) &&
   /js\/local-server\.js\?v=(195|19[6-9]|2[0-9][0-9])/.test(html) &&
-  /js\/audio\.js\?v=32/.test(html) &&
-  /css\/board\.css\?v=118/.test(html) &&
-  /mc-card-battle-v1\.3\.252/.test(sw) &&
+  /js\/audio\.js\?v=3[2-9]/.test(html) &&
+  /css\/board\.css\?v=1[12][0-9]/.test(html) &&
+  /mc-card-battle-v1\.3\.25[0-9]/.test(sw) &&
   /v34\.34 · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
   /^1\.0(?:\.\d+)?$/.test(pkg.version) &&
-  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (100|101)/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle) &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-2])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle) &&
   ['mobile-app/android/app/src/main/assets/public', 'desktop-app/www', 'cloud/www', 'public']
     .every(d => fs.readFileSync(path.join(ROOT, d, 'js', 'local-server.js'), 'utf8') === ls));
 

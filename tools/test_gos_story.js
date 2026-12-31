@@ -240,7 +240,11 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
     const def = T.pveMobDefOf(boss);
     const hp0 = ally.hp;
     boss._pveSkillCd = { iron_fist: 0 };   // 冷却清零 = 本回合可用
-    const handled = T.pveMobTurnHook(room, boss);
+    // 固定随机数：铁壁冲拳伤害路径带 MISS/闪避概率，偶发 dmg=0 会误报
+    const __realRandom = Math.random;
+    Math.random = function () { return 0.99; };
+    let handled;
+    try { handled = T.pveMobTurnHook(room, boss); } finally { Math.random = __realRandom; }
     return {
       handled, hasSkill: !!(def && def.bossSkills && def.bossSkills.length),
       dmg: hp0 - ally.hp, cdSet: JSON.stringify(boss._pveSkillCd)

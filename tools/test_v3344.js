@@ -22,11 +22,11 @@ const sw = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER local-server.js?v=196', idx.includes('js/local-server.js?v=196'));
-report('VER js/game.js?v=225', idx.includes('js/game.js?v=225'));
-report('VER pve.js?v=60', idx.includes('js/pve.js?v=60'));
+report('VER local-server.js?v=199', idx.includes('js/local-server.js?v=199'));
+report('VER js/game.js?v=227', idx.includes('js/game.js?v=227'));
+report('VER pve.js?v=61', idx.includes('js/pve.js?v=61'));
 report('VER pve.css?v=44', idx.includes('css/pve.css?v=44'));
-report('VER sw 1.3.252', sw.includes('mc-card-battle-v1.3.252'));
+report('VER sw 1.3.252', sw.includes('mc-card-battle-v1.3.255'));
 report('VER PC 1.0.0', /^1\.0(?:\.\d+)?$/.test(pkg.version));
 
 /* ============ A. 静态接线 ============ */

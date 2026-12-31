@@ -21,11 +21,11 @@ const vidNormalOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/videos/gacha_n
 const vidSourceOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/videos/gacha_source.mp4'));
 
 // ============ S 系列：源码断言 ============
-report('S1 版本号 bump（local-server v75 / game v86 / pve v11 / pve.css v11 / style v5 / battle-v3 v12 / sw 1.3.252）',
-  htmlSrc.includes('js/local-server.js?v=196') && htmlSrc.includes('js/game.js?v=225') &&
-  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('css/pve.css?v=44') &&
+report('S1 版本号 bump（local-server v75 / game v86 / pve v11 / pve.css v11 / style v5 / battle-v3 v12 / sw 1.3.25x）',
+  htmlSrc.includes('js/local-server.js?v=199') && htmlSrc.includes('js/game.js?v=227') &&
+  htmlSrc.includes('js/pve.js?v=61') && htmlSrc.includes('css/pve.css?v=44') &&
   htmlSrc.includes('css/style.css?v=27') && htmlSrc.includes('css/battle-v3.css?v=50') &&
-  /1.3.252/.test(swSrc));
+  /1.3.25[0-5]/.test(swSrc));
 
 report('S2 A营暴击强化：普攻 critRate+0.30 / 暴伤 2.0·心流4.0 / 召唤物路径同步',
   /let attackCritRate = 0\.10 \+ 0\.2 \* \(player\.chargeLevel \|\| 0\);[\s\S]{0,120}const aCampCrit = player\.characterId === 'a_camp';[\s\S]{0,60}if \(aCampCrit\) attackCritRate \+= 0\.30;/.test(serverSrc) &&

@@ -36,11 +36,11 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 /* ==================== 静态断言 ==================== */
 report('V1 版本 bump',
-  htmlSrc.includes('js/game.js?v=225') && htmlSrc.includes('local-server.js?v=196') &&
-  htmlSrc.includes('js/pve.js?v=60') && htmlSrc.includes('pve.css?v=44') &&
-  htmlSrc.includes('board.css?v=118') && htmlSrc.includes('style.css?v=27') &&
-  htmlSrc.includes('audio.js?v=32') && htmlSrc.includes('daily.js?v=6') &&
-  swSrc.includes('1.3.252'));
+  htmlSrc.includes('js/game.js?v=227') && htmlSrc.includes('local-server.js?v=199') &&
+  htmlSrc.includes('js/pve.js?v=61') && htmlSrc.includes('pve.css?v=44') &&
+  htmlSrc.includes('board.css?v=120') && htmlSrc.includes('style.css?v=27') &&
+  htmlSrc.includes('audio.js?v=33') && htmlSrc.includes('daily.js?v=7') &&
+  swSrc.includes('1.3.255'));
 
 // --- 护甲入神兵池 ---
 report('A1 神兵池护甲已分离到独立装备共鸣池（v34.04）',
@@ -79,7 +79,7 @@ report('CH6 剧情场景 scene-village',
 // --- 非方形地图 ---
 report('M1 VOID 地形定义',
   lsSrc.includes("VOID: { id: 'void', name: '虚空', passable: false") &&
-  gjSrc.includes("'altar', 'void']"));
+  gjSrc.includes("'altar', 'void'"));
 report('M2 三张非方形地图定义',
   lsSrc.includes("id: 'village_isles'") && lsSrc.includes("layout: 'isles'") &&
   lsSrc.includes("id: 'village_ring'") && lsSrc.includes("layout: 'ring'") &&

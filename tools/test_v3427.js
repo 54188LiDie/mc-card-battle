@@ -24,7 +24,7 @@ report('A1 版本串 bump v34.27+',
   /js\/pve\.js\?v=6[0-9]/.test(html) &&
   /mc-card-battle-v1\.3\.2(4[0-9]|5[0-9])/.test(sw) &&
   /v34\.(2[7-9]|3[0-9]) · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
-  /versionCode 342[7-9]|versionCode 343[0-9]|versionCode (100|101)/.test(gradle) && /versionName "34\.(2[7-9]|3[0-9])"|versionName "1\.0(?:\.\d+)?"/.test(gradle));
+  /versionCode 342[7-9]|versionCode 343[0-9]|versionCode (10[0-2])/.test(gradle) && /versionName "34\.(2[7-9]|3[0-9])"|versionName "1\.0(?:\.\d+)?"/.test(gradle));
 
 report('A2 启动画面完全结束后才弹安全/健康提示',
   /function startupScreensFinished\(\)/.test(gm) &&

@@ -54,33 +54,28 @@ TOKEN = get_token()
 API = 'https://api.github.com/repos/' + REPO
 
 
-def api(method, path, payload=None, raw=None, content_type=None, retry=3):
+def api(method, path, payload=None, file_path=None, content_type=None, retry=3):
+    # Python urllib 在本机代理下会命中过期根证书，统一走 curl（与 deploy_pages.py 一致）
     url = API + path if path.startswith('/') else path
+    cmd = ['curl', '-sS', '--max-time', '180', '-X', method,
+           '-H', 'Authorization: Bearer ' + TOKEN,
+           '-H', 'Accept: application/vnd.github+json',
+           '-H', 'User-Agent: Poxiaozhan-Release']
     data = None
-    headers = {'Authorization': 'Bearer ' + TOKEN, 'Accept': 'application/vnd.github+json',
-               'User-Agent': 'Poxiaozhan-Release'}
     if payload is not None:
-        data = json.dumps(payload).encode('utf-8')
-        headers['Content-Type'] = 'application/json'
-    elif raw is not None:
-        data = raw
-        headers['Content-Type'] = content_type or 'application/octet-stream'
+        cmd += ['-H', 'Content-Type: application/json', '--data-binary', '@-']
+        data = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+    elif file_path is not None:
+        cmd += ['-H', 'Content-Type: ' + (content_type or 'application/octet-stream'),
+                '--data-binary', '@' + file_path]
+    cmd.append(url)
     last = None
     for i in range(retry):
+        p = subprocess.run(cmd, input=data, capture_output=True)
         try:
-            req = urllib.request.Request(url, data=data, headers=headers, method=method)
-            with urllib.request.urlopen(req, timeout=120) as resp:
-                body = resp.read()
-                return json.loads(body.decode('utf-8')) if body else {}
-        except urllib.error.HTTPError as e:
-            err = e.read().decode('utf-8', 'replace')
-            if e.code == 422 and method == 'POST' and '/releases' in path:
-                return None
-            last = RuntimeError('HTTP %d: %s' % (e.code, err[:400]))
-            if e.code < 500:
-                raise last
-        except Exception as e:
-            last = e
+            return json.loads(p.stdout.decode('utf-8')) if p.stdout.strip() else {}
+        except Exception:
+            last = RuntimeError('curl %s %s -> %s' % (method, path, (p.stderr or p.stdout).decode('utf-8', 'replace')[:400]))
         if i < retry - 1:
             import time
             time.sleep(2)
@@ -101,9 +96,9 @@ def main():
         if name in existing:
             api('DELETE', '/releases/assets/%d' % existing[name])
             print('deleted old asset', name, flush=True)
-        data = open(fpath, 'rb').read()
         up_url = 'https://uploads.github.com/repos/%s/releases/%d/assets?name=%s' % (REPO, rid, name)
-        a = api('POST', up_url, raw=data, content_type='application/vnd.android.package-archive')
+        a = api('POST', up_url, file_path=fpath, content_type='application/vnd.android.package-archive')
+        assert 'id' in a, '资产上传失败: ' + str(a)[:300]
         print('uploaded', a['name'], a['size'], flush=True)
     rel = api('PATCH', '/releases/' + str(rid), {'body': BODY, 'name': TAG})
     latest = api('GET', '/releases/latest')

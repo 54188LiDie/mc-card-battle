@@ -22,9 +22,9 @@ const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'u
 const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 
 // ============ S 系列：静态 ============
-report('S1 版本号 bump（game?v=84 / board.css?v=56 / style.css?v=4 / sw 1.3.252）',
-  htmlSrc.includes('js/game.js?v=225') && htmlSrc.includes('board.css?v=118') &&
-  htmlSrc.includes('style.css?v=27') && swSrc.includes('1.3.252'));
+report('S1 版本号 bump（game?v=84 / board.css?v=56 / style.css?v=4 / sw 1.3.25x）',
+  htmlSrc.includes('js/game.js?v=227') && htmlSrc.includes('board.css?v=120') &&
+  htmlSrc.includes('style.css?v=27') && swSrc.includes('1.3.255'));
 
 report('S2 角色定义：末影龙 攻5甲3血60距3 + 四技能CD(3/3/2/9)',
   serverSrc.includes("'ender_dragon': { id: 'ender_dragon', name: '末影龙', rarity: 'legendary', icon: '🐉', class: '法师', image: 'images/ender_dragon.jpg', hp: 60, maxHp: 60, attack: 5, chargedAttack: 8, attackRange: 3, moveRange: 2, armor: 3") &&

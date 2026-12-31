@@ -221,5 +221,8 @@
  "test_v1_0_blade_display.js",
  "test_v1_0_him_legion_ai.js",
  "test_v1_0_skill_direction.js",
- "test_v1_0_auto_update.js"
+ "test_v1_0_auto_update.js",
+ "test_v1_0_new_chars.js",
+ "test_v1_0_newyear.js",
+ "test_v1_0_miss_attack.js"
 ]

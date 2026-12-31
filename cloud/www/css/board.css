@@ -140,6 +140,32 @@
   50% { transform: translateY(-3px) scale(1.12); opacity: 0.95; }
 }
 
+/* ===== v1.0.2 黑曜石柱特殊地形（不可通行·曜石爆发能量来源） ===== */
+.board-cell.obsidian_pillar {
+  background: linear-gradient(160deg, #2a1a3e 0%, #17102a 45%, #0d0818 100%);
+  position: relative;
+  box-shadow: inset 0 0 12px rgba(150, 90, 255, .45), inset 0 4px 6px rgba(0, 0, 0, .8), 0 0 12px rgba(120, 60, 220, .35);
+}
+.board-cell.obsidian_pillar::before {
+  content: '🗿';
+  font-size: 22px;
+  position: absolute;
+  left: 50%; top: 46%;
+  transform: translate(-50%, -50%);
+  opacity: 0.92;
+  filter: drop-shadow(0 0 7px rgba(170, 100, 255, .9));
+  animation: obsidianPillarPulse 2s ease-in-out infinite;
+}
+.board-cell.obsidian_pillar::after {
+  content: ''; position: absolute; inset: 2px; border-radius: 4px;
+  background: linear-gradient(180deg, rgba(190,130,255,.28) 0%, transparent 42%, rgba(90,40,180,.30) 100%);
+  pointer-events: none;
+}
+@keyframes obsidianPillarPulse {
+  0%, 100% { filter: drop-shadow(0 0 5px rgba(170,100,255,.7)); transform: translate(-50%,-50%) scale(1); }
+  50% { filter: drop-shadow(0 0 12px rgba(200,140,255,.95)); transform: translate(-50%,-50%) scale(1.08); }
+}
+
 /* v32.30 被驱散的迷雾：雾气变淡 */
 .board-cell.fog.fog-dispelled::after {
   opacity: 0.25;
@@ -485,32 +511,33 @@
 .piece-nickname {
   position: absolute;
   bottom: calc(var(--cell-size, 50px) * -0.28);
+  /* v1.0.3 字体随棋子缩放（--cell-size 基准）且完整显示：去掉宽度截断省略号 */
   font-size: calc(var(--cell-size, 50px) * 0.18);
   color: #fff;
   text-shadow: 1px 1px 0 #000;
   white-space: nowrap;
-  max-width: var(--cell-size, 50px);
-  overflow: hidden;
-  text-overflow: ellipsis;
   text-align: center;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .piece-char-name {
   position: absolute;
   bottom: calc(var(--cell-size, 50px) * -0.48);
+  /* v1.0.3 角色名同样随棋子缩放并完整显示 */
   font-size: calc(var(--cell-size, 50px) * 0.14);
   color: #aaa;
   text-shadow: 1px 1px 0 #000;
   white-space: nowrap;
-  max-width: var(--cell-size, 50px);
-  overflow: hidden;
-  text-overflow: ellipsis;
   text-align: center;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .piece-hp-bar {
   position: absolute;
   top: calc(var(--cell-size, 50px) * -0.16);
+  left: 0;  /* v1.0.3 队友/敌人血条靠左（原先随 flex 静态位置水平居中） */
   width: calc(var(--cell-size, 50px) * 0.72);
   height: 5px;
   background: #300;
@@ -520,6 +547,7 @@
 .piece-shield-bar {
   position: absolute;
   top: -2px;
+  left: 0;  /* v1.0.3 护盾条与血条同步靠左 */
   width: 36px;
   height: 5px;
   background: #1a3a5c;
@@ -2086,8 +2114,7 @@
 .vex-hp-bar {
   position: absolute;
   top: -10px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;  /* v1.0.3 恼鬼血条与常规血条一致靠左（原居中） */
   width: 42px;
   height: 8px;
   background: #300;
@@ -2481,6 +2508,119 @@
 @keyframes necroSlashBurst { 0% { opacity: 0; transform: scale(.3) rotate(-35deg); } 35% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25) rotate(35deg); } }
 @keyframes himFlashBurst { 0% { opacity: 0; transform: scale(.2); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.6); } }
 @keyframes himArcBurst { 0% { opacity: 0; transform: scaleY(.2) rotate(18deg); } 40% { opacity: 1; } 100% { opacity: 0; transform: scaleY(1.4) rotate(-8deg); } }
+
+/* ============ v1.0.2 血眼Herobrine（暗紫黑曜/血红眼芒）与掠夺者之王（青白幽灵）特效层 ============ */
+/* 黑曜石刺：逐格竖刺 */
+.fx-hb-spike {
+  position: absolute; border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, #c9a0ff 0%, #8a4ae0 30%, #2a1548 78%, #0d0818 100%);
+  box-shadow: 0 0 14px rgba(160, 90, 255, .8), inset 0 2px 4px rgba(230, 200, 255, .6);
+  transform-origin: bottom center;
+  animation: hbSpikeUp .6s cubic-bezier(.2, 1.4, .4, 1) forwards;
+}
+.fx-hb-spike.fx-hb-dark { box-shadow: 0 0 18px rgba(220, 40, 90, .85), inset 0 2px 4px rgba(255, 170, 200, .55); }
+@keyframes hbSpikeUp { 0% { opacity: 0; transform: scaleY(.1); } 35% { opacity: 1; transform: scaleY(1.12); } 100% { opacity: 0; transform: scaleY(1); } }
+/* 血瞳/强化标记：血红眼环 */
+.fx-hb-eye {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0%, #ff2b55 26%, rgba(160,40,220,.6) 58%, transparent 78%);
+  box-shadow: 0 0 20px rgba(255, 40, 80, .8);
+  animation: hbEyeFlash .55s ease-out forwards;
+}
+@keyframes hbEyeFlash { 0% { opacity: 0; transform: scale(.3); } 35% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.5); } }
+/* 石柱落下冲击 */
+.fx-hb-pillar {
+  position: absolute; border-radius: 8px;
+  background: linear-gradient(180deg, #b98cff 0%, #7a3ade 34%, #1c1038 82%, #0a0614 100%);
+  box-shadow: 0 0 22px rgba(150, 80, 255, .85), inset 0 3px 6px rgba(230, 200, 255, .55);
+  transform-origin: bottom center;
+  animation: hbPillarDrop .6s ease-out forwards;
+}
+@keyframes hbPillarDrop { 0% { opacity: 0; transform: translateY(-26px) scaleY(1.3); } 45% { opacity: 1; transform: translateY(0) scaleY(.94); } 100% { opacity: 0; transform: scaleY(1); } }
+/* 冲击环（石柱/穿刺/冲锋落点共用） */
+.fx-hb-shock {
+  position: absolute; border-radius: 50%;
+  border: 3px solid rgba(170, 100, 255, .85);
+  box-shadow: 0 0 16px rgba(150, 80, 255, .7), inset 0 0 10px rgba(150, 80, 255, .4);
+  animation: hbShockRing .5s ease-out forwards;
+}
+@keyframes hbShockRing { 0% { opacity: 0; transform: scale(.25); } 35% { opacity: 1; } 100% { opacity: 0; transform: scale(1.45); } }
+/* 锥形穿刺巨柱：沿 --fxang 从施法者刺向目标 */
+.fx-hb-cone {
+  position: absolute; border-radius: 50% 50% 4px 4px;
+  background: linear-gradient(90deg, rgba(13,8,24,.9) 0%, rgba(120,60,220,.85) 45%, rgba(200,150,255,.95) 100%);
+  box-shadow: 0 0 18px rgba(160, 90, 255, .8);
+  transform-origin: left center;
+  transform: rotate(var(--fxang, 0deg));
+  animation: hbConeLunge .5s ease-out forwards;
+}
+.fx-hb-cone.fx-hb-dark { box-shadow: 0 0 22px rgba(230, 40, 90, .85); }
+@keyframes hbConeLunge { 0% { opacity: 0; transform: rotate(var(--fxang, 0deg)) scaleX(.2); } 40% { opacity: 1; transform: rotate(var(--fxang, 0deg)) scaleX(1.06); } 100% { opacity: 0; transform: rotate(var(--fxang, 0deg)) scaleX(1); } }
+/* 曜石爆发：爆环 + 飞散碎片 */
+.fx-hb-burst {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.9) 0%, rgba(190,120,255,.75) 30%, rgba(90,30,180,.45) 60%, transparent 80%);
+  box-shadow: 0 0 30px rgba(170, 100, 255, .9);
+  animation: hbBurstFlash .55s ease-out forwards;
+}
+@keyframes hbBurstFlash { 0% { opacity: 0; transform: scale(.2); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.7); } }
+.fx-hb-shard {
+  position: absolute; border-radius: 2px;
+  background: linear-gradient(180deg, #d8b0ff, #6a30c0);
+  box-shadow: 0 0 8px rgba(170, 100, 255, .9);
+  animation: hbShardFly .5s ease-out forwards;
+}
+@keyframes hbShardFly { 0% { opacity: 0; transform: translate(0,0) rotate(0deg); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--hb-dx, 40px), var(--hb-dy, -40px)) rotate(140deg); } }
+/* 掠夺者·斧延伸：红斧双环 */
+.fx-pk-axe-ring {
+  position: absolute; border-radius: 50%;
+  border: 3px solid rgba(255, 70, 70, .85);
+  box-shadow: 0 0 16px rgba(255, 50, 50, .7);
+  animation: pkAxeSpin .55s ease-out forwards;
+}
+.fx-pk-axe-ring2 { border-color: rgba(255, 190, 190, .9); box-shadow: 0 0 12px rgba(255, 120, 120, .7); }
+@keyframes pkAxeSpin { 0% { opacity: 0; transform: scale(.3) rotate(0deg); } 35% { opacity: 1; } 100% { opacity: 0; transform: scale(1.35) rotate(160deg); } }
+/* 掠夺者·银斧飞行 */
+.fx-pk-axe-fly {
+  position: absolute; border-radius: 4px;
+  background: linear-gradient(135deg, #eef4ff 0%, #9ab6d8 55%, #d8e4f4 100%);
+  box-shadow: 0 0 12px rgba(200, 225, 255, .95);
+  transform: rotate(var(--fxang, 0deg));
+  animation: pkAxeFly .35s ease-in forwards;
+}
+@keyframes pkAxeFly { 0% { opacity: 0; transform: rotate(var(--fxang, 0deg)) translateX(0); } 20% { opacity: 1; } 100% { opacity: .9; transform: rotate(var(--fxang, 0deg)) translateX(var(--pk-fly, 80px)); } }
+/* 恼鬼：青白幽灵 */
+.fx-pk-vex {
+  position: absolute; border-radius: 50% 50% 42% 42%;
+  background: radial-gradient(circle at 50% 34%, rgba(255,255,255,.95) 0%, rgba(150,240,225,.75) 40%, rgba(80,200,190,.35) 70%, transparent 88%);
+  box-shadow: 0 0 16px rgba(120, 235, 215, .85);
+  animation: pkVexRise .65s ease-out forwards;
+}
+.fx-pk-vex-pull { animation: pkVexRise .5s ease-out forwards; }
+@keyframes pkVexRise { 0% { opacity: 0; transform: translateY(10px) scale(.4); } 40% { opacity: 1; transform: translateY(-6px) scale(1.08); } 100% { opacity: 0; transform: translateY(-18px) scale(1); } }
+/* 幽灵马冲锋：马形光轨 + 蹄音冲击 */
+.fx-pk-horse {
+  position: absolute; border-radius: 40% 55% 30% 45%;
+  background: linear-gradient(120deg, rgba(255,255,255,.92) 0%, rgba(140,240,220,.7) 45%, rgba(60,190,180,.3) 80%, transparent 100%);
+  box-shadow: 0 0 22px rgba(130, 240, 220, .8);
+  animation: pkHorseDash .55s ease-in forwards;
+}
+@keyframes pkHorseDash { 0% { opacity: 0; transform: translate(0,0) skewX(-8deg) scale(.7); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--pk-dx, 120px), var(--pk-dy, 0)) skewX(-8deg) scale(1.05); } }
+.fx-pk-gallop {
+  position: absolute; border-radius: 50%;
+  border: 2px solid rgba(150, 245, 225, .7);
+  box-shadow: 0 0 10px rgba(130, 240, 220, .6);
+  animation: pkGallop .4s ease-out forwards;
+}
+@keyframes pkGallop { 0% { opacity: 0; transform: scale(.3); } 40% { opacity: .9; } 100% { opacity: 0; transform: scale(1.3); } }
+/* 掠夺者强化形态：野猪战吼 */
+.fx-pk-empower {
+  position: absolute; border-radius: 50%;
+  border: 3px solid rgba(120, 235, 215, .8);
+  box-shadow: 0 0 20px rgba(120, 235, 215, .7), inset 0 0 12px rgba(255, 90, 90, .35);
+  animation: pkEmpowerRing .65s ease-out forwards;
+}
+@keyframes pkEmpowerRing { 0% { opacity: 0; transform: scale(.3); } 35% { opacity: 1; } 100% { opacity: 0; transform: scale(1.5); } }
 
 @keyframes tridentPulse {
   0%, 100% { transform: scale(1) rotate(-3deg); opacity: 0.9; }
@@ -4315,6 +4455,35 @@ div[id^="trap-"] {
 }
 .daily-claim.ready { cursor: pointer; color: #08210f; background: linear-gradient(135deg,#7ff0a8,#3ec97a); border-color: #a5ffc4; }
 .daily-claim.done { color: #7f96b8; }
+/* ============ v1.0.3 新年限定活动页签（嵌入每日任务弹窗） ============ */
+.daily-tab.ny-tab.sel {
+  background: linear-gradient(135deg,#e04a5f,#b02840); color: #fff;
+  border-color: rgba(255,170,180,.8); box-shadow: 0 0 10px rgba(255,90,110,.45);
+}
+.ny-banner {
+  margin: 4px 0 10px; padding: 10px 14px; border-radius: 10px; font-size: 15px; font-weight: 800; color: #ffe3e8;
+  background: linear-gradient(135deg, rgba(160,30,50,.72), rgba(90,20,60,.6));
+  border: 1px solid rgba(255,140,150,.45);
+  box-shadow: inset 0 0 14px rgba(255,80,100,.15);
+}
+.ny-banner .ny-sub { display: block; margin-top: 4px; font-size: 11px; font-weight: 500; color: #ffc9d2; }
+.ny-banner.offline { color: #b8c4d8; background: rgba(30,42,68,.7); border-color: rgba(120,180,255,.2); box-shadow: none; }
+.ny-tag {
+  display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px;
+  font-size: 10px; font-weight: 800; vertical-align: 1px;
+}
+.ny-tag.pvp { color: #ffd76a; background: rgba(120,90,20,.45); border: 1px solid rgba(255,200,90,.4); }
+.ny-tag.pve { color: #a8f0c8; background: rgba(20,80,50,.45); border: 1px solid rgba(90,220,150,.4); }
+.ny-gift-row {
+  display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 12px;
+  border-radius: 10px; background: rgba(60,22,38,.66);
+  border: 1px solid rgba(255,120,140,.28);
+}
+.ny-gift-row.ready { border-color: rgba(255,190,120,.65); box-shadow: 0 0 12px rgba(255,160,80,.22); }
+.ny-gift-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ny-gift-name { font-size: 14px; font-weight: 800; color: #ffe9c9; }
+.ny-gift-desc { font-size: 11px; color: #f0c8b0; }
+.ny-gift-btn { background: linear-gradient(135deg,#ffc76a,#e89540); color: #301505; border-color: #ffe0a0; }
 .daily-shop-title { margin: 16px 0 8px; font-size: 14px; font-weight: 800; color: #ffd76a; }
 .daily-shop-title span { font-size: 11px; font-weight: 500; color: #9fb4d6; }
 .daily-shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px,1fr)); gap: 8px; }

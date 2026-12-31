@@ -2,7 +2,7 @@
  * ①fx-engine.js 集中轻量化档位 FX_LITE（发射数/尺寸/时长/透明度/DPR/刀光分段系数）
  * ②生命周期色阶渐变（phaseSprite，纯 canvas 缓存，零每帧分配）
  * ③不盖角色：.fx-canvas 整体透明度 + reduced-motion 降级；跳字上限 40→24
- * ④版本串同步：fx-engine.js?v=9 / board.css?v=118 / js/game.js?v=225 / sw 1.3.252 / v33.95
+ * ④版本串同步：fx-engine.js?v=9 / board.css?v=120 / js/game.js?v=227 / sw 1.3.252 / v33.95
  * ⑤e2e：运行时 window.FX.stats().lite 暴露档位、无 JS 错误、实际发射粒子数被削减
  */
 const fs = require('fs');
@@ -74,9 +74,9 @@ report('S9 跳字上限 40→24',
   !gj.includes('fxTrimLayer(layer, 40);'));
 
 report('S10 版本串同步',
-  idx.includes('css/board.css?v=118') && idx.includes('js/fx-engine.js?v=9') &&
-  idx.includes('js/game.js?v=225') && idx.includes('v1.0.1 · 点击检查更新') &&
-  sw.includes('mc-card-battle-v1.3.252'));
+  idx.includes('css/board.css?v=120') && idx.includes('js/fx-engine.js?v=9') &&
+  idx.includes('js/game.js?v=227') && idx.includes('v1.0.2 · 点击检查更新') &&
+  sw.includes('mc-card-battle-v1.3.255'));
 
 /* ===== e2e ===== */
 async function e2e() {

@@ -28,10 +28,10 @@ def check(name, cond):
     print(('PASS' if cond else 'FAIL') + ' | ' + name)
 
 # --- 版本号 v33.94 ---
-check('VER SW v1.3.249', 'mc-card-battle-v1.3.249' in sw)
-check('VER game?v=224 / role3d?v=1', 'js/game.js?v=224' in idx and 'js/role3d.js?v=1' in idx)
-check('VER local-server?v=195 / battle-v3?v=50', 'js/local-server.js?v=195' in idx and 'css/battle-v3.css?v=50' in idx)
-check('VER pve?v=60 / pve.css?v=43', 'js/pve.js?v=60' in idx and 'css/pve.css?v=43' in idx)
+check('VER SW v1.3.255', 'mc-card-battle-v1.3.255' in sw)
+check('VER game?v=227 / role3d?v=1', 'js/game.js?v=227' in idx and 'js/role3d.js?v=1' in idx)
+check('VER local-server?v=199 / battle-v3?v=50', 'js/local-server.js?v=199' in idx and 'css/battle-v3.css?v=50' in idx)
+check('VER pve?v=61 / pve.css?v=43', 'js/pve.js?v=61' in idx and 'css/pve.css?v=43' in idx)
 check('VER board?v=118 style?v=27 audio?v=32 daily?v=5',
       'css/board.css?v=118' in idx and 'css/style.css?v=27' in idx and
       'js/audio.js?v=32' in idx and 'js/daily.js?v=5' in idx)
