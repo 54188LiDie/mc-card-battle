@@ -31,11 +31,11 @@ def check(name, cond):
 check('VER SW v1.3.255', 'mc-card-battle-v1.3.255' in sw)
 check('VER game?v=227 / role3d?v=1', 'js/game.js?v=227' in idx and 'js/role3d.js?v=1' in idx)
 check('VER local-server?v=199 / battle-v3?v=50', 'js/local-server.js?v=199' in idx and 'css/battle-v3.css?v=50' in idx)
-check('VER pve?v=61 / pve.css?v=43', 'js/pve.js?v=61' in idx and 'css/pve.css?v=43' in idx)
+check('VER pve?v=61 / pve.css?v=43', 'js/pve.js?v=61' in idx and 'css/pve.css?v=44' in idx)
 check('VER board?v=118 style?v=27 audio?v=32 daily?v=5',
-      'css/board.css?v=118' in idx and 'css/style.css?v=27' in idx and
-      'js/audio.js?v=32' in idx and 'js/daily.js?v=5' in idx)
-check('VER 页脚 v1.0', 'v1.0 · 点击检查更新' in idx)
+      'css/board.css?v=120' in idx and 'css/style.css?v=27' in idx and
+      'js/audio.js?v=33' in idx and 'js/daily.js?v=7' in idx)
+check('VER 页脚 v1.0', 'v1.0.2 · 点击检查更新' in idx)
 
 # --- 游戏名 S7执行者 ---
 check('NAME1 页面标题/应用名新品牌',
@@ -74,7 +74,7 @@ check('CH8 结算音乐素材', 'assets/public/music/bgm_ch8_result.mp3' in NAME
 check('M1 VOID 地形', "VOID: { id: 'void', name: '虚空', passable: false" in ls)
 check('M2 三地图定义', all(x in ls for x in ("id: 'village_isles'", "id: 'village_ring'", "id: 'village_crown'")))
 check('M3 形状雕刻', 'function carveBoardLayout' in ls and 'carveBoardLayout(board, mapDef.layout, W, H)' in ls)
-check('M4 前端 void class', "'altar', 'void']" in gj and '.board-cell.void' in bcss)
+check('M4 前端 void class', "'altar', 'void', 'obsidian_pillar']" in gj and '.board-cell.void' in bcss)
 
 # --- 护甲入神兵池 ---
 check('G1 神兵池护甲变体', 'function rollGear()' in pv and 'function pullGear(n)' in pv and 'PVE.pullGear(1)' in pv)
@@ -1415,7 +1415,7 @@ check('V3384-6 创世之刃 genesisStacks 初始化 + 广播 + 钩子(APK)',
 acct = read('js/account.js')
 pts = read('js/points.js')
 check('V3386-1 点券模块与充值二维码入包(APK)',
-      'js/points.js?v=9' in idx and 'assets/public/js/points.js' in NAMES and
+      'js/points.js?v=10' in idx and 'assets/public/js/points.js' in NAMES and
       'assets/public/images/recharge_qr.jpg' in NAMES and 'images/recharge_qr.jpg' in pts)
 check('V3386-2 点券充值档位与成年门槛(APK)',
       'var PACKAGES = [' in pts and 'var MAC_SECRET' in pts and
@@ -1551,7 +1551,7 @@ check('V3391-7 Sans光效柔化(产物)',
 check('V3392-1 authorMacOf/双通道/claimedCodes 入包(产物)',
       'function authorMacOf' in pts and "MAC_SECRET + '|AUTHOR|'" in pts and
       'claimedCodes' in pts and 'var isAuthorCode =' in pts and 'var isOrderCode =' in pts)
-check('V3392-2 points.js?v=9 版本串(产物)', 'js/points.js?v=9' in idx)
+check('V3392-2 points.js?v=9 版本串(产物)', 'js/points.js?v=10' in idx)
 
 # --- v33.93：PVP机制与数值微调 / 屠龙炮特效闪避 / 岛主结算修复(产物) ---
 check('V3393-1 溺尸王远程形态攻击+25%(产物)',
@@ -2303,7 +2303,7 @@ check('V3419-1 前端 onGameUpdate 同步 hellDuel + 新局清空 + 即时切换
 check('V3419-2 点券可购买 PVE 全部 6 种突破材料',
       all("matId: '%s'" % m in pts for m in ('iron1','iron2','gold','diamond','tpl1','tpl2')) and
       all("id: 'mat%s'" % n in pts for n in ('Iron1','Iron2','Gold','Diamond','Tpl1','Tpl2')) and
-      '2阶锻造模板 ×2' in pts and 'js/points.js?v=9' in idx)
+      '2阶锻造模板 ×2' in pts and 'js/points.js?v=10' in idx)
 
 # --- v34.20 PVE 武器/护甲固定卡片 + 全屏详情 ---
 check('V3420-1 固定外框卡片 CSS（不随文字变化）与全屏弹窗',
@@ -2567,9 +2567,9 @@ check('V10-5 APK 清单版本名 1.0',
 pts = read('js/points.js')
 acct = read('js/account.js')
 check('V10-1 页脚 / 资源版本 / 账号与点券资源已 bump',
-      'v1.0 · 点击检查更新' in idx and 'js/game.js?v=224' in idx and
-      'js/account.js?v=3' in idx and 'js/points.js?v=9' in idx and
-      'mc-card-battle-v1.3.249' in sw)
+      'v1.0.2 · 点击检查更新' in idx and 'js/game.js?v=227' in idx and
+      'js/account.js?v=3' in idx and 'js/points.js?v=10' in idx and
+      'mc-card-battle-v1.3.255' in sw)
 check('V10-2 玩家/作者构建模式与账号登录模式代码入包',
       'var FORCE_UPDATE = BUILD_MODE === \'player\'' in gj and
       'function isAuthorEdition() { return BUILD_MODE === \'author\'; }' in gj and
