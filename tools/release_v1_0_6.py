@@ -80,7 +80,7 @@ def api(method, path, payload=None, file_path=None, content_type=None, retry=3):
 def main():
     rel = api('GET', '/releases/tags/' + TAG)
     if rel is None or rel.get('message') == 'Not Found':
-        rel = api('POST', '/releases', {'tag_name': TAG, 'name': '破晓之战S7执行者 v1.0.5', 'body': BODY, 'draft': False, 'prerelease': False})
+        rel = api('POST', '/releases', {'tag_name': TAG, 'name': '破晓之战S7执行者 v1.0.6', 'body': BODY, 'draft': False, 'prerelease': False})
         print('created release', rel.get('id'), rel.get('tag_name'), rel.get('message', ''), flush=True)
         if 'id' not in rel:
             raise SystemExit('创建 Release 失败: ' + str(rel)[:400])
@@ -97,7 +97,7 @@ def main():
         a = api('POST', up_url, file_path=fpath, content_type='application/vnd.android.package-archive')
         assert 'id' in a, '资产上传失败: ' + str(a)[:300]
         print('uploaded', a['name'], a['size'], flush=True)
-    rel = api('PATCH', '/releases/' + str(rid), {'body': BODY, 'name': '破晓之战S7执行者 v1.0.5'})
+    rel = api('PATCH', '/releases/' + str(rid), {'body': BODY, 'name': '破晓之战S7执行者 v1.0.6'})
     latest = api('GET', '/releases/latest')
     print('latest:', latest.get('tag_name'), [a['name'] for a in latest.get('assets', [])], flush=True)
     assert latest.get('tag_name') == TAG, 'latest 不是 ' + TAG
