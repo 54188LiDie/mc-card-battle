@@ -28,7 +28,7 @@ const swSrc = R('mobile-app/www/sw.js');
 report('S1 版本 bump（local-server 80 / game 91 / pve 15 / pve.css 15 / battle-v3 16 / sw 1.3.25x）',
   htmlSrc.includes('local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
   htmlSrc.includes('js/pve.js?v=61') && htmlSrc.includes('pve.css?v=44') &&
-  htmlSrc.includes('battle-v3.css?v=51') && swSrc.includes('1.3.258'));
+  htmlSrc.includes('battle-v3.css?v=51') && swSrc.includes('1.3.259'));
 
 report('S2 前端难度常量与函数（1.30 基础 / 每级 0.012 / 上限 2.40）',
   pveSrc.includes('var HARD_BASE = 1.30, HARD_PER_LEVEL = 0.012, HARD_MAX = 2.40;') &&

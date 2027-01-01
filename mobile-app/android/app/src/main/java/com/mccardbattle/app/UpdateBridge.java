@@ -58,7 +58,8 @@ public class UpdateBridge {
     public static final String BUILD_MODE = BuildConfig.BUILD_MODE;
 
     // 原生层修订号：Java / WebViewClient 任一改动时 +1（与 desktop-app/hot-update.js、mobile-app/hotupdate 保持一致）
-    public static final int NATIVE_REV = 2;
+    // v1.0.5：3 —— 修复 MainActivity 在 super.load() 前取 bridge 恒为 null 导致拦截器从未生效（旧包需整包升级）
+    public static final int NATIVE_REV = 3;
     private static final String HOT_DIR = "hotupdate";
     private static final long MAX_FILE_BYTES = 64L * 1024 * 1024;
     private static final int MAX_TEXT_BYTES = 8 * 1024 * 1024;
@@ -169,10 +170,73 @@ public class UpdateBridge {
     public String getAppliedVersion() {
         try {
             JSONObject a = readApplied();
-            return a == null ? "" : a.optString("version", "");
+            // v1.0.5：补丁版本不高于当前 APK 版本时视为过期（装上新 APK 后旧补丁失效）
+            return (a == null || !appliedActive(a)) ? "" : a.optString("version", "");
         } catch (Throwable t) {
             return "";
         }
+    }
+
+    /** 已生效补丁是否仍高于当前安装包版本（升级 APK 后旧补丁自动失效，避免过期文件遮蔽内置资源） */
+    private boolean appliedActive(JSONObject a) {
+        if (a == null) return false;
+        String hv = a.optString("version", "");
+        if (hv == null || hv.isEmpty()) return false;
+        return verNum(hv) > verNum(rawAppVersion());
+    }
+
+    private String cachedAppVersion = null;
+
+    private String rawAppVersion() {
+        // 安装包版本在进程生命周期内不变，缓存一次（shouldInterceptRequest 每个资源请求都会走这里）
+        if (cachedAppVersion != null) return cachedAppVersion;
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            cachedAppVersion = pi.versionName == null ? "" : pi.versionName;
+        } catch (Throwable t) {
+            cachedAppVersion = "";
+        }
+        return cachedAppVersion;
+    }
+
+    /** 版本号转数值（与 JS 端 verNum 同规则：主*10000 + 次*100 + 修订） */
+    private static int verNum(String v) {
+        if (v == null) return 0;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+(?:\\.\\d+)*)").matcher(v);
+        if (!m.find()) return 0;
+        String[] parts = m.group(1).split("\\.");
+        int major = parts.length > 0 ? parseIntSafe(parts[0]) : 0;
+        int minor = parts.length > 1 ? parseIntSafe(parts[1]) : 0;
+        int patch = parts.length > 2 ? parseIntSafe(parts[2]) : 0;
+        return major * 10000 + minor * 100 + patch;
+    }
+
+    private static int parseIntSafe(String s) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    /** 清空补丁目录（旧补丁失效后清掉，避免下次热更生效时被过期文件遮蔽） */
+    private void purgeHotDir() {
+        try {
+            deleteRecursively(hotWww());
+        } catch (Throwable ignore) {}
+    }
+
+    private static void deleteRecursively(File f) {
+        if (f == null || !f.exists()) return;
+        if (f.isDirectory()) {
+            File[] kids = f.listFiles();
+            if (kids != null) {
+                for (int i = 0; i < kids.length; i++) deleteRecursively(kids[i]);
+            }
+        }
+        try {
+            f.delete();
+        } catch (Throwable ignore) {}
     }
 
     private File hotRoot() { return new File(ctx.getFilesDir(), HOT_DIR); }
@@ -306,6 +370,10 @@ public class UpdateBridge {
                     JSONArray need = new JSONArray();
                     int skip = 0;
                     long total = 0;
+                    // v1.0.5：升级 APK 后旧补丁过期 —— 清掉旧补丁目录，全部按安装包内置资源重新比对，
+                    // 避免过期补丁文件在下次热更生效时重新遮蔽内置资源
+                    boolean overlay = appliedActive(readApplied());
+                    if (!overlay) purgeHotDir();
                     for (int i = 0; i < files.length(); i++) {
                         JSONArray f = files.optJSONArray(i);
                         if (f == null) continue;
@@ -315,7 +383,7 @@ public class UpdateBridge {
                         if (rel == null || hash.isEmpty()) continue;
                         boolean same = false;
                         File hot = new File(hotWww(), rel);
-                        if (hot.isFile()) {
+                        if (overlay && hot.isFile()) {
                             FileInputStream in = new FileInputStream(hot);
                             try {
                                 same = hash.equals(sha1Hex(in));
@@ -501,15 +569,18 @@ public class UpdateBridge {
         try {
             // 作者工具版不叠加玩家版热更新补丁，避免覆盖内置作者_generator
             if ("author".equals(BUILD_MODE)) return null;
-            String rel = safeRel(request.getUrl().getPath());
+            String rawPath = request.getUrl().getPath();
+            // v1.0.5：入口地址是 https://localhost/（path 为 "/"），映射到 index.html 才能命中补丁版首页
+            if (rawPath == null || rawPath.isEmpty() || "/".equals(rawPath)) rawPath = "/index.html";
+            String rel = safeRel(rawPath);
             if (rel == null) return null;
             JSONObject a = readApplied();
-            if (a != null) {
-                JSONArray deleted = a.optJSONArray("deleted");
-                if (deleted != null) {
-                    for (int i = 0; i < deleted.length(); i++) {
-                        if (rel.equals(deleted.optString(i))) return notFound();
-                    }
+            // v1.0.5：补丁版本不高于当前安装包版本时视为过期（刚升级 APK），一律走内置资源
+            if (a == null || !appliedActive(a)) return null;
+            JSONArray deleted = a.optJSONArray("deleted");
+            if (deleted != null) {
+                for (int i = 0; i < deleted.length(); i++) {
+                    if (rel.equals(deleted.optString(i))) return notFound();
                 }
             }
             File f = new File(hotWww(), rel);

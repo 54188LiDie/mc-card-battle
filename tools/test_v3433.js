@@ -119,10 +119,14 @@ async function main() {
   report('W7 前端：只把 need 列表交给原生下载', /hotNative\('download', \{ need: h\.need, bases: HOT_FILE_BASES/.test(game));
   report('W8 前端：增量失败自动回退整包提示', /增量更新失败（' \+ reason \+ '），已切换为完整安装包/.test(game) && /function presentFullUpdate\(latest, ver, rel, reason\)/.test(game));
   report('W9 前端：已生效补丁版本计入当前版本', /verNum\(hv\) > verNum\(v0\) \? hv : v0/.test(game));
-  report('W10 Android：WebViewClient 在 load() 前接管资源请求', /protected void load\(\)/.test(act) && /super\.load\(\);/.test(act) && /updateBridge\.intercept\(request\)/.test(act));
+  report('W10 Android：super.load() 建好 Bridge 后再接管 WebViewClient（v1.0.5 修复：此前在 super.load() 前取 bridge 恒为 null）',
+  /protected void load\(\)\s*\{\s*super\.load\(\);\s*try\s*\{[\s\S]{0,400}bridge\.setWebViewClient\(new com\.getcapacitor\.BridgeWebViewClient\(bridge\)[\s\S]{0,600}updateBridge\.intercept\(request\)/.test(act) &&
+  /web\.loadUrl\(appUrl\)/.test(act));
+  report('W10b Android：入口路径 / 映射到 index.html（补丁版首页可命中）', /"\/".equals\(rawPath\)\) rawPath = "\/index\.html"/.test(java));
   report('W11 Android：对比/下载/校验/Range/重载接口齐全', ['public void compare(', 'public void download(', 'public void fetchText(', 'public void reloadApp(', 'public WebResourceResponse intercept(', 'MessageDigest.getInstance("SHA-1")', '"Content-Range"'].every(k => java.indexOf(k) >= 0));
-  report('W12 原生修订号三处一致', HU.NATIVE_REV === 2 && /NATIVE_REV = 2;/.test(java) && fs.readFileSync(path.join(ROOT, 'hotupdate/native.rev'), 'utf8').trim() === '2');
-  report('W13 仓库清单覆盖 www 全部文件', Object.keys(man.files).length >= 500 && man.files['js/game.js'] && man.files['js/local-server.js'] && man.native === 2, Object.keys(man.files).length);
+  report('W12 原生修订号三处一致', HU.NATIVE_REV === 3 && /NATIVE_REV = 3;/.test(java) && fs.readFileSync(path.join(ROOT, 'hotupdate/native.rev'), 'utf8').trim() === '3');
+  report('W17 Android：升级 APK 后旧补丁自动失效（appliedActive + 过期目录清理）', /private boolean appliedActive\(JSONObject a\)/.test(java) && /appliedActive\(a\)\) return null/.test(java) && /if \(!overlay\) purgeHotDir\(\);/.test(java) && /if \(overlay && hot\.isFile\(\)\)/.test(java));
+  report('W13 仓库清单覆盖 www 全部文件', Object.keys(man.files).length >= 500 && man.files['js/game.js'] && man.files['js/local-server.js'] && man.native === 3, Object.keys(man.files).length);
   const htmlHas = /id="update-diff"/.test(html);
   report('W14 更新弹窗含资源对比结果栏', htmlHas);
   report('W15 发现更新即自动开始下载（增量与整包，无需点击）', /showUpdateOverlay\(true\);\s*\/\/ 发现更新即自动开始下载（无需再点按钮）\s*startHotDownload\(\);/.test(game) && /if \(state\.asset\) \{\s*startDownloadAttempt\(\);/.test(game));

@@ -77,7 +77,7 @@ report('S9 版本号：local-server?v=91 / game?v=105 / board.css?v=123 / sw 1.3
   htmlSrc.includes('js/local-server.js?v=201') &&
   htmlSrc.includes('js/game.js?v=230') &&
   htmlSrc.includes('css/board.css?v=123') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.258'"), {});
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.259'"), {});
 
 report('S10 暴露可观测测试钩子 __killSubtitle',
   /window\.__killSubtitle\s*=\s*\{[\s\S]{0,180}isPlayerKill: isPlayerKill, show: showKillSubtitle, hide: hideKillSubtitle/.test(gameSrc), {});

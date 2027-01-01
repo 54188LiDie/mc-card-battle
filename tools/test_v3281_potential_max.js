@@ -28,7 +28,7 @@ const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 report('S1 版本 bump（local-server v83 / game v94 / pve.js v16 / pve.css v16 / board.css v59 / sw 1.3.25x）',
   htmlSrc.includes('local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
   htmlSrc.includes('pve.js?v=61') && htmlSrc.includes('pve.css?v=44') &&
-  htmlSrc.includes('board.css?v=123') && swSrc.includes('1.3.258'));
+  htmlSrc.includes('board.css?v=123') && swSrc.includes('1.3.259'));
 
 const CHAR_IDS = ['steve', 'alex', 'golem_golden', 'evoker', 'blood_abyss', 'a_camp', 'lidie4',
   'piglin_priest', 'twilight_lich', 'entity303', 'ice_mage', 'druid', 'drowned_king',

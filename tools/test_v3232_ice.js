@@ -50,7 +50,7 @@ console.log('\n---------- S 系列：源码断言 ----------');
 
 report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / battle-v3?v=10 / sw 1.3.25x）',
   htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
-  htmlSrc.includes('css/board.css?v=123') && htmlSrc.includes('css/battle-v3.css?v=51') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.258'"));
+  htmlSrc.includes('css/board.css?v=123') && htmlSrc.includes('css/battle-v3.css?v=51') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.259'"));
 
 report('S2 冰术师定义：法师 epic 攻2血45距3 + 四技能 + 贴图 + 被动',
   serverSrc.includes("'ice_mage': { id: 'ice_mage', name: '冰术师', rarity: 'epic', icon: '❄️', class: '法师', image: 'images/ice_mage.jpg', hp: 45, maxHp: 45, attack: 2") &&

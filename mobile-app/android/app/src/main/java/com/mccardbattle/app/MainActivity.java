@@ -38,14 +38,20 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
-     * v34.33 增量热更新：在加载页面前接管资源请求，补丁目录（filesDir/hotupdate/www）里的文件
-     * 优先于安装包内置资源；没有补丁的请求交回 Capacitor 默认处理。
-     * 必须在 super.load() 之前设置，保证首页 index.html 本身被补丁替换时也能生效。
+     * v34.33 增量热更新：补丁目录（filesDir/hotupdate/www）里的文件优先于安装包内置资源。
+     * v1.0.5 修复：Capacitor 的 Bridge 是在 BridgeActivity.load() 里（即 super.load() 内）才 new 出来的，
+     * 之前写在 super.load() 之前调 getBridge() 恒为 null，setWebViewClient 抛 NPE 被 catch 吞掉，
+     * 拦截器从未装上 —— 热更文件能下载成功但永远不生效。
+     * 现在：先 super.load() 建好 Bridge 与默认 WebViewClient，再换上带补丁拦截的客户端；
+     * 由于首屏 index.html 已在 super.load() 内按默认资源开始加载，随后停掉并按同一入口地址重载一次，
+     * 保证首页本身也走补丁拦截。
      */
     @Override
     protected void load() {
+        super.load();
         try {
             final com.getcapacitor.Bridge bridge = getBridge();
+            if (bridge == null || bridge.getWebView() == null) return;
             final UpdateBridge updateBridge = new UpdateBridge(this);
             bridge.setWebViewClient(new com.getcapacitor.BridgeWebViewClient(bridge) {
                 @Override
@@ -54,10 +60,15 @@ public class MainActivity extends BridgeActivity {
                     return patched != null ? patched : super.shouldInterceptRequest(view, request);
                 }
             });
+            final WebView web = bridge.getWebView();
+            final String appUrl = bridge.getAppUrl();
+            if (appUrl != null && !appUrl.isEmpty()) {
+                web.stopLoading();
+                web.loadUrl(appUrl);
+            }
         } catch (Throwable t) {
             // 接管失败时按安装包内置资源加载
         }
-        super.load();
     }
 
     private void applyOrientation(boolean landscape) {

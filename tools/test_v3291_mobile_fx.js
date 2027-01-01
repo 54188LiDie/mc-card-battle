@@ -82,7 +82,7 @@ report('S8 光束目标端箭头 + 攻击线非对称渐变，方向可读',
 report('S9 版本号：board.css?v=123 / style.css?v=13 / js/game.js?v=230 / sw 1.3.252 / local-server?v=91',
   htmlSrc.includes('css/board.css?v=123') && htmlSrc.includes('css/style.css?v=27') &&
   htmlSrc.includes('js/game.js?v=230') && htmlSrc.includes('js/local-server.js?v=201') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.258'"), {});
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.259'"), {});
 
 report('S10 对象池复用时清空内联样式，--fxang 不会残留上一次角度',
   /function fxTake\(layer\)[\s\S]{0,700}el\.style\.cssText = '';/.test(gameSrc), {});

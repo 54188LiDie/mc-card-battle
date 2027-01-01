@@ -24,7 +24,7 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 // ---------- 源码断言 ----------
 report('S1 版本串 local-server?v=169 / sw 1.3.252 / 页脚 v33.95',
-  htmlSrc.includes('js/local-server.js?v=201') && swSrc.includes('mc-card-battle-v1.3.258') &&
+  htmlSrc.includes('js/local-server.js?v=201') && swSrc.includes('mc-card-battle-v1.3.259') &&
   /v1\.0(?:\.\d+)? · 点击检查更新/.test(htmlSrc));
 report('S2 卡牌成长函数与常量存在',
   ['cardDamageAtkMul', 'cardShieldArmorMul', 'scaleCardDamage', 'scaleCardShield',

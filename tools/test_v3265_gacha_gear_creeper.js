@@ -23,7 +23,7 @@ const bv3Css = fs.readFileSync(path.join(WWW, 'css', 'battle-v3.css'), 'utf8');
 report('S1 版本（local-server?v=73 / game?v=84 / pve.js?v=10 / pve.css?v=10 / sw 1.3.25x）',
   indexHtml.includes('js/local-server.js?v=201') && indexHtml.includes('js/game.js?v=230') &&
   indexHtml.includes('js/pve.js?v=61') && indexHtml.includes('css/pve.css?v=44') &&
-  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.258'"),
+  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.259'"),
   {});
 
 report('S2 抽卡出护甲：GEAR_POOL 星级池 + grantGear 入 gearBag + rollNormal 武器位 25% 变体',

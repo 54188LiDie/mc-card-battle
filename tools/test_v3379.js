@@ -28,7 +28,7 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ============ 版本 ============ */
 report('VER v33.79 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.258') &&
+  sw.includes('mc-card-battle-v1.3.259') &&
   html.includes('js/game.js?v=230') && html.includes('js/local-server.js?v=201') &&
   html.includes('js/pve.js?v=61') && html.includes('css/board.css?v=123') &&
   html.includes('css/pve.css?v=44') && html.includes('css/style.css?v=27') &&

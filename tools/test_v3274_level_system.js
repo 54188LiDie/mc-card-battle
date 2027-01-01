@@ -28,7 +28,7 @@ const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 report('S1 版本 bump（local-server v78 / game v89 / pve v14 / pve.css v14 / battle-v3 v14 / sw 1.3.25x）',
   htmlSrc.includes('local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
   htmlSrc.includes('js/pve.js?v=61') && htmlSrc.includes('pve.css?v=44') &&
-  htmlSrc.includes('battle-v3.css?v=51') && swSrc.includes('1.3.258'));
+  htmlSrc.includes('battle-v3.css?v=51') && swSrc.includes('1.3.259'));
 
 report('S2 等级常量：上限 90 + 5 段成长 + 4 个突破门槛',
   pveSrc.includes('var LEVEL_CAP = 90;') &&

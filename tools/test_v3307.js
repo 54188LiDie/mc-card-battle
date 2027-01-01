@@ -27,7 +27,7 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 report('S1 版本 bump（v33.44）',
   htmlSrc.includes('js/game.js?v=230') && htmlSrc.includes('local-server.js?v=201') &&
   htmlSrc.includes('js/pve.js?v=61') && htmlSrc.includes('pve.css?v=44') &&
-  swSrc.includes('1.3.258'));
+  swSrc.includes('1.3.259'));
 
 // --- 地狱模式 ---
 report('S2 前端地狱常量与解锁函数',

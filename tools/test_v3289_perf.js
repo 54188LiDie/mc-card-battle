@@ -93,7 +93,7 @@ report('S10 版本号：local-server?v=91 / game?v=105 / style.css?v=13 / sw 1.3
   htmlSrc.includes('js/local-server.js?v=201') &&
   htmlSrc.includes('js/game.js?v=230') &&
   htmlSrc.includes('css/style.css?v=27') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.258'"), {});
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.259'"), {});
 
 const fxTakeCount = (gameSrc.match(/fxTake\(/g) || []).length;
 // v32.96：fxPark 调用统一改由 parkLater 调度（内部再调 fxPark），两者之和为回收入口总数

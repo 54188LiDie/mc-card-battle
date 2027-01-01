@@ -25,7 +25,7 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.252', swSrc.includes('mc-card-battle-v1.3.258'));
+report('VER SW v1.3.252', swSrc.includes('mc-card-battle-v1.3.259'));
 report('VER local-server.js?v=201', idxSrc.includes('js/local-server.js?v=201'));
 report('VER js/game.js?v=230', idxSrc.includes('js/game.js?v=230'));
 report('VER fx-engine.js?v=9', idxSrc.includes('js/fx-engine.js?v=9'));

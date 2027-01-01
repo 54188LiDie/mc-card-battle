@@ -75,8 +75,8 @@ report('S9 跳字上限 40→24',
 
 report('S10 版本串同步',
   idx.includes('css/board.css?v=123') && idx.includes('js/fx-engine.js?v=9') &&
-  idx.includes('js/game.js?v=230') && idx.includes('v1.0.4 · 点击检查更新') &&
-  sw.includes('mc-card-battle-v1.3.258'));
+  idx.includes('js/game.js?v=230') && idx.includes('v1.0.5 · 点击检查更新') &&
+  sw.includes('mc-card-battle-v1.3.259'));
 
 /* ===== e2e ===== */
 async function e2e() {

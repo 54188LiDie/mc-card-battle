@@ -21,7 +21,7 @@ const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 // ============ S 系列：静态 ============
 report('S1 版本号 bump（local-server?v=75 / game?v=86 / battle-v3.css?v=14 / sw 1.3.25x）',
   htmlSrc.includes('local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
-  htmlSrc.includes('battle-v3.css?v=51') && swSrc.includes('1.3.258'));
+  htmlSrc.includes('battle-v3.css?v=51') && swSrc.includes('1.3.259'));
 
 report('S2 属性侵凌系统四元素阈值（3/6）',
   serverSrc.includes('v32.49 属性侵凌') && serverSrc.includes('_elemStrikeTurn') &&

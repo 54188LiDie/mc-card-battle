@@ -28,14 +28,14 @@ def check(name, cond):
     print(('PASS' if cond else 'FAIL') + ' | ' + name)
 
 # --- 版本号 v33.94 ---
-check('VER SW v1.3.258', 'mc-card-battle-v1.3.258' in sw)
+check('VER SW v1.3.259', 'mc-card-battle-v1.3.259' in sw)
 check('VER game?v=230 / role3d?v=1', 'js/game.js?v=230' in idx and 'js/role3d.js?v=1' in idx)
 check('VER local-server?v=201 / battle-v3?v=51', 'js/local-server.js?v=201' in idx and 'css/battle-v3.css?v=51' in idx)
 check('VER pve?v=61 / pve.css?v=43', 'js/pve.js?v=61' in idx and 'css/pve.css?v=44' in idx)
 check('VER board?v=123 style?v=27 audio?v=33 daily?v=7',
       'css/board.css?v=123' in idx and 'css/style.css?v=27' in idx and
       'js/audio.js?v=33' in idx and 'js/daily.js?v=7' in idx)
-check('VER 页脚 v1.0', 'v1.0.4 · 点击检查更新' in idx)
+check('VER 页脚 v1.0', 'v1.0.5 · 点击检查更新' in idx)
 
 # --- 游戏名 S7执行者 ---
 check('NAME1 页面标题/应用名新品牌',
@@ -2567,9 +2567,9 @@ check('V10-5 APK 清单版本名 1.0',
 pts = read('js/points.js')
 acct = read('js/account.js')
 check('V10-1 页脚 / 资源版本 / 账号与点券资源已 bump',
-      'v1.0.4 · 点击检查更新' in idx and 'js/game.js?v=230' in idx and
+      'v1.0.5 · 点击检查更新' in idx and 'js/game.js?v=230' in idx and
       'js/account.js?v=3' in idx and 'js/points.js?v=10' in idx and
-      'mc-card-battle-v1.3.258' in sw)
+      'mc-card-battle-v1.3.259' in sw)
 check('V10-2 玩家/作者构建模式与账号登录模式代码入包',
       'var FORCE_UPDATE = BUILD_MODE === \'player\'' in gj and
       'function isAuthorEdition() { return BUILD_MODE === \'author\'; }' in gj and
@@ -2577,8 +2577,9 @@ check('V10-2 玩家/作者构建模式与账号登录模式代码入包',
       'id="update-cancel-btn"' in idx and
       'var FORCE_ACCOUNT = BUILD_MODE === \'player\' || BUILD_MODE === \'author\'' in acct and
       'if (FORCE_ACCOUNT && !currentId()) open(true)' in acct)
-check('V10-3 原生桥 getBuildMode / NATIVE_REV=2 / dex',
+check('V10-3 原生桥 getBuildMode / NATIVE_REV=3 / dex',
       b'getBuildMode' in dex and b'BUILD_MODE' in dex and
+      b'appliedActive' in dex and b'purgeHotDir' in dex and
       ('破晓之战S7执行者·作者工具'.encode('utf-16le') in man if EDITION == 'author'
        else '破晓之战S7执行者'.encode('utf-16le') in man))
 check('V10-4 新角色死灵骑士 / Him（动画人生）与特效',

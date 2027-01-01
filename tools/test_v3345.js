@@ -52,8 +52,8 @@ report('S5 v33.45 版本串',
   idx.includes('js/game.js?v=230') &&
   idx.includes('js/pve.js?v=61') &&
   idx.includes('css/board.css?v=123') &&
-  sw.includes('mc-card-battle-v1.3.258') &&
-  dp.includes('"version": "1.0.4"'));
+  sw.includes('mc-card-battle-v1.3.259') &&
+  dp.includes('"version": "1.0.5"'));
 
 console.log('===== v33.45 综合专项: ' + pass + ' PASS / ' + fail + ' FAIL =====');
 process.exit(fail ? 1 : 0);

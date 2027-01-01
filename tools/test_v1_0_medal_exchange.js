@@ -40,7 +40,7 @@ function loadSandbox(balance) {
 
 /* ---------- 结构与版本 ---------- */
 report('S1 资源版本串 daily.js?v=7 / points.js?v=10 / sw 1.3.252',
-  html.includes('js/daily.js?v=7') && html.includes('js/points.js?v=10') && sw.includes('mc-card-battle-v1.3.258'));
+  html.includes('js/daily.js?v=7') && html.includes('js/points.js?v=10') && sw.includes('mc-card-battle-v1.3.259'));
 report('S2 五端镜像一致',
   ['mobile-app/android/app/src/main/assets/public', 'desktop-app/www', 'cloud/www', 'public'].every(m =>
     fs.readFileSync(path.join(ROOT, m, 'js/daily.js'), 'utf8') === dailySrc &&
@@ -48,7 +48,7 @@ report('S2 五端镜像一致',
     fs.readFileSync(path.join(ROOT, m, 'index.html'), 'utf8') === html &&
     fs.readFileSync(path.join(ROOT, m, 'sw.js'), 'utf8') === sw));
 report('S3 热更新清单已包含变更资源',
-  /^1\.0(?:\.\d+)?$/.test(manifest.version) && manifest.native === 2 && manifest.files['js/daily.js'] && manifest.files['js/points.js']);
+  /^1\.0(?:\.\d+)?$/.test(manifest.version) && manifest.native === 3 && manifest.files['js/daily.js'] && manifest.files['js/points.js']);
 report('S4 DailyQuest 正式导出 grantMedals',
   typeof loadSandbox(0).D.grantMedals === 'function' &&
   dailySrc.includes('_grantMedals: grantMedals'));

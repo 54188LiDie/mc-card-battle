@@ -21,7 +21,7 @@ const cssSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/css/board.css'), 
 
 // ============ S 系列：静态断言 ============
 report('S1 版本号 bump（js/game.js?v=230 / sw 1.3.25x）',
-  htmlSrc.includes('js/game.js?v=230') && swSrc.includes('1.3.258'));
+  htmlSrc.includes('js/game.js?v=230') && swSrc.includes('1.3.259'));
 
 report('S2 前提确认：棋子默认不可命中（.pieces-layer pointer-events:none，仅 .targetable 可点）',
   cssSrc.includes('.pieces-layer {') && /\.pieces-layer \{[^}]*pointer-events: none;/.test(cssSrc) &&

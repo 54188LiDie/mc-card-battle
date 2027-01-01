@@ -64,7 +64,7 @@ report('S6 index.html：页签/脚本/版本串 + SW bump',
   htmlSrc.includes('js/pve.js?v=61') &&
   htmlSrc.includes('js/daily.js?v=7') &&
   htmlSrc.includes('css/board.css?v=123') &&
-  swSrc.includes("mc-card-battle-v1.3.258"));
+  swSrc.includes("mc-card-battle-v1.3.259"));
 
 report('S7 棋子血条居中 + 棋子名字完整显示 + 新年样式',
   /\.piece-hp-bar \{[\s\S]{0,200}left: 50%;[\s\S]{0,80}transform: translateX\(-50%\)/.test(cssSrc) &&

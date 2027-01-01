@@ -14,7 +14,7 @@ const http = require('http');
 const https = require('https');
 
 // 原生层修订号：Java / Electron 主进程 / preload 任一改动时 +1（与 mobile-app/hotupdate 配置保持一致）
-const NATIVE_REV = 2;
+const NATIVE_REV = 3;
 const APPLIED_FILE = 'applied.json';
 const HASH_RE = /^[0-9a-f]{40}$/i;
 

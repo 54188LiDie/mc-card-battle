@@ -31,15 +31,15 @@ report('A1 Android 双 flavor + 1.0 版本',
 report('A2 UpdateBridge 构建模式与作者版禁用热更新覆盖',
   /public static final String BUILD_MODE = BuildConfig\.BUILD_MODE/.test(bridge) &&
   /public String getBuildMode\(\)/.test(bridge) &&
-  /NATIVE_REV = 2/.test(bridge) &&
+  /NATIVE_REV = 3/.test(bridge) &&
   /if \("author"\.equals\(BUILD_MODE\)\) return null/.test(bridge));
 
 report('A3 版本号 1.0 全端落地',
   /v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
-  read('mobile-app/www/sw.js').includes('mc-card-battle-v1.3.258') &&
+  read('mobile-app/www/sw.js').includes('mc-card-battle-v1.3.259') &&
   /^1\.0(?:\.\d+)?$/.test(JSON.parse(read('desktop-app/package.json')).version) &&
   /^1\.0(?:\.\d+)?$/.test(JSON.parse(read('cloud/package.json')).version) &&
-  /^1\.0(?:\.\d+)?$/.test(manifest.version) && manifest.native === 2);
+  /^1\.0(?:\.\d+)?$/.test(manifest.version) && manifest.native === 3);
 
 report('B1 玩家版强制更新：不可关闭、无每日节流、隐藏稍后',
   /var FORCE_UPDATE = BUILD_MODE === 'player'/.test(game) &&
