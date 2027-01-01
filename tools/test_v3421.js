@@ -199,8 +199,9 @@ function reveals(events) {
       window.renderBoard();
       const el = document.getElementById('daynight-indicator');
       const self = document.getElementById('self-slot').getBoundingClientRect().toJSON();
+      const hsp = document.getElementById('hp-side-panel').getBoundingClientRect().toJSON();
       const r = el.getBoundingClientRect().toJSON();
-      return { r, self, overlap: r.left < self.right && r.right > self.left && r.top < self.bottom && r.bottom > self.top };
+      return { r, self, hsp, overlap: r.left < self.right && r.right > self.left && r.top < self.bottom && r.bottom > self.top };
     };
     return window.__setupV3421();
   });
@@ -265,10 +266,10 @@ function reveals(events) {
   const portrait = await page.evaluate(() => window.__setupV3421());
   await page.screenshot({ path: path.join(ROOT, '_shots', 'v3421_clock_portrait.png') });
   // v34.23：时间界面与血条左部嵌合，允许圆盘压入血条左端 12px（不遮挡头像与数值）
-  report('C4 竖屏时间圆盘直径大于血条且左部嵌合不遮挡',
-    portrait.r.width >= 60 && portrait.r.width > portrait.self.height &&
+  report('C4 v1.0.6 竖屏时间圆盘不遮挡左侧名册且直径大于名册行高',
+    portrait.r.width >= 60 && portrait.r.width > 34 &&
     Math.abs(portrait.r.width - portrait.r.height) <= 1 &&
-    (portrait.r.right - portrait.self.left) >= 4 && (portrait.r.right - portrait.self.left) <= 30, portrait);
+    portrait.hsp.top >= portrait.r.bottom - 2, portrait);
 
   report('C5 无前端运行时异常', errs.length === 0, errs);
   await browser.close();

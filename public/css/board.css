@@ -6869,3 +6869,53 @@ div[id^="trap-"] {
   text-overflow: ellipsis;
   line-height: 1.1;
 }
+
+/* v1.0.6 左侧名册手绘状态图标（图标内不含文字，含义见规则页图鉴） */
+.hsp-fx {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+  min-height: 0;
+}
+.hsp-fx:empty { display: none; }
+.hfx {
+  position: relative;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, .38);
+}
+.hfx.hfx-b { color: #ff9a86; }
+.hfx.hfx-g { color: #8fe7a6; }
+.hfi { display: block; width: 15px; height: 15px; overflow: visible; }
+.hfi path, .hfi circle, .hfi rect, .hfi ellipse, .hfi polygon, .hfi line, .hfi polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hfi .fill { fill: currentColor; stroke: none; }
+.hfi .hfi-a { opacity: .96; }
+.hfi .hfi-b { opacity: .38; }
+.hfx-n {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  min-width: 9px;
+  height: 9px;
+  padding: 0 1px;
+  border-radius: 5px;
+  background: #141824;
+  color: #f2f4ff;
+  font: 700 7px/9px system-ui, sans-serif;
+  text-align: center;
+  font-style: normal;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .6);
+}

@@ -36,7 +36,7 @@ report('A2 UpdateBridge 构建模式与作者版禁用热更新覆盖',
 
 report('A3 版本号 1.0 全端落地',
   /v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
-  read('mobile-app/www/sw.js').includes('mc-card-battle-v1.3.259') &&
+  read('mobile-app/www/sw.js').includes('mc-card-battle-v1.3.260') &&
   /^1\.0(?:\.\d+)?$/.test(JSON.parse(read('desktop-app/package.json')).version) &&
   /^1\.0(?:\.\d+)?$/.test(JSON.parse(read('cloud/package.json')).version) &&
   /^1\.0(?:\.\d+)?$/.test(manifest.version) && manifest.native === 3);

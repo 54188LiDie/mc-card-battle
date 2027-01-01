@@ -1677,3 +1677,28 @@
   text-shadow: 1px 1px 0 #000;
   white-space: nowrap;
 }
+
+/* v1.0.6 规则页：手绘状态图标图鉴 */
+.rules-legend-note { font-size: 13px; line-height: 1.7; color: var(--v2-text-dim, #c8c8d8); margin: 8px 0 10px; }
+.rules-legend-basic { margin-top: 10px; }
+#rules-icon-legend { display: flex; flex-direction: column; gap: 12px; }
+.ril-title { font-size: 13px; font-weight: 700; color: #ff9a86; margin: 0 0 6px; }
+.ril-title-good { color: #8fe7a6; }
+.ril-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.ril-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .08);
+}
+.ril-item.ril-bad { border-color: rgba(255, 120, 100, .22); }
+.ril-item.ril-good { border-color: rgba(110, 220, 140, .22); }
+.ril-ico { flex: 0 0 28px; display: inline-flex; align-items: center; justify-content: center; color: #ff9a86; }
+.ril-good .ril-ico { color: #8fe7a6; }
+.ril-ico .hfi { width: 26px; height: 26px; }
+.ril-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ril-txt b { font-size: 12px; color: #eef2ff; }
+.ril-txt i { font-size: 10px; font-style: normal; color: #a4acc4; line-height: 1.35; }

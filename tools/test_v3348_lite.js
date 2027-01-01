@@ -42,7 +42,7 @@ report('L4 原资源已备份可还原',
 const sw = fs.readFileSync(path.join(ROOT,'mobile-app/www/sw.js'),'utf8');
 const pkg = fs.readFileSync(path.join(ROOT,'desktop-app/package.json'),'utf8');
 report('L5 版本 bump SW1.3.252 / PC1.0.0',
-  sw.includes('mc-card-battle-v1.3.259') && pkg.includes('"version": "1.0.5"'));
+  sw.includes('mc-card-battle-v1.3.260') && pkg.includes('"version": "1.0.6"'));
 
 // 5. 压缩脚本稳健
 const comp = fs.readFileSync(path.join(ROOT,'tools/compress_assets_v3348.py'),'utf8');

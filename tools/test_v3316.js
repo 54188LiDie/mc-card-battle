@@ -76,7 +76,7 @@ async function reachable() {
 const PROBE = `(() => {
   const pick = sel => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); const cs = getComputedStyle(el); return { w:+b.width.toFixed(1), h:+b.height.toFixed(1), oh: el.offsetHeight, top:+b.top.toFixed(1), bottom:+b.bottom.toFixed(1), left:+b.left.toFixed(1), right:+b.right.toFixed(1), bg: cs.backgroundColor, bgImg: cs.backgroundImage, mask: cs.maskImage || cs.webkitMaskImage || 'none', blur: cs.backdropFilter || cs.webkitBackdropFilter || 'none' }; };
   return { W: innerWidth, H: innerHeight, top: pick('#game-screen .battle-top'), bot: pick('#game-screen .battle-bottom'),
-    left: pick('#game-screen .battle-left'), right: pick('#game-screen .battle-right'), board: pick('#game-board'),
+    left: pick('#hp-side-panel'), right: pick('#game-screen .battle-right'), board: pick('#game-board'),
     skill: pick('#game-screen .skill-btn:not(.ultimate)'), ult: pick('#game-screen .ult-slot .skill-btn.ultimate') };
 })()`;
 

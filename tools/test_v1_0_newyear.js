@@ -59,12 +59,12 @@ report('S5 game.js DailyQuestUI 支持 ny 页签',
 report('S6 index.html：页签/脚本/版本串 + SW bump',
   htmlSrc.includes("id=\"daily-tab-ny\" onclick=\"DailyQuestUI.switchTab('ny')\"") &&
   htmlSrc.includes('js/newyear.js?v=1') &&
-  htmlSrc.includes('js/game.js?v=230') &&
+  htmlSrc.includes('js/game.js?v=231') &&
   htmlSrc.includes('js/local-server.js?v=201') &&
   htmlSrc.includes('js/pve.js?v=61') &&
   htmlSrc.includes('js/daily.js?v=7') &&
-  htmlSrc.includes('css/board.css?v=123') &&
-  swSrc.includes("mc-card-battle-v1.3.259"));
+  htmlSrc.includes('css/board.css?v=124') &&
+  swSrc.includes("mc-card-battle-v1.3.260"));
 
 report('S7 棋子血条居中 + 棋子名字完整显示 + 新年样式',
   /\.piece-hp-bar \{[\s\S]{0,200}left: 50%;[\s\S]{0,80}transform: translateX\(-50%\)/.test(cssSrc) &&

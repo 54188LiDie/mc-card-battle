@@ -119,7 +119,7 @@ async function main() {
   report('W7 前端：只把 need 列表交给原生下载', /hotNative\('download', \{ need: h\.need, bases: HOT_FILE_BASES/.test(game));
   report('W8 前端：增量失败自动回退整包提示', /增量更新失败（' \+ reason \+ '），已切换为完整安装包/.test(game) && /function presentFullUpdate\(latest, ver, rel, reason\)/.test(game));
   report('W9 前端：已生效补丁版本计入当前版本', /verNum\(hv\) > verNum\(v0\) \? hv : v0/.test(game));
-  report('W10 Android：super.load() 建好 Bridge 后再接管 WebViewClient（v1.0.5 修复：此前在 super.load() 前取 bridge 恒为 null）',
+  report('W10 Android：super.load() 建好 Bridge 后再接管 WebViewClient（v1.0.6 修复：此前在 super.load() 前取 bridge 恒为 null）',
   /protected void load\(\)\s*\{\s*super\.load\(\);\s*try\s*\{[\s\S]{0,400}bridge\.setWebViewClient\(new com\.getcapacitor\.BridgeWebViewClient\(bridge\)[\s\S]{0,600}updateBridge\.intercept\(request\)/.test(act) &&
   /web\.loadUrl\(appUrl\)/.test(act));
   report('W10b Android：入口路径 / 映射到 index.html（补丁版首页可命中）', /"\/".equals\(rawPath\)\) rawPath = "\/index\.html"/.test(java));

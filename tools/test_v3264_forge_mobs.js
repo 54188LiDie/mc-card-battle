@@ -20,9 +20,9 @@ const pveCss = fs.readFileSync(path.join(WWW, 'css', 'pve.css'), 'utf8');
 
 // ---------- 静态 ----------
 report('S1 版本（local-server?v=73 / game?v=84 / pve.js?v=10 / pve.css?v=10 / sw 1.3.25x）',
-  indexHtml.includes('js/local-server.js?v=201') && indexHtml.includes('js/game.js?v=230') &&
+  indexHtml.includes('js/local-server.js?v=201') && indexHtml.includes('js/game.js?v=231') &&
   indexHtml.includes('js/pve.js?v=61') && indexHtml.includes('css/pve.css?v=44') &&
-  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.259'"),
+  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.260'"),
   {});
 
 report('S2 怪物加强：PVE_MOB_BUFF 常量 + buildPveMonsterCharacter 应用加成（v32.78 叠加难度倍率）',

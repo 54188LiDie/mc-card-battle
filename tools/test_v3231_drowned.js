@@ -47,9 +47,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 console.log('\n---------- S 系列：源码断言 ----------');
 
-report('S1 版本号 bump（local-server?v=136 / game?v=150 / board.css?v=123 / battle-v3?v=30 / sw 1.3.25x）',
-  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
-  htmlSrc.includes('css/board.css?v=123') && htmlSrc.includes('css/battle-v3.css?v=51') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.259'"));
+report('S1 版本号 bump（local-server?v=136 / game?v=150 / board.css?v=124 / battle-v3?v=30 / sw 1.3.25x）',
+  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=231') &&
+  htmlSrc.includes('css/board.css?v=124') && htmlSrc.includes('css/battle-v3.css?v=52') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.260'"));
 
 report('S2 角色定义：溺尸王 射手 epic 攻5血45(v32.49x1.5)甲4距2 + 四技能 + 贴图（v34.34 拆分后基础形态纯射手）',
   serverSrc.includes("'drowned_king': { id: 'drowned_king', name: '溺尸王', rarity: 'epic', icon: '🔱', class: '射手', image: 'images/drowned_king.jpg', hp: 30, maxHp: 30, attack: 5") &&

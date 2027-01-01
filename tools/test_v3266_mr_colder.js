@@ -17,8 +17,8 @@ const imgOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/mr_colder.jpg
 
 // ============ S 系列：源码 ============
 report('S1 版本号 bump（local-server?v=73 / game?v=84 / board.css?v=56 / sw 1.3.25x）',
-  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
-  htmlSrc.includes('css/board.css?v=123') && /1.3.25[0-9]/.test(swSrc));
+  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=231') &&
+  htmlSrc.includes('css/board.css?v=124') && /1.3.2[5-9][0-9]/.test(swSrc));
 report('S2 角色定义：Mr.colder 战士 epic 攻5甲4血55距2 + 三技能 + 大招赋能盾剑 + 贴图',
   serverSrc.includes("'mr_colder': { id: 'mr_colder', name: 'Mr.colder', rarity: 'epic', icon: '🛡️', class: '战士'") &&
   serverSrc.includes("id: 'poke_dash'") && serverSrc.includes("id: 'sword_shield'") &&

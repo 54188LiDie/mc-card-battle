@@ -36,11 +36,11 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 /* ==================== 静态断言 ==================== */
 report('V1 版本 bump',
-  htmlSrc.includes('js/game.js?v=230') && htmlSrc.includes('local-server.js?v=201') &&
+  htmlSrc.includes('js/game.js?v=231') && htmlSrc.includes('local-server.js?v=201') &&
   htmlSrc.includes('js/pve.js?v=61') && htmlSrc.includes('pve.css?v=44') &&
-  htmlSrc.includes('board.css?v=123') && htmlSrc.includes('style.css?v=27') &&
+  htmlSrc.includes('board.css?v=124') && htmlSrc.includes('style.css?v=27') &&
   htmlSrc.includes('audio.js?v=33') && htmlSrc.includes('daily.js?v=7') &&
-  swSrc.includes('1.3.259'));
+  swSrc.includes('1.3.260'));
 
 // --- 护甲入神兵池 ---
 report('A1 神兵池护甲已分离到独立装备共鸣池（v34.04）',

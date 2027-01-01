@@ -226,5 +226,6 @@
   "test_v1_0_newyear.js",
   "test_v1_0_miss_attack.js",
   "test_v1_0_hpside_vision.js",
-  "test_v1_0_4_perf.js"
+  "test_v1_0_4_perf.js",
+  "test_v1_0_6_status_icons.js"
 ]

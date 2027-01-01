@@ -14,9 +14,9 @@ const gameSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/js/game.js'), 'u
 // ============ S 系列：源码 ============
 report('S0 版本号 bump（local-server?v=68 / game?v=84 / battle-v3?v=10 / sw 1.3.25x）',
   fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'utf8').includes('js/local-server.js?v=201') &&
-  fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'utf8').includes('js/game.js?v=230') &&
-  fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'utf8').includes('css/battle-v3.css?v=51') &&
-  /1.3.25[0-9]/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
+  fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'utf8').includes('js/game.js?v=231') &&
+  fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'utf8').includes('css/battle-v3.css?v=52') &&
+  /1.3.2[5-9][0-9]/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
 report('S1 前端把细雪/焚烬归入「选地块」链路（服务端只认 targetX/targetY）',
   gameSrc.includes("|| skillId === 'flame_slash' || skillId === 'fine_snow' || skillId === 'ash_burn' ||") &&
   !gameSrc.includes("skillId === 'alloy_dagger' || skillId === 'fine_snow' || skillId === 'ash_burn'"));

@@ -21,10 +21,10 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ============ 版本 ============ */
 report('VER v33.77 全端版本一致',
-  sw.includes('mc-card-battle-v1.3.259') &&
-  idx.includes('js/game.js?v=230') && idx.includes('js/local-server.js?v=201') &&
-  idx.includes('css/board.css?v=123') &&
-  idx.includes('v1.0.5 · 点击检查更新') && /^1\.0(?:\.\d+)?$/.test(pkg.version) &&
+  sw.includes('mc-card-battle-v1.3.260') &&
+  idx.includes('js/game.js?v=231') && idx.includes('js/local-server.js?v=201') &&
+  idx.includes('css/board.css?v=124') &&
+  idx.includes('v1.0.6 · 点击检查更新') && /^1\.0(?:\.\d+)?$/.test(pkg.version) &&
   /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-9])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
 
 /* ============ ① 炮台靠近玩家 + 2格占领 ============ */

@@ -18,7 +18,7 @@ const pveCss = fs.readFileSync(path.join(WWW, 'css', 'pve.css'), 'utf8');
 
 report('S1 版本（pve.js?v=10 / pve.css?v=10 / sw 1.3.25x）',
   indexHtml.includes('js/pve.js?v=61') && indexHtml.includes('css/pve.css?v=44') &&
-  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.259'"),
+  swJs.includes("CACHE_NAME = 'mc-card-battle-v1.3.260'"),
   {});
 
 report('S2 贴图解析助手（charImgOf / nameImgOf + 缓存）',

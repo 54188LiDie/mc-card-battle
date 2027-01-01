@@ -25,9 +25,9 @@ const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 
 // ============ S 系列：静态 ============
 report('S1 版本号 bump（local-server?v=70 / game?v=84 / pve.js?v=10 / pve.css?v=10 / sw 1.3.25x）',
-  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
+  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=231') &&
   htmlSrc.includes('js/pve.js?v=61') && htmlSrc.includes('css/pve.css?v=44') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.259'"));
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.260'"));
 
 report('S2 高阶武器被动定义（5★灼烧/附着 + 6★腐蚀/增幅）+ 职业映射',
   pveSrc.includes("passive: { id: 'burn', name: '余烬灼烧'") &&

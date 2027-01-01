@@ -34,8 +34,8 @@ const cssSrc = fs.readFileSync(path.join(WWW, 'css', 'battle-v3.css'), 'utf8');
 
 // ================= 静态 =================
 report('S1 版本号 bump（local-server?v=68 / game?v=84 / battle-v3?v=10 / sw 1.3.25x）',
-  html.includes('js/local-server.js?v=201') && html.includes('js/game.js?v=230') &&
-  html.includes('css/battle-v3.css?v=51') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.259'"));
+  html.includes('js/local-server.js?v=201') && html.includes('js/game.js?v=231') &&
+  html.includes('css/battle-v3.css?v=52') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.260'"));
 
 report('S2 服务端台词池 AI_TAUNT_LINES（通用池 10 场景 + 角色专属池）',
   serverSrc.includes('var AI_TAUNT_LINES = {') &&

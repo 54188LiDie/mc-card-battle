@@ -87,9 +87,9 @@ report('S8 UI 舒适化覆盖层接入并统一设计令牌',
 
 report('S9 方向格可视化 + 资源版本 / SW 缓存版本同步',
   comfort.includes('.board-cell.skill-dir-cell') &&
-  html.includes('js/game.js?v=230') && html.includes('js/local-server.js?v=201') &&
+  html.includes('js/game.js?v=231') && html.includes('js/local-server.js?v=201') &&
   html.includes('css/pve.css?v=44') &&
-  sw.includes("mc-card-battle-v1.3.259") && sw.includes("'/public/css/ui-comfort.css'"),
+  sw.includes("mc-card-battle-v1.3.260") && sw.includes("'/public/css/ui-comfort.css'"),
   {});
 
 /* ===== 提取前端纯函数做运行时校验 ===== */

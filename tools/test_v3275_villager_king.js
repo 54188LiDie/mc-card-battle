@@ -21,8 +21,8 @@ const imgOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/villager_king
 
 /* ============ S 系列：静态 ============ */
 report('S1 版本 bump（local-server v79 / game v90 / battle-v3 v15 / sw 1.3.25x）',
-  htmlSrc.includes('local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
-  htmlSrc.includes('battle-v3.css?v=51') && swSrc.includes('1.3.259'));
+  htmlSrc.includes('local-server.js?v=201') && htmlSrc.includes('js/game.js?v=231') &&
+  htmlSrc.includes('battle-v3.css?v=52') && swSrc.includes('1.3.260'));
 
 report('S2 角色定义：辅助 攻2甲1血60距2 + 四技能CD(3/2/10/5) + 贴图',
   serverSrc.includes("'villager_king': { id: 'villager_king', name: '村民国王', rarity: 'epic', icon: '👑', class: '辅助', image: 'images/villager_king.jpg', hp: 60, maxHp: 60, attack: 2, chargedAttack: 4, attackRange: 2, moveRange: 2, armor: 1") &&

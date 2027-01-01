@@ -99,10 +99,10 @@ report('P3 pickCharDef 基于 roster 判断已拥有',
   /function pickCharDef\(star\)/.test(pve) && /return !!s\.roster\[d\.id\]/.test(pve));
 
 report('P4 版本 bump 到 v33.72',
-  idx.includes('js/audio.js?v=33') && idx.includes('js/game.js?v=230') &&
+  idx.includes('js/audio.js?v=33') && idx.includes('js/game.js?v=231') &&
   idx.includes('js/pve.js?v=61') && /v34\.(0[0-9]|1[0-9])/.test(idx) &&
-  sw.includes('mc-card-battle-v1.3.259') &&
-  fs.readFileSync(path.join(__dirname, '..', 'desktop-app', 'package.json'), 'utf8').includes('"version": "1.0.5"'));
+  sw.includes('mc-card-battle-v1.3.260') &&
+  fs.readFileSync(path.join(__dirname, '..', 'desktop-app', 'package.json'), 'utf8').includes('"version": "1.0.6"'));
 
 console.log('\n结果: ' + pass + '/' + (pass + fail));
 process.exit(fail ? 1 : 0);

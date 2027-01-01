@@ -24,9 +24,9 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ================= 版本 ================= */
 report('VER v33.66 bump',
-  swSrc.includes('mc-card-battle-v1.3.259') &&
-  htmlSrc.includes('css/board.css?v=123') && htmlSrc.includes('css/pve.css?v=44') &&
-  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
+  swSrc.includes('mc-card-battle-v1.3.260') &&
+  htmlSrc.includes('css/board.css?v=124') && htmlSrc.includes('css/pve.css?v=44') &&
+  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=231') &&
   htmlSrc.includes('js/pve.js?v=61') && /^1\.0(?:\.\d+)?$/.test(pkg.version) &&
   /^1\.0(?:\.\d+)?$/.test(cloudPkg.version) &&
   /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-9])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle) &&

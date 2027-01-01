@@ -49,11 +49,11 @@ report('S4 剧情称谓：蝶四=李蝶四号分身 / blood=刺客blood',
 
 report('S5 v33.45 版本串',
   idx.includes('js/local-server.js?v=201') &&
-  idx.includes('js/game.js?v=230') &&
+  idx.includes('js/game.js?v=231') &&
   idx.includes('js/pve.js?v=61') &&
-  idx.includes('css/board.css?v=123') &&
-  sw.includes('mc-card-battle-v1.3.259') &&
-  dp.includes('"version": "1.0.5"'));
+  idx.includes('css/board.css?v=124') &&
+  sw.includes('mc-card-battle-v1.3.260') &&
+  dp.includes('"version": "1.0.6"'));
 
 console.log('===== v33.45 综合专项: ' + pass + ' PASS / ' + fail + ' FAIL =====');
 process.exit(fail ? 1 : 0);

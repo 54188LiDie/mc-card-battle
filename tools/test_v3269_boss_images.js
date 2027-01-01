@@ -18,7 +18,7 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 // S1 版本
 report('S1 版本号（local-server?v=77 / pve?v=13 / pve.css?v=44 / sw 1.3.25x）',
   html.includes('local-server.js?v=201') && html.includes('pve.js?v=61') &&
-  html.includes('pve.css?v=44') && swSrc.includes('1.3.259'));
+  html.includes('pve.css?v=44') && swSrc.includes('1.3.260'));
 
 // S2 8 张 BOSS 贴图文件存在
 const imgs = ['mob_boss_ghast', 'mob_boss_wither', 'mob_boss_shulker_titan', 'mob_boss_enderdragon',

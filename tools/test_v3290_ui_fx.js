@@ -70,10 +70,10 @@ report('S7 五处按格子定位的技能特效全部接入 fxCellCenter',
 report('S8 暴露 __fxLayout 可观测钩子',
   /window\.__fxLayout = \{[\s\S]{0,160}cellCenter: fxCellCenter[\s\S]{0,100}zoom:/.test(gameSrc), {});
 
-report('S9 版本号：local-server?v=91 / game?v=105 / board.css?v=123 / battle-v3.css?v=51 / sw 1.3.252',
-  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
-  htmlSrc.includes('css/board.css?v=123') && htmlSrc.includes('css/battle-v3.css?v=51') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.259'"), {});
+report('S9 版本号：local-server?v=91 / game?v=105 / board.css?v=124 / battle-v3.css?v=52 / sw 1.3.252',
+  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=231') &&
+  htmlSrc.includes('css/board.css?v=124') && htmlSrc.includes('css/battle-v3.css?v=52') &&
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.260'"), {});
 
 /* ==================== 浏览器 ==================== */
 function reachable() {
@@ -128,6 +128,8 @@ function reachable() {
       const bars = await page.evaluate(() => {
         // v34.09 视野机制会隐藏视野外玩家；本测试只验证血条布局，临时移除隐藏 class 以测全部玩家
         document.querySelectorAll('.vision-hidden').forEach(function (e) { e.classList.remove('vision-hidden'); });
+        // v1.0.6：左侧名册行多时可滚动，测全部行布局时临时放开 max-height（与移除 vision-hidden 同理）
+        const hsp = document.getElementById('hp-side-panel'); if (hsp) hsp.style.maxHeight = 'none';
         function probe(sel) {
           return Array.from(document.querySelectorAll(sel)).map(el => {
             const q = el.getBoundingClientRect();
@@ -139,14 +141,14 @@ function reachable() {
             };
           });
         }
-        return { bars: probe('.player-hp-bar'), panels: probe('.player-panel') };
+        return { bars: probe('#hp-side-panel .hsp-hpline'), panels: probe('#hp-side-panel .hsp-row') };
       });
       const allBars = bars.bars.concat(bars.panels);
       report('E1 全部玩家/怪物血条与面板不被底栏等 UI 遮挡且都在视口内',
         allBars.length >= 12 && allBars.every(x => !x.covered && x.inVp),
-        { count: allBars.length, bad: allBars.filter(x => x.covered || !x.inVp).length });
+        { count: allBars.length, bad: allBars.filter(x => x.covered || !x.inVp).length, badList: allBars.map((x,i)=>({i,...x})).filter(x=>x.covered||!x.inVp) });
 
-      const nonSelf = bars.bars.slice(1);
+      const nonSelf = bars.panels.slice(1);
       report('E2 非己方血条可读：宽度 ≥55px、高度 ≥12px',
         nonSelf.length >= 5 && nonSelf.every(x => x.w >= 55 && x.h >= 12),
         { widths: nonSelf.map(x => Math.round(x.w)), heights: nonSelf.map(x => Math.round(x.h)) });

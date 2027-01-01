@@ -37,19 +37,19 @@ const verNum = v => {
   return p[0] * 10000 + (p[1] || 0) * 100 + (p[2] || 0);
 };
 
-report('A1 Gradle 双 flavor 版本递增到 105 / 1.0.5',
-  (gradle.match(/versionCode 105/g) || []).length >= 2 &&
-  (gradle.match(/versionName ["']1\.0\.5["']/g) || []).length >= 2, gradle.match(/versionCode \d+|versionName ["'][^"']+["']/g));
+report('A1 Gradle 双 flavor 版本递增到 105 / 1.0.6',
+  (gradle.match(/versionCode 106/g) || []).length >= 2 &&
+  (gradle.match(/versionName ["']1\.0\.6["']/g) || []).length >= 2, gradle.match(/versionCode \d+|versionName ["'][^"']+["']/g));
 
-report('A2 页面 / 桌面 / 云端版本与 1.0.5 一致',
-  html.includes('v1.0.5 · 点击检查更新') &&
-  desktopPkg.version === '1.0.5' && cloudPkg.version === '1.0.5');
+report('A2 页面 / 桌面 / 云端版本与 1.0.6 一致',
+  html.includes('v1.0.6 · 点击检查更新') &&
+  desktopPkg.version === '1.0.6' && cloudPkg.version === '1.0.6');
 
 report('A3 热更清单版本递增且原生修订不高于 APK（走增量而非整包）',
-  manifest.version === '1.0.5' &&
+  manifest.version === '1.0.6' &&
   manifest.native <= (parseInt(bridge.match(/NATIVE_REV = (\d+)/)[1], 10) || 0) &&
   verNum(manifest.version) > verNum('1.0.0') &&
-  verNum('1.0.5') > verNum('1.0.0'), { version: manifest.version, native: manifest.native });
+  verNum('1.0.6') > verNum('1.0.0'), { version: manifest.version, native: manifest.native });
 
 report('A4 更新检查源增加镜像回退，热更镜像优先可用源',
   /var RELEASE_API_URLS = \['https:\/\/gh-proxy\.com\/', 'https:\/\/ghfast\.top\/', null\]/.test(game) &&
@@ -57,9 +57,9 @@ report('A4 更新检查源增加镜像回退，热更镜像优先可用源',
   /return fetchRelease\(i \+ 1\)/.test(game) &&
   /var DL_MIRRORS = \['https:\/\/gh-proxy\.com\/', 'https:\/\/ghfast\.top\/', null\]/.test(game));
 
-report('A5 构建脚本输出 v1.0.5 双 APK 文件名',
-  buildScript.includes('破晓之战S7执行者-v1.0.5-玩家版.apk') &&
-  buildScript.includes('破晓之战S7执行者-v1.0.5-作者工具版.apk'));
+report('A5 构建脚本输出 v1.0.6 双 APK 文件名',
+  buildScript.includes('破晓之战S7执行者-v1.0.6-玩家版.apk') &&
+  buildScript.includes('破晓之战S7执行者-v1.0.6-作者工具版.apk'));
 
 (async () => {
   if (!fs.existsSync(CHROME)) { report('E1 浏览器可用', false, CHROME); return finish(); }
@@ -116,8 +116,8 @@ report('A5 构建脚本输出 v1.0.5 双 APK 文件名',
         return Promise.resolve({
           ok: true, status: 200,
           json: () => Promise.resolve({
-            tag_name: 'v1.0.5', body: '增量热更修复',
-            assets: [{ name: 'S7-v1.0.5-player.apk', size: 71758270, browser_download_url: 'https://github.com/54188LiDie/mc-card-battle/releases/download/v1.0.5/S7-v1.0.5-player.apk' }]
+            tag_name: 'v1.0.6', body: '增量热更修复',
+            assets: [{ name: 'S7-v1.0.6-player.apk', size: 71758270, browser_download_url: 'https://github.com/54188LiDie/mc-card-battle/releases/download/v1.0.6/S7-v1.0.6-player.apk' }]
           })
         });
       }
@@ -138,11 +138,11 @@ report('A5 构建脚本输出 v1.0.5 双 APK 文件名',
     btn: document.querySelector('#update-download-btn .btn-text').textContent,
     log: window.__auLog
   }));
-  report('E1 Release API 镜像失败自动回退并拿到 v1.0.5',
+  report('E1 Release API 镜像失败自动回退并拿到 v1.0.6',
     e1.log.apiTried.length === 3 && e1.log.apiTried[0].indexOf('gh-proxy.com') > 0 && e1.log.apiTried[2].indexOf('api.github.com') > 0, e1.log.apiTried);
-  report('E2 v1.0.0 玩家版检测到 v1.0.5 并自动开始增量下载',
+  report('E2 v1.0.0 玩家版检测到 v1.0.6 并自动开始增量下载',
     /资源对比完成：需下载 2 个新增\/变更文件/.test(e1.diff) &&
-    e1.log.download && e1.log.download.meta.version === '1.0.5' &&
+    e1.log.download && e1.log.download.meta.version === '1.0.6' &&
     e1.log.download.bases[0].indexOf('gh-proxy.com') > 0 &&
     e1.log.progress.join() === '50,100' && /更新完成，重启游戏后生效/.test(e1.info) && e1.btn === '立即重启',
     { info: e1.info, diff: e1.diff, btn: e1.btn, dl: e1.log.download, progress: e1.log.progress });
@@ -151,14 +151,14 @@ report('A5 构建脚本输出 v1.0.5 双 APK 文件名',
   await page.evaluate(() => { window.checkForUpdate(true); });
   await page.waitForFunction(() => /当前已是最新版本/.test(document.getElementById('update-info').textContent), { timeout: 15000 }).catch(() => {});
   const e3 = await page.evaluate(() => ({ info: document.getElementById('update-info').textContent, applied: window.__auLog.applied, api: window.__auLog.apiTried.length }));
-  report('E3 热更 applied=1.0.5 后不再重复提示', /当前已是最新版本（v1\.0\.5）/.test(e3.info), e3);
+  report('E3 热更 applied=1.0.6 后不再重复提示', /当前已是最新版本（v1\.0\.6）/.test(e3.info), e3);
 
   // E6: 旧原生层（rev 2，拦截器从未生效的旧包）—— 清单 native=3 > 2 时必须改走整包下载
   await page.evaluate(() => { window.__nativeRev = 2; window.__apkVer = '1.0.2'; window.__auLog.applied = ''; window.__auLog.apkDl = ''; window.checkForUpdate(true); });
   await page.waitForFunction(() => /安装包本体/.test(document.getElementById('update-info').textContent), { timeout: 10000 }).catch(() => {});
   const e6 = await page.evaluate(() => ({ info: document.getElementById('update-info').textContent, dl: window.__auLog.apkDl || '' }));
   report('E6 旧原生版 rev2 命中 native=3 时改走完整安装包下载（不再假热更）',
-    /本次更新涉及安装包本体/.test(e6.info) && /S7-v1\.0\.5-player\.apk/.test(e6.dl) && /v1\.0\.5/.test(e6.info), e6);
+    /本次更新涉及安装包本体/.test(e6.info) && /S7-v1\.0\.6-player\.apk/.test(e6.dl) && /v1\.0\.6/.test(e6.info), e6);
 
   // E4: 作者版启动不检查强制更新（BUILD_MODE 在启动时读取，需新页面加载）
   const authorPage = await browser.newPage({ viewport: { width: 844, height: 390 } });
@@ -194,6 +194,6 @@ report('A5 构建脚本输出 v1.0.5 双 APK 文件名',
 })().catch(e => { console.error(e); finish(); });
 
 function finish() {
-  console.log('\n==== v1.0.5 自动更新专项：' + pass + '/' + (pass + fail) + ' ====');
+  console.log('\n==== v1.0.6 自动更新专项：' + pass + '/' + (pass + fail) + ' ====');
   process.exit(fail ? 1 : 0);
 }

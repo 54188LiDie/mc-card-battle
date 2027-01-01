@@ -28,7 +28,7 @@ report('A1 版本串 bump v34.23',
   /js\/fx-engine\.js\?v=9/.test(html) &&
   /js\/role3d\.js\?v=1/.test(html) &&
   /js\/game\.js\?v=(21[4-9]|2[23][0-9])/.test(html) &&
-  /mc-card-battle-v1\.3\.2(3[789]|4[0-9])|mc-card-battle-v1\.3\.25[0-9]/.test(sw) &&
+  /mc-card-battle-v1\.3\.2(3[789]|4[0-9])|mc-card-battle-v1\.3\.2[5-9][0-9]/.test(sw) &&
   /v34\.(2[3456789]|3[0-9]) · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
   /versionCode 342[3456789]|versionCode 343[0-9]|versionCode (10[0-9])/.test(gradle) && /versionName "34\.(2[3456789]|3[0-9])"|versionName "1\.0(?:\.\d+)?"/.test(gradle));
 
@@ -159,19 +159,17 @@ const chromePath = cands.find(p => fs.existsSync(p));
   const clock = await page.evaluate(() => {
     const el = document.getElementById('daynight-indicator');
     const self = document.getElementById('self-slot');
-    const panel = self.querySelector('.player-panel');
-    const r = el.getBoundingClientRect(), s = self.getBoundingClientRect(), p = panel.getBoundingClientRect();
+    const hsp = document.getElementById('hp-side-panel');
+    const r = el.getBoundingClientRect(), h = hsp.getBoundingClientRect();
     return {
-      r: { w: r.width, h: r.height, left: r.left, right: r.right },
-      s: { left: s.left, right: s.right, h: s.height },
-      panel: { left: p.left, right: p.right, h: p.height },
-      overlapX: r.right - p.left,
-      padLeft: parseFloat(getComputedStyle(panel).paddingLeft)
+      r: { w: r.width, h: r.height, left: r.left, right: r.right, bottom: r.bottom },
+      selfHidden: getComputedStyle(self).display === 'none',
+      hspTop: h.top, hspH: h.height
     };
   });
-  report('B4 时间界面与血条左部嵌合（重叠且直径大于血条、不遮挡内容）',
-    clock.overlapX > 4 && clock.overlapX < 30 &&
-    clock.r.w > clock.panel.h && clock.padLeft >= clock.r.w - clock.overlapX - 2, clock);
+  report('B4 v1.0.6 删除顶部自机卡与左侧文字状态栏，时间圆盘不遮挡左侧名册',
+    clock.selfHidden && clock.r.w >= 60 && clock.r.w > clock.hspH &&
+    clock.hspTop >= clock.r.bottom - 2, clock);
 
   const r3dRes = await page.evaluate(() => {
     window.__clearAllFxTimers();
@@ -232,12 +230,12 @@ const chromePath = cands.find(p => fs.existsSync(p));
   await page.waitForTimeout(200);
   const clockP = await page.evaluate(() => {
     const el = document.getElementById('daynight-indicator');
-    const panel = document.querySelector('#self-slot .player-panel');
-    const r = el.getBoundingClientRect(), p = panel.getBoundingClientRect();
-    return { r: r.width, h: r.height, panelH: p.height, overlapX: r.right - p.left };
+    const hsp = document.getElementById('hp-side-panel');
+    const r = el.getBoundingClientRect(), h = hsp.getBoundingClientRect();
+    return { r: r.width, h: r.height, panelH: h.height, hspTop: h.top, rBottom: r.bottom };
   });
-  report('B5 竖屏时间界面与血条左部嵌合',
-    clockP.r >= 64 && clockP.r > clockP.panelH && clockP.overlapX > 4 && clockP.overlapX < 30, clockP);
+  report('B5 v1.0.6 竖屏时间圆盘不遮挡左侧名册',
+    clockP.r >= 64 && clockP.r > clockP.panelH && clockP.hspTop >= clockP.rBottom - 2, clockP);
 
   report('E1 无前端运行时异常', errs.length === 0, errs);
   console.log(`\n结果：${pass} PASS / ${fail} FAIL`);

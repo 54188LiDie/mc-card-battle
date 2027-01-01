@@ -22,7 +22,7 @@ const SAVE_KEY = 'pkzs_gos_v1';
 // ---------------- 静态 ----------------
 report('S1 版本号 bump（pve.js?v=61 / pve.css?v=44 / sw 1.3.25x）',
   htmlSrc.includes('js/pve.js?v=61') && htmlSrc.includes('css/pve.css?v=44') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.259'"),
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.260'"),
   {});
 
 report('S2 兑换码「李蝶100米」= 100 次免费共鸣',

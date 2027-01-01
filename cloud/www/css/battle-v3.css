@@ -3045,3 +3045,7 @@ body.portrait-mode #game-screen.active #rotate-hint { display: flex; }
   #game-screen .hand-area .card.card-dealing,
   #game-screen .hand-area.dealing-flash::after { animation-duration: .01ms !important; animation-delay: 0ms !important; }
 }
+
+/* v1.0.6：删除顶部自机状态卡与左侧文字状态栏（角色状态改为左侧名册手绘图标，见规则页图鉴） */
+#game-screen .battle-top-left #self-slot,
+#game-screen .battle-left { display: none !important; }

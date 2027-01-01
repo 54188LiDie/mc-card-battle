@@ -85,9 +85,9 @@ report('S8 版本串：game 228 / local-server 200 / board 121 / sw 1.3.256 / �
 const idxHtml = fs.readFileSync(path.join(WWW, 'index.html'), 'utf8');
 const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 report('S8-2 index/sw 版本串',
-  idxHtml.includes('js/game.js?v=230') && idxHtml.includes('js/local-server.js?v=201') &&
-  idxHtml.includes('css/board.css?v=123') && idxHtml.includes('v1.0.5 · 点击检查更新') &&
-  swSrc.includes('mc-card-battle-v1.3.259'),
+  idxHtml.includes('js/game.js?v=231') && idxHtml.includes('js/local-server.js?v=201') &&
+  idxHtml.includes('css/board.css?v=124') && idxHtml.includes('v1.0.6 · 点击检查更新') &&
+  swSrc.includes('mc-card-battle-v1.3.260'),
   {});
 
 /* ===== U. 运行时 ===== */

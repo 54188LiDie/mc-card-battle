@@ -16,8 +16,8 @@ const imgOk = fs.existsSync(path.join(ROOT, 'mobile-app/www/images/wanderer.jpg'
 
 // ============ S 系列：源码 ============
 report('S1 版本号 bump（local-server?v=68 / game?v=84 / board.css?v=56 / sw 1.3.25x）',
-  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
-  htmlSrc.includes('css/board.css?v=123') && serverSrc && /1.3.25[0-9]/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
+  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=231') &&
+  htmlSrc.includes('css/board.css?v=124') && serverSrc && /1.3.2[5-9][0-9]/.test(fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8')));
 report('S2 角色定义：流浪者 射手 epic 攻3血40甲1距4 + 三技能 + 大招落霜 + 贴图',
   serverSrc.includes("'wanderer': { id: 'wanderer', name: '流浪者', rarity: 'epic', icon: '🧥', class: '射手'") &&
   serverSrc.includes("id: 'slow_arrow'") && serverSrc.includes("id: 'wanderer_cloak'") &&

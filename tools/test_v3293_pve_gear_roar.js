@@ -20,9 +20,9 @@ const pveCss = fs.readFileSync(path.join(WWW, 'css', 'pve.css'), 'utf8');
 
 /* ==================== 静态 ==================== */
 report('S1 版本号 bump（local-server 93 / game 107 / pve 19 / pve.css 19 / sw 1.3.25x）',
-  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
+  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=231') &&
   htmlSrc.includes('js/pve.js?v=61') && htmlSrc.includes('css/pve.css?v=44') &&
-  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.259'"), {});
+  swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.260'"), {});
 
 report('S2 PVE 独立武器池：rollWeapon + isWeapon 分支 + 前端入口 + 保底 UI',
   pveSrc.includes('function rollWeapon()') &&

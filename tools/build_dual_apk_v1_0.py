@@ -20,7 +20,7 @@ ANDROID = os.path.join(ROOT, 'mobile-app', 'android')
 APP = os.path.join(ANDROID, 'app')
 WWW = os.path.join(ROOT, 'mobile-app', 'www')
 JAVA_HOME = os.path.join(ROOT, 'tools', 'jdk17', 'jdk-17.0.2')
-OUT = os.path.join(ROOT, 'outputs', 'v1.0.5')
+OUT = os.path.join(ROOT, 'outputs', 'v1.0.6')
 
 
 def run(cmd, cwd=None, env=None):
@@ -108,12 +108,12 @@ def main():
         'author': os.path.join(APP, 'build', 'outputs', 'apk', 'author', 'debug', 'app-author-debug.apk')
     }
     names = {
-        'player': '破晓之战S7执行者-v1.0.5-玩家版.apk',
-        'author': '破晓之战S7执行者-v1.0.5-作者工具版.apk'
+        'player': '破晓之战S7执行者-v1.0.6-玩家版.apk',
+        'author': '破晓之战S7执行者-v1.0.6-作者工具版.apk'
     }
     os.makedirs(OUT, exist_ok=True)
     targets = [OUT]
-    alt = r'D:\破晓之战S7执行者\outputs\v1.0.5'
+    alt = r'D:\破晓之战S7执行者\outputs\v1.0.6'
     if os.path.isdir(os.path.dirname(alt)):
         os.makedirs(alt, exist_ok=True)
         targets.append(alt)

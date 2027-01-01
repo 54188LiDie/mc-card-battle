@@ -70,9 +70,9 @@ ok(gameJs.includes('p.isBoss || p.inHellDuel || p.isWildMonster'), 'S4.8 BOSS/�
 ok(gameJs.includes('p.alive === false || !p.position || p.fogHidden'), 'S4.9 死亡/迷雾中队友不作为观察点');
 
 console.log('== S5 版本串 ==');
-ok(indexHtml.includes('js/game.js?v=230'), 'S5.1 index.html game.js?v=230');
-ok(indexHtml.includes('css/board.css?v=123'), 'S5.2 index.html board.css?v=123');
-ok(swJs.includes('mc-card-battle-v1.3.259'), 'S5.3 sw 1.3.259');
+ok(indexHtml.includes('js/game.js?v=231'), 'S5.1 index.html game.js?v=231');
+ok(indexHtml.includes('css/board.css?v=124'), 'S5.2 index.html board.css?v=124');
+ok(swJs.includes('mc-card-battle-v1.3.260'), 'S5.3 sw 1.3.260');
 
 /* ================= U. 运行时：提取视野段真跑（队友共享视野逻辑） ================= */
 const vm = require('vm');

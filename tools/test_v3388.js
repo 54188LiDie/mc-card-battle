@@ -28,8 +28,8 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8').replace(/\r\n/g, 
 report('A1 v33.95 版本与资源串五端源码一致',
   /v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
   html.includes('css/style.css?v=27') && html.includes('css/pve.css?v=44') &&
-  html.includes('js/game.js?v=230') && html.includes('js/pve.js?v=61') &&
-  html.includes('js/points.js?v=10') && swSrc.includes('mc-card-battle-v1.3.259'),
+  html.includes('js/game.js?v=231') && html.includes('js/pve.js?v=61') &&
+  html.includes('js/points.js?v=10') && swSrc.includes('mc-card-battle-v1.3.260'),
   { len: html.length });
 
 const mainMenu = (html.match(/<div id="main-menu"[\s\S]*?(?=<div id="playmode-select")/) || [''])[0];

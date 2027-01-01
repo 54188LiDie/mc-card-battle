@@ -23,9 +23,9 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 
 /* ================= 版本 ================= */
 report('VER local-server.js?v=201', idx.includes('js/local-server.js?v=201'));
-report('VER js/game.js?v=230', idx.includes('js/game.js?v=230'));
-report('VER board.css?v=123', idx.includes('css/board.css?v=123'));
-report('VER sw 1.3.252', sw.includes('mc-card-battle-v1.3.259'));
+report('VER js/game.js?v=231', idx.includes('js/game.js?v=231'));
+report('VER board.css?v=124', idx.includes('css/board.css?v=124'));
+report('VER sw 1.3.252', sw.includes('mc-card-battle-v1.3.260'));
 report('VER PC 1.0.0', /^1\.0(?:\.\d+)?$/.test(pkg.version));
 
 /* ============ A. 斩击角度/跨度 ============ */

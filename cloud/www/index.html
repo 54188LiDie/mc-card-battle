@@ -16,11 +16,11 @@
   <link rel="apple-touch-icon" href="images/icon.svg">
   <link rel="apple-touch-icon" sizes="192x192" href="images/icon.svg">
   <link rel="stylesheet" href="css/style.css?v=27">
-  <link rel="stylesheet" href="css/board.css?v=123">
+  <link rel="stylesheet" href="css/board.css?v=124">
   <link rel="stylesheet" href="css/mobile.css?v=2">
-  <link rel="stylesheet" href="css/mobile-v2.css?v=21">
+  <link rel="stylesheet" href="css/mobile-v2.css?v=22">
   <link rel="stylesheet" href="css/desktop-v2.css?v=1">
-  <link rel="stylesheet" href="css/battle-v3.css?v=51">
+  <link rel="stylesheet" href="css/battle-v3.css?v=52">
   <link rel="stylesheet" href="css/pve.css?v=44">
   <link rel="stylesheet" href="css/story-cg.css?v=1">
   <link rel="stylesheet" href="css/ui-comfort.css?v=1">
@@ -180,7 +180,16 @@
           <div class="action-card-icon">📖</div>
           <div class="action-card-text">
             <div class="action-card-title">游戏规则</div>
-            <div class="action-card-desc">查看双模式玩法与技巧</div>
+            <div class="action-card-desc">查看双模式玩法、界面速览与技巧</div>
+          </div>
+          <div class="action-card-arrow">▶</div>
+        </button>
+
+        <button class="action-card" onclick="showStatusLegend()">
+          <div class="action-card-icon">🎨</div>
+          <div class="action-card-text">
+            <div class="action-card-title">状态图标图鉴</div>
+            <div class="action-card-desc">对照左侧名册的手绘图标，查看每种状态的效果</div>
           </div>
           <div class="action-card-arrow">▶</div>
         </button>
@@ -202,7 +211,7 @@
     </main>
 
     <footer class="main-footer">
-      <div class="main-footer-version" id="app-version-label" onclick="checkForUpdate(true)" title="点击检查更新">v1.0.5 · 点击检查更新</div>
+      <div class="main-footer-version" id="app-version-label" onclick="checkForUpdate(true)" title="点击检查更新">v1.0.6 · 点击检查更新</div>
     </footer>
   </div>
 
@@ -1212,6 +1221,14 @@
           <div class="rules-hero-sub">Minecraft 主题卡牌棋类对战 · 5 种玩法 · 全模式支持真人联机</div>
         </div>
 
+        <h3>🖼️ 局内界面速览</h3>
+        <ul>
+          <li><b>左侧名册</b>：显示每位角色的头像、血条和<b>手绘状态图标</b>（红橙色为负面、绿色为增益；图标右下角数字为层数或剩余回合，护盾图标上的数字为护盾值）。图标不带文字，每种含义见下方「状态图标图鉴」</li>
+          <li><b>顶部</b>：回合计时与结束回合；BOSS 挑战时血条显示在上方中央</li>
+          <li><b>棋盘</b>：点击棋子选中目标，右侧显示卡牌信息与大招，底部为手牌与行动按钮</li>
+          <li><b>视野</b>：视野外的敌人信息在左侧名册中隐藏显示（「???」），队友之间共享视野</li>
+        </ul>
+
         <h3>🎮 玩法模式</h3>
         <ul>
           <li><b>1v1 对战</b>：单挑对决，击败对手即获胜</li>
@@ -1259,12 +1276,14 @@
           <li><b>弹反</b>（深渊刺客）：摆出弹反姿态后，下回合受到第一次伤害时免疫并反弹 50% 伤害，大招充能 +2、回复 10 血；成功弹反后 CD 降为 1</li>
         </ul>
 
-        <h3>💀 状态效果</h3>
-        <ul>
-          <li><span style="color:#9a8ec4;">凋零</span>：每层每回合扣 1 血（无视护甲），最多 5 层</li>
-          <li><span style="color:#e85020;">燃烧</span>：每回合受到 2 点火焰伤害，持续 5 回合</li>
-          <li><span style="color:#ffd700;">眩晕</span>：跳过回合行动（仍可抽牌 / 蓄力）</li>
-          <li><span style="color:#c0392b;">易伤</span>：受到的伤害提升</li>
+        <h3>🎨 状态图标图鉴</h3>
+        <p class="rules-legend-note">局内角色状态全部以<b>手绘图标</b>显示在左侧名册，不再使用文字标签。<b>红橙色</b>代表负面状态，<b>绿色</b>代表增益状态；图标右下角的小数字表示层数、剩余回合或护盾值。下列图标与本局显示一一对应：</p>
+        <div id="rules-icon-legend"></div>
+        <ul class="rules-legend-basic">
+          <li><b>凋零</b>：每层每回合扣 1 血（无视护甲），最多 5 层</li>
+          <li><b>燃烧</b>：每回合受到 2 点火焰伤害，持续 5 回合</li>
+          <li><b>眩晕</b>：跳过回合行动（仍可抽牌 / 蓄力）</li>
+          <li><b>易伤</b>：受到的伤害提升</li>
         </ul>
 
         <h3>⛰️ 地形效果</h3>
@@ -1421,7 +1440,7 @@
   <script src="js/newyear.js?v=1"></script>
   <script src="js/account.js?v=3"></script>
   <script src="js/keybinds.js?v=1"></script>
-  <script src="js/game.js?v=230"></script>
+  <script src="js/game.js?v=231"></script>
   <script src="js/story-cg.js?v=2"></script>
   <script src="js/pve.js?v=61"></script>
   <script src="js/points.js?v=10"></script>

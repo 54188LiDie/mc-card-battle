@@ -34,8 +34,8 @@ const mainJava = fs.readFileSync(path.join(ROOT, 'mobile-app/android/app/src/mai
 
 // ================= 静态 =================
 report('S1 版本号 bump（local-server?v=68 / game?v=84 / battle-v3?v=10 / sw 1.3.25x）',
-  html.includes('js/local-server.js?v=201') && html.includes('js/game.js?v=230') &&
-  html.includes('css/battle-v3.css?v=51') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.259'"));
+  html.includes('js/local-server.js?v=201') && html.includes('js/game.js?v=231') &&
+  html.includes('css/battle-v3.css?v=52') && swSrc.includes("CACHE_NAME = 'mc-card-battle-v1.3.260'"));
 
 report('S2 统一入口 lockBattleLandscape + 三重保障（原生桥 / orientation.lock / fullscreen）',
   gameSrc.includes('function lockBattleLandscape(on)') &&

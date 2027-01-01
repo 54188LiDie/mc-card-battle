@@ -21,8 +21,8 @@ report('S2 普攻来源才消耗 attack', /if \(!source \|\| source === 'attack'
 report('S3 AI MISS 透传 opts.source', /resolveSansMissSuccess\(room, state, target, attacker \? attacker\.id : null, opts && opts\.source\)/.test(ls));
 report('S4 真人 MISS 响应透传 pd.source', /resolveSansMissSuccess\(room, state, player, pd\.attackerId, pd\.source\)/.test(ls));
 report('S5 技能/卡牌伤害 source 标注保留', /source: opts\.skillId \|\| opts\.cardId \|\| 'skill'/.test(ls));
-report('S6 版本串已 bump（sw 1.3.259 / local-server v200）',
-  fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8').includes('mc-card-battle-v1.3.259') &&
+report('S6 版本串已 bump（sw 1.3.260 / local-server v200）',
+  fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8').includes('mc-card-battle-v1.3.260') &&
   fs.readFileSync(path.join(WWW, 'index.html'), 'utf8').includes('js/local-server.js?v=201'));
 
 // ===== 运行时用例 =====

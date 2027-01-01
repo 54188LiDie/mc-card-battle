@@ -26,8 +26,8 @@ const htmlSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/index.html'), 'u
 const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 
 /* ============ S 系列：静态 ============ */
-report('S1 版本 bump（board.css?v=123 / sw 1.3.25x）',
-  htmlSrc.includes('board.css?v=123') && swSrc.includes('1.3.259'));
+report('S1 版本 bump（board.css?v=124 / sw 1.3.25x）',
+  htmlSrc.includes('board.css?v=124') && swSrc.includes('1.3.260'));
 
 report('S2 旧皮肤装饰仍在（史蒂夫 ::before 橙色头发块 / 金傀儡 ::after 等）',
   boardCss.includes('.piece.char-steve .piece-body::before') &&
