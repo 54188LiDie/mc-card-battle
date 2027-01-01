@@ -25,10 +25,10 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 const skullPath = path.join(WWW, 'images', 'sans_blaster_skull.png');
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.252', swSrc.includes('mc-card-battle-v1.3.255'));
-report('VER local-server.js?v=199 (未改)', idxSrc.includes('js/local-server.js?v=199'));
-report('VER js/game.js?v=227', idxSrc.includes('js/game.js?v=227'));
-report('VER board.css?v=120', idxSrc.includes('css/board.css?v=120'));
+report('VER SW v1.3.252', swSrc.includes('mc-card-battle-v1.3.258'));
+report('VER local-server.js?v=201 (未改)', idxSrc.includes('js/local-server.js?v=201'));
+report('VER js/game.js?v=230', idxSrc.includes('js/game.js?v=230'));
+report('VER board.css?v=123', idxSrc.includes('css/board.css?v=123'));
 report('VER PC 1.0.0', /^1\.0(?:\.\d+)?$/.test(pkg.version));
 
 /* ================= 贴图 ================= */

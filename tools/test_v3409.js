@@ -27,15 +27,18 @@ report('A1 视野半径映射表存在且为正午6/午夜2',
 report('A2 visionRadiusForPhase 存在，未知时段回退6避免误隐藏',
   /function visionRadiusForPhase\(phaseId\)/.test(gm) &&
   /return \(typeof r === 'number'\) \? r : 6/.test(gm));
-report('A3 myVisionRadius 存在且在迷雾中 -1、最低2',
+report('A3 myVisionRadius 存在且在迷雾中 -1、最低2（v1.0.3 重构为 unitVisionRadius）',
   /function myVisionRadius\(\)/.test(gm) &&
-  /if \(me && me\.fogHidden\) base = base - 1/.test(gm) &&
-  /return Math\.max\(2, base\)/.test(gm));
-report('A4 isPlayerInMyVision 存在：自己可见、数据不全保守显示、按曼哈顿距离判定',
+  /function unitVisionRadius\(p\)/.test(gm) &&
+  /if \(p && p\.fogHidden\) base = base - 1/.test(gm) &&
+  /return Math\.max\(2, base\)/.test(gm) &&
+  /return unitVisionRadius\(me\)/.test(gm));
+report('A4 isPlayerInMyVision 存在：自己可见、数据不全保守显示、按曼哈顿距离判定（v1.0.3 多观察点）',
   /function isPlayerInMyVision\(p\)/.test(gm) &&
   /if \(p\.id === g\.myId\) return true/.test(gm) &&
-  /if \(!me \|\| !me\.position \|\| !p\.position\) return true/.test(gm) &&
-  /manhattanDist\(me\.position, p\.position\) <= myVisionRadius\(\)/.test(gm));
+  /var obsList = visionObservers\(\)/.test(gm) &&
+  /if \(!obsList\.length\) return true/.test(gm) &&
+  /manhattanDist\(o\.position, p\.position\) <= unitVisionRadius\(o\)/.test(gm));
 report('A5 视野逻辑暴露到 window 供测试/复用',
   /window\.VISION_RADIUS_BY_PHASE = VISION_RADIUS_BY_PHASE/.test(gm) &&
   /window\.visionRadiusForPhase = visionRadiusForPhase/.test(gm) &&
@@ -68,8 +71,11 @@ report('C1 game.js 已 bump 到 ?v=200',
   const prevWindow = global.window;
   const prevState = global.State;
   const prevDist = global.manhattanDist;
+  const prevSame = global.feSameTeam;
   global.window = global.window || {};
   global.manhattanDist = function (a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); };
+  // v1.0.3 队友共享视野：视野块新增 feSameTeam 依赖
+  global.feSameTeam = function (a, b) { if (!a || !b) return false; if (String(a.id) === String(b.id)) return true; return a.team !== undefined && a.team === b.team; };
   // 在测试作用域内 eval 函数块，导出到 window（此处 window 即 global.window）
   try { eval(m[0]); } catch (e) { report('D0b eval 视野函数块无异常', false, String(e)); }
 
@@ -138,9 +144,10 @@ report('C1 game.js 已 bump 到 ?v=200',
   report('D9 视野内队友可见（距离3 ≤ 6）', PIPV(ally) === true);
   report('D10 视野外敌人隐藏（距离8 > 6）——队友敌人同规则', PIPV(far) === false);
 
-  // 视野收紧到午夜=2：距离3的队友也应隐藏
+  // 视野收紧到午夜=2：队友自身是观察点 → 队友位置仍可见（v1.0.3 共享视野）
   global.State.game.dayNight.id = 'midnight';
-  report('D11 午夜视野=2时距离3队友也隐藏', PIPV(ally) === false);
+  report('D11 午夜视野=2时队友位置仍可见（队友自身为观察点）', PIPV(ally) === true);
+  report('D11b 午夜视野=2时远处敌人仍隐藏（所有观察点都看不到）', PIPV(far) === false);
 
   // 数据不全保守显示
   report('D12 数据不全（无position）时保守显示避免误隐藏',
@@ -149,6 +156,7 @@ report('C1 game.js 已 bump 到 ?v=200',
   global.window = prevWindow;
   global.State = prevState;
   global.manhattanDist = prevDist;
+  global.feSameTeam = prevSame;
 })();
 
 console.log('\n========== 结果汇总 ==========');

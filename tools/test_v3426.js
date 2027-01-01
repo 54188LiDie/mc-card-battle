@@ -23,23 +23,23 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 /* ===== A. 静态断言 ===== */
 report('A1 版本串 bump v34.26+',
   /js\/local-server\.js\?v=(195|19[6-9]|2[0-9][0-9])/.test(html) &&
-  /js\/game\.js\?v=(21[6-9]|22[0-9])/.test(html) &&
+  /js\/game\.js\?v=(21[6-9]|2[23][0-9])/.test(html) &&
   /js\/pve\.js\?v=(59|6[0-9])/.test(html) &&
   /css\/style\.css\?v=27/.test(html) &&
   /mc-card-battle-v1\.3\.2(4[0-9]|5[0-9])/.test(sw) &&
   /v34\.(2[6-9]|3[0-9]) · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
-  /versionCode 342[6-9]|versionCode 343[0-9]|versionCode (10[0-2])/.test(gradle) && /versionName "34\.(2[6-9]|3[0-9])"|versionName "1\.0(?:\.\d+)?"/.test(gradle));
+  /versionCode 342[6-9]|versionCode 343[0-9]|versionCode (10[0-9])/.test(gradle) && /versionName "34\.(2[6-9]|3[0-9])"|versionName "1\.0(?:\.\d+)?"/.test(gradle));
 
 report('A2 视野最小2格（时段表 + Math.max(2, base)）',
   /dusk: 4, ziye: 3, midnight: 2, dawn: 3/.test(gm) &&
   /return Math\.max\(2, base\)/.test(gm));
 
-report('A3 山脉/迷雾遮挡后方一格接入视野判定',
+report('A3 山脉/迷雾遮挡后方一格接入视野判定（v1.0.3 支持 fromPos 指定观察者）',
   /function visionBlockerTerrain\(cell\)/.test(gm) &&
   /cell\.id === 'mountain' \|\| cell\.id === 'fog'/.test(gm) &&
-  /function isVisionBlockedByTerrain\(x, y\)/.test(gm) &&
-  /!isVisionBlockedByTerrain\(p\.position\.x, p\.position\.y\)/.test(gm) &&
-  /!isVisionBlockedByTerrain\(x, y\)/.test(gm) &&
+  /function isVisionBlockedByTerrain\(x, y, fromPos\)/.test(gm) &&
+  /!isVisionBlockedByTerrain\(p\.position\.x, p\.position\.y, o\.position\)/.test(gm) &&
+  /!isVisionBlockedByTerrain\(x, y, o\.position\)/.test(gm) &&
   /window\.isVisionBlockedByTerrain = isVisionBlockedByTerrain/.test(gm));
 
 report('A4 金坷垃饰品定义与6★掉落池',
@@ -66,9 +66,11 @@ report('A6 前端开局形态选择弹窗与发包',
   const m = gm.match(/\/\/ ============ v34\.09 视野机制[\s\S]*?window\.isCellInMyVision = isCellInMyVision;[\s\S]*?window\.isVisionBlockedByTerrain = isVisionBlockedByTerrain;/);
   report('B0 成功提取视野函数块', !!m);
   if (!m) return;
-  const prevWindow = global.window, prevState = global.State, prevDist = global.manhattanDist;
+  const prevWindow = global.window, prevState = global.State, prevDist = global.manhattanDist, prevSame = global.feSameTeam;
   global.window = global.window || {};
   global.manhattanDist = function (a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); };
+  // v1.0.3 队友共享视野：视野块新增 feSameTeam 依赖
+  global.feSameTeam = function (a, b) { if (!a || !b) return false; if (String(a.id) === String(b.id)) return true; return a.team !== undefined && a.team === b.team; };
   try { eval(m[0]); } catch (e) { report('B0b eval 视野块无异常', false, String(e)); }
   const MVR = global.window.myVisionRadius;
   const ICV = global.window.isCellInMyVision;
@@ -107,7 +109,7 @@ report('A6 前端开局形态选择弹窗与发包',
   // 火/电磁点亮的额外视野可绕过地形遮挡
   global.State.visionRevealed['4,2'] = 1;
   report('B5 已点亮视野绕过地形遮挡', ICV(4, 2) === true && IPV(global.State.game.players[1]) === true);
-  global.window = prevWindow; global.State = prevState; global.manhattanDist = prevDist;
+  global.window = prevWindow; global.State = prevState; global.manhattanDist = prevDist; global.feSameTeam = prevSame;
 })();
 
 /* ===== C. 运行时：PVE 饰品与形态 ===== */

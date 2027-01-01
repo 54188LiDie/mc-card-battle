@@ -24,10 +24,10 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.252', swSrc.includes('mc-card-battle-v1.3.255'));
-report('VER local-server.js?v=199', idxSrc.includes('js/local-server.js?v=199'));
-report('VER js/game.js?v=227', idxSrc.includes('js/game.js?v=227'));
-report('VER board.css?v=120', idxSrc.includes('css/board.css?v=120'));
+report('VER SW v1.3.252', swSrc.includes('mc-card-battle-v1.3.258'));
+report('VER local-server.js?v=201', idxSrc.includes('js/local-server.js?v=201'));
+report('VER js/game.js?v=230', idxSrc.includes('js/game.js?v=230'));
+report('VER board.css?v=123', idxSrc.includes('css/board.css?v=123'));
 report('VER PC 1.0.0', /^1\.0(?:\.\d+)?$/.test(pkg.version));
 
 /* ================= MISS 窗口 ================= */
@@ -52,7 +52,7 @@ report('ULT3 召唤 fx 下发 center / blasters / marked',
 report('ULT4 击晕仍只依赖 ≥3 层标记',
   srvSrc.includes('if (jdMarks >= 3 && !isControlImmune(jdTarget))'));
 report('ULT5 新回合齐射入口挂在 processSummonsAtTurnStart',
-  /function processSummonsAtTurnStart\(room, state, player\) \{\s*\/\/ v33\.(20|25)[\s\S]{0,160}?processPendingSansBlasters\(room, state\);/.test(srvSrc));
+  /function processSummonsAtTurnStart\(room, state, player\) \{\s*\/\/ v(33\.(20|25)|1\.0\.3)[\s\S]{0,700}?processPendingSansBlasters\(room, state\);/.test(srvSrc));
 report('ULT6 炮台朝向目标（朝内）且落点夹在棋盘内',
   srvSrc.includes('var jdFrom = { x: fx, y: fy };') &&
   srvSrc.includes('var jdTo = { x: cx, y: cy };'));

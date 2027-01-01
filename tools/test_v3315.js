@@ -20,9 +20,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.json'), 'utf8'));
 
 /* ================= 版本 ================= */
-report('VER SW v1.3.252', swSrc.includes('mc-card-battle-v1.3.255'));
+report('VER SW v1.3.252', swSrc.includes('mc-card-battle-v1.3.258'));
 report('VER pve?v=34', idxSrc.includes('js/pve.js?v=61'));
-report('VER local-server?v=109', idxSrc.includes('js/local-server.js?v=199'));
+report('VER local-server?v=109', idxSrc.includes('js/local-server.js?v=201'));
 report('VER PC 1.0.0', /^1\.0(?:\.\d+)?$/.test(pkg.version));
 
 /* ================= 需求1：实验室副本奖励提升 ================= */

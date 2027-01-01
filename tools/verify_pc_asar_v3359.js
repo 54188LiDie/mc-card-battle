@@ -33,7 +33,7 @@ check('VER SW v1.3.171', sw.includes('mc-card-battle-v1.3.171'));
 check('VER 全部资源 query',
   idx.includes('game.js?v=161') && idx.includes('local-server.js?v=196') &&
   idx.includes('pve.js?v=43') && idx.includes('pve.css?v=44') &&
-  idx.includes('board.css?v=118') && idx.includes('battle-v3.css?v=50') && idx.includes('style.css?v=13') &&
+  idx.includes('board.css?v=118') && idx.includes('battle-v3.css?v=51') && idx.includes('style.css?v=13') &&
   idx.includes('audio.js?v=26') && idx.includes('daily.js?v=6'));
 
 // v33.10 过场 CG + 进局预加载
@@ -267,7 +267,7 @@ check('V3326 屠杀蓄力/禁锢12段/刷新CD + 随机角度全路径斩击',
       ls.includes('function processPendingCharaGenocide') && ls.includes('for (var i = 0; i < 12; i++)') &&
       ls.includes("player.skillCooldowns['chara_true_blade'] = 0") && ls.includes('Math.random() * Math.PI * 2'));
 check('V3326 视频同款圆形技能UI + 屠杀红幕特效',
-      gm.includes("classList.toggle('chara-ui'") && idx.includes('css/battle-v3.css?v=50') &&
+      gm.includes("classList.toggle('chara-ui'") && idx.includes('css/battle-v3.css?v=51') &&
       bcss.includes('.chara-ult-overlay') && bcss.includes('.chara-random-slash'));
 // --- v33.27 Chara 专属兑换码 chara666 ---
 check('V3327 Chara兑换码 chara666 定义',

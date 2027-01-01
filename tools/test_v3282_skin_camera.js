@@ -23,8 +23,8 @@ const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 
 /* ==================== 静态 ==================== */
 report('S1 版本 bump（local-server v84 / game v95 / sw 1.3.25x）',
-  htmlSrc.includes('local-server.js?v=199') && htmlSrc.includes('js/game.js?v=227') &&
-  swSrc.includes('1.3.255'));
+  htmlSrc.includes('local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
+  swSrc.includes('1.3.258'));
 
 report('S2 罪烨皮肤定义：下界领主 / 传说 / 1200 绿宝石 / 罪烨专属',
   /id: 'skin-zuiye-netherlord', name: '下界领主', charId: 'zui_ye'/.test(serverSrc) &&

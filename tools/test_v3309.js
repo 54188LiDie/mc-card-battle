@@ -26,9 +26,9 @@ const swSrc = fs.readFileSync(path.join(WWW, 'sw.js'), 'utf8');
 
 /* ================= 静态 ================= */
 report('V1 版本 bump',
-  htmlSrc.includes('js/game.js?v=227') && htmlSrc.includes('local-server.js?v=199') &&
+  htmlSrc.includes('js/game.js?v=230') && htmlSrc.includes('local-server.js?v=201') &&
   htmlSrc.includes('pve.js?v=61') && htmlSrc.includes('pve.css?v=44') &&
-  swSrc.includes('1.3.255'));
+  swSrc.includes('1.3.258'));
 
 report('B1 BOSS 机制引擎函数落地',
   lsSrc.includes('function pveForceDisplace(') && lsSrc.includes('function pveBossMechanic(') &&

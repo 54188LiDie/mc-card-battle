@@ -28,14 +28,14 @@ def check(name, cond):
     print(('PASS' if cond else 'FAIL') + ' | ' + name)
 
 # --- 版本号 v33.94 ---
-check('VER SW v1.3.255', 'mc-card-battle-v1.3.255' in sw)
-check('VER game?v=227 / role3d?v=1', 'js/game.js?v=227' in idx and 'js/role3d.js?v=1' in idx)
-check('VER local-server?v=199 / battle-v3?v=50', 'js/local-server.js?v=199' in idx and 'css/battle-v3.css?v=50' in idx)
+check('VER SW v1.3.258', 'mc-card-battle-v1.3.258' in sw)
+check('VER game?v=230 / role3d?v=1', 'js/game.js?v=230' in idx and 'js/role3d.js?v=1' in idx)
+check('VER local-server?v=201 / battle-v3?v=51', 'js/local-server.js?v=201' in idx and 'css/battle-v3.css?v=51' in idx)
 check('VER pve?v=61 / pve.css?v=43', 'js/pve.js?v=61' in idx and 'css/pve.css?v=44' in idx)
-check('VER board?v=118 style?v=27 audio?v=32 daily?v=5',
-      'css/board.css?v=120' in idx and 'css/style.css?v=27' in idx and
+check('VER board?v=123 style?v=27 audio?v=33 daily?v=7',
+      'css/board.css?v=123' in idx and 'css/style.css?v=27' in idx and
       'js/audio.js?v=33' in idx and 'js/daily.js?v=7' in idx)
-check('VER 页脚 v1.0', 'v1.0.2 · 点击检查更新' in idx)
+check('VER 页脚 v1.0', 'v1.0.4 · 点击检查更新' in idx)
 
 # --- 游戏名 S7执行者 ---
 check('NAME1 页面标题/应用名新品牌',
@@ -1992,7 +1992,7 @@ check('V3408-3 饰品爆率替换首通规则',
 check('V3409-1 视野半径映射与迷雾-1',
       re.search(r"var VISION_RADIUS_BY_PHASE = \{", gj) and
       re.search(r"noon: 6", gj) and re.search(r"midnight: 2", gj) and
-      re.search(r"if \(me && me\.fogHidden\) base = base - 1", gj) and
+      re.search(r"if \(p && p\.fogHidden\) base = base - 1", gj) and
       re.search(r"return Math\.max\(2, base\)", gj) and
       'function visionBlockerTerrain' in gj and 'function isVisionBlockedByTerrain' in gj)
 check('V3409-2 视野外棋子/面板隐藏（全模式显示层）',
@@ -2567,9 +2567,9 @@ check('V10-5 APK 清单版本名 1.0',
 pts = read('js/points.js')
 acct = read('js/account.js')
 check('V10-1 页脚 / 资源版本 / 账号与点券资源已 bump',
-      'v1.0.2 · 点击检查更新' in idx and 'js/game.js?v=227' in idx and
+      'v1.0.4 · 点击检查更新' in idx and 'js/game.js?v=230' in idx and
       'js/account.js?v=3' in idx and 'js/points.js?v=10' in idx and
-      'mc-card-battle-v1.3.255' in sw)
+      'mc-card-battle-v1.3.258' in sw)
 check('V10-2 玩家/作者构建模式与账号登录模式代码入包',
       'var FORCE_UPDATE = BUILD_MODE === \'player\'' in gj and
       'function isAuthorEdition() { return BUILD_MODE === \'author\'; }' in gj and

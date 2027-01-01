@@ -29,7 +29,7 @@ report('A1 v34.21+ 版本串与资源串',
   /js\/local-server\.js\?v=(189|19[0-9]|[2-9][0-9][0-9])/.test(html) &&
   /js\/game\.js\?v=(212|21[3-9]|[2-9][0-9][0-9])/.test(html) &&
   /mc-card-battle-v1\.3\.(235|23[6-9]|2[4-9][0-9]|[3-9][0-9][0-9])/.test(sw) &&
-  /versionCode 34(2[1-9]|[3-9][0-9])|versionCode (10[0-2])/.test(gradle) && /versionName "34\.(2[1-9]|[3-9][0-9])"|versionName "1\.0(?:\.\d+)?"/.test(gradle) &&
+  /versionCode 34(2[1-9]|[3-9][0-9])|versionCode (10[0-9])/.test(gradle) && /versionName "34\.(2[1-9]|[3-9][0-9])"|versionName "1\.0(?:\.\d+)?"/.test(gradle) &&
   /"version": "34\.(2[1-9]|[3-9][0-9])\.0"|"version": "1\.0(?:\.\d+)?"/.test(pcPkg));
 
 report('A2 时间圆形盘放大且左上血条避让',

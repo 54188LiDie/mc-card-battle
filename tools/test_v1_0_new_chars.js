@@ -20,12 +20,12 @@ const audioJs = fs.readFileSync(path.join(WWW, 'js', 'audio.js'), 'utf8');
 report('S1 角色注册三处（定义/AI池/商店）+ 贴图资源存在',
   ls.includes("'herobrine_blood': { id: 'herobrine_blood', name: '血眼Herobrine'") &&
   ls.includes("'pillager_king': { id: 'pillager_king', name: '掠夺者之王'") &&
-  ls.includes("'herobrine_blood', 'pillager_king']") &&
+  ls.includes("'herobrine_blood', 'pillager_king', 'vivian']") &&
   ls.includes("id: 'herobrine_blood', name: '血眼Herobrine', rarity: 'epic', icon: '🧿'") &&
   ls.includes("id: 'pillager_king', name: '掠夺者之王', rarity: 'epic', icon: '🪓'") &&
   fs.existsSync(path.join(WWW, 'images', 'herobrine_blood.webp')) &&
   fs.existsSync(path.join(WWW, 'images', 'pillager_king.webp')) &&
-  ls.includes("|| def.id === 'herobrine_blood' || def.id === 'pillager_king' ? 1 : HP_BALANCE_MULT)"),
+  ls.includes("|| def.id === 'pillager_king' || def.id === 'vivian' ? 1 : HP_BALANCE_MULT)"),
   {});
 
 report('S2 八个技能 case + 黑曜石柱地形 + 落柱写入',

@@ -231,7 +231,10 @@
     if (!box) return;
     try {
       const dim = getChromeDims();
-      if (dim && dim.bh > 0) box.style.bottom = (dim.bh + 6) + 'px';
+      if (dim && dim.bh > 0) {
+        const _sb = (dim.bh + 6) + 'px';
+        if (box.style.bottom !== _sb) box.style.bottom = _sb;
+      }
     } catch (e) {}
   }
   function dropSubtitleLine(line) {
@@ -534,6 +537,16 @@
     morning: 4, forenoon: 5, noon: 6, afternoon: 5,
     dusk: 4, ziye: 3, midnight: 2, dawn: 3
   };
+  // v1.0.4 性能：渲染帧级视野缓存。renderBoard 内 begin/end 之间，观察点列表、逐格判定、
+  // 逐格射线遮挡结果各只算一次（此前每帧 100+ 格 × 观察点重复 find/射线，是局内掉帧主因之一）。
+  // 帧外直接调用（测试/单点查询）保持原逐次计算语义，不读缓存。
+  var _visionFrame = null;
+  function visionFrameBegin() {
+    var prev = _visionFrame;
+    _visionFrame = { obsList: null, cells: Object.create(null), players: Object.create(null), block: Object.create(null) };
+    return prev;
+  }
+  function visionFrameEnd(prev) { _visionFrame = prev; }
   function visionRadiusForPhase(phaseId) {
     var r = VISION_RADIUS_BY_PHASE[phaseId];
     return (typeof r === 'number') ? r : 6; // 未知时段回退正午视野，避免误隐藏
@@ -541,11 +554,34 @@
   // 计算"我"当前视野半径：基础半径按时间，我在迷雾中 -1，最低 2
   function myVisionRadius() {
     var g = State.game || {};
+    var me = (g.players || []).find(function (p) { return p.id === g.myId; });
+    return unitVisionRadius(me);
+  }
+  // v1.0.3 队友共享视野：单个观察者的视野半径（迷雾中 -1，最低 2）
+  function unitVisionRadius(p) {
+    var g = State.game || {};
     var dn = g.dayNight || {};
     var base = visionRadiusForPhase(dn.id);
-    var me = (g.players || []).find(function (p) { return p.id === g.myId; });
-    if (me && me.fogHidden) base = base - 1;
+    if (p && p.fogHidden) base = base - 1;
     return Math.max(2, base);
+  }
+  // v1.0.3 队友共享视野：观察点集合 = 自己 + 存活队友（同队模式：2v2/5v5/PVE/村庄/BOSS 等）。
+  // 乱斗/1v1 无队友概念（feSameTeam 除自己外全 false），行为不变。
+  function visionObservers() {
+    if (_visionFrame && _visionFrame.obsList) return _visionFrame.obsList;
+    var g = State.game || {};
+    var me = (g.players || []).find(function (p) { return p.id === g.myId; });
+    var obs = [];
+    if (me && me.position && me.alive !== false) obs.push(me);
+    (g.players || []).forEach(function (p) {
+      if (!p || p.id === g.myId) return;
+      if (!me || !feSameTeam(p, me)) return;
+      if (p.isBoss || p.inHellDuel || p.isWildMonster) return; // BOSS/地狱单挑/野怪不算队友视野
+      if (p.alive === false || !p.position || p.fogHidden) return;
+      obs.push(p);
+    });
+    if (_visionFrame) _visionFrame.obsList = obs;
+    return obs;
   }
   // v34.26 视线遮挡：山脉与迷雾地形会遮挡其后方 1 格视野（地形本身可见）。
   // 沿观察者→目标格中心画网格射线，若中途存在 mountain/fog，且目标距该遮挡格 ≤1 步，则不可见。
@@ -568,22 +604,32 @@
     }
     return cells;
   }
-  function isVisionBlockedByTerrain(x, y) {
+  function isVisionBlockedByTerrain(x, y, fromPos) {
     var g = State.game || {};
-    var me = (g.players || []).find(function (p) { return p.id === g.myId; });
     var board = g.board;
-    if (!me || !me.position || !board || !board.length) return false;
-    var ox = Math.round(me.position.x), oy = Math.round(me.position.y);
+    // v1.0.4：指定观察点时不再做 players.find（此前每次射线都白找一遍 me）
+    var origin = (fromPos && typeof fromPos.x === 'number') ? fromPos : null;
+    if (!origin) {
+      var me = (g.players || []).find(function (p) { return p.id === g.myId; });
+      origin = me && me.position;
+    }
+    if (!origin || !board || !board.length) return false;
+    var ox = Math.round(origin.x), oy = Math.round(origin.y);
     if (ox === x && oy === y) return false;
+    var _vf = _visionFrame;
+    var _bk = _vf ? (ox + ',' + oy + '>' + x + ',' + y) : null;
+    if (_vf && _bk in _vf.block) return _vf.block[_bk];
     var path = visionRayCells(ox, oy, x, y);
+    var hit = false;
     for (var i = 1; i < path.length - 1; i++) {
       var c = path[i];
       var row = board[c.y];
       if (!row || !visionBlockerTerrain(row[c.x])) continue;
       // 遮挡格后方 1 格内（含紧邻格）被挡住；更远的目标继续检查近端遮挡格
-      if ((path.length - 1 - i) <= 1) return true;
+      if ((path.length - 1 - i) <= 1) { hit = true; break; }
     }
-    return false;
+    if (_vf) _vf.block[_bk] = hit;
+    return hit;
   }
   // v34.21 火/电磁属性攻击击中地图块点亮的额外视野（本局有效，新局清空）
   function isCellRevealed(x, y) {
@@ -602,24 +648,52 @@
     return added;
   }
   // 判断玩家 p 是否在我视野内（自己永远可见；数据不全时保守显示避免误隐藏）
+  // v1.0.3 队友共享视野：任一存活队友能看到的单位/格子，我也视为可见
   function isPlayerInMyVision(p) {
     if (!p) return false;
     var g = State.game || {};
     if (p.id === g.myId) return true;
-    var me = (g.players || []).find(function (x) { return x.id === g.myId; });
-    if (!me || !me.position || !p.position) return true;
-    return manhattanDist(me.position, p.position) <= myVisionRadius() &&
-      !isVisionBlockedByTerrain(p.position.x, p.position.y) ||
-      isCellRevealed(p.position.x, p.position.y);
+    if (!p.position) return true;
+    // v1.0.4 性能：帧内按单位 id 缓存结果，同一帧内重复查询（棋子/面板/侧栏/特效）零重复计算
+    var _vf = _visionFrame;
+    var _pk = (_vf && p.id != null) ? ('p' + p.id) : null;
+    if (_vf && _pk && _pk in _vf.players) return _vf.players[_pk];
+    var obsList = visionObservers();
+    if (!obsList.length) return true;
+    var _vr = false;
+    for (var i = 0; i < obsList.length; i++) {
+      var o = obsList[i];
+      if (manhattanDist(o.position, p.position) <= unitVisionRadius(o) &&
+        !isVisionBlockedByTerrain(p.position.x, p.position.y, o.position)) { _vr = true; break; }
+    }
+    if (!_vr) _vr = isCellRevealed(p.position.x, p.position.y);
+    if (_vf && _pk) _vf.players[_pk] = _vr;
+    return _vr;
   }
   // v34.11 地块是否在视野内（视野外的地块变暗；数据不全时保守显示）
+  // v1.0.3 队友共享视野：先查自己，未命中再遍历存活队友的观察点
   function isCellInMyVision(x, y) {
     var g = State.game || {};
-    var me = (g.players || []).find(function (p) { return p.id === g.myId; });
-    if (!me || !me.position || typeof x !== 'number' || typeof y !== 'number') return true;
-    return manhattanDist(me.position, { x: x, y: y }) <= myVisionRadius() &&
-      !isVisionBlockedByTerrain(x, y) ||
-      isCellRevealed(x, y);
+    if (typeof x !== 'number' || typeof y !== 'number') return true;
+    // v1.0.4 性能：帧内按格缓存（renderTerrainStates 每帧对全盘 64~140 格各查一次，只算一次）
+    var _vf = _visionFrame;
+    var _vk = _vf ? (x + ',' + y) : null;
+    if (_vf && _vk in _vf.cells) return _vf.cells[_vk];
+    var obsList = visionObservers();
+    var _vr;
+    if (!obsList.length) {
+      _vr = true;
+    } else {
+      _vr = false;
+      for (var i = 0; i < obsList.length; i++) {
+        var o = obsList[i];
+        if (manhattanDist(o.position, { x: x, y: y }) <= unitVisionRadius(o) &&
+          !isVisionBlockedByTerrain(x, y, o.position)) { _vr = true; break; }
+      }
+      if (!_vr) _vr = isCellRevealed(x, y);
+    }
+    if (_vf) _vf.cells[_vk] = _vr;
+    return _vr;
   }
   // v34.11 范围类技能可以攻击视野外目标（只要在技能攻击距离内）：
   // 地块类技能走 onCellClick(skill_target) 不受 vision-dark 限制；自动索敌按技能射程筛选，也不受视野限制。
@@ -629,12 +703,16 @@
   window.VISION_RADIUS_BY_PHASE = VISION_RADIUS_BY_PHASE;
   window.visionRadiusForPhase = visionRadiusForPhase;
   window.myVisionRadius = myVisionRadius;
+  window.unitVisionRadius = unitVisionRadius;
+  window.visionObservers = visionObservers;
   window.isCellRevealed = isCellRevealed;
   window.revealVisionAround = revealVisionAround;
   window.isPlayerInMyVision = isPlayerInMyVision;
   window.isCellInMyVision = isCellInMyVision;
   window.isVisionBlockedByTerrain = isVisionBlockedByTerrain;
   window.canRangeSkillHitOutsideVision = canRangeSkillHitOutsideVision;
+  window.visionFrameBegin = visionFrameBegin;
+  window.visionFrameEnd = visionFrameEnd;
 
   // ============ v34.15 视野外特效过滤与位置优化 ============
   // 所有特效（极简线条+粒子、DOM 光效、跳字、飞溅）统一走视野门禁：
@@ -3067,6 +3145,7 @@
     _renderedSummonIds = new Set();
     _renderedPanelIds = new Set();
     _handHash = '';
+    _handSelSig = '';
     // v34.31 发牌特效：新一局重置手牌 uid 快照，确保开局整手牌播发牌动画
     _prevHandUids = [];
     _handDealInit = false;
@@ -3475,44 +3554,63 @@
         var el = (_cellElCache[y] && _cellElCache[y][x])
           || board.querySelector('.board-cell[data-x="' + x + '"][data-y="' + y + '"]');
         if (!el) return;
-        if (!el.classList.contains(cell.id)) {
+        // v1.0.4 性能：逐格缓存上次写入的状态，未变化则零 DOM 写。
+        // 此前每帧对全盘每格反复 classList.remove/add + removeAttribute('data-burn')，
+        // 一帧 64~140 格的全量样式失效是炮击/AI 连招时掉帧的主因。
+        var tc = el._tc || (el._tc = { id: '', burn: null, fog: null, mech: '', turret: null });
+        if (tc.id !== cell.id || !el.classList.contains(cell.id)) {
           terrainCls.forEach(function(c) { el.classList.remove(c); });
           el.classList.add(cell.id);
+          tc.id = cell.id;
         }
-        if (cell.burning > 0) {
-          el.classList.add('burning-cell');
-          el.setAttribute('data-burn', cell.burning);
-        } else {
-          el.classList.remove('burning-cell');
-          el.removeAttribute('data-burn');
+        var burnVal = cell.burning > 0 ? String(cell.burning) : '';
+        if (tc.burn !== burnVal) {
+          tc.burn = burnVal;
+          if (burnVal) {
+            el.classList.add('burning-cell');
+            el.setAttribute('data-burn', burnVal);
+          } else {
+            el.classList.remove('burning-cell');
+            el.removeAttribute('data-burn');
+          }
         }
-        el.classList.toggle('fog-dispelled', cell.fogDispel > 0);
+        var fogD = cell.fogDispel > 0;
+        if (tc.fog !== fogD) {
+          tc.fog = fogD;
+          el.classList.toggle('fog-dispelled', fogD);
+        }
         // v33.70 第十三章反攻：格子专属机制 mech → im-* class（即时呈现地形改写）
         var im = cell.mech ? ('im-' + cell.mech) : '';
-        var prevIm = el.getAttribute('data-im') || '';
-        if (prevIm !== im) {
-          if (prevIm) el.classList.remove(prevIm);
+        if (tc.mech !== im) {
+          if (tc.mech) el.classList.remove(tc.mech);
           if (im) el.classList.add(im);
           el.setAttribute('data-im', im);
+          tc.mech = im;
         }
         // v33.77 炮台耐久条 / 占领态：只在 fort 关且有实体时写入
         var t = turretMap ? turretMap[x + ',' + y] : null;
         if (t) {
           if (!t.alive) {
-            el.classList.add('turret-destroyed');
-            el.classList.remove('turret-owned');
-            el.removeAttribute('data-turret-hp');
+            if (tc.turret !== 'dead') {
+              tc.turret = 'dead';
+              el.classList.add('turret-destroyed');
+              el.classList.remove('turret-owned');
+              el.removeAttribute('data-turret-hp');
+            }
           } else {
-            el.classList.remove('turret-destroyed');
-            el.classList.toggle('turret-owned', t.owner === 0);
             var pct = Math.max(0, Math.min(100, Math.round((t.hp || 0) / Math.max(1, t.maxHp || 1) * 100)));
-            var hpAttr = pct + '%';
-            if (el.getAttribute('data-turret-hp') !== hpAttr) {
+            var tsig = 'a' + (t.owner === 0 ? 1 : 0) + '|' + pct;
+            if (tc.turret !== tsig) {
+              tc.turret = tsig;
+              el.classList.remove('turret-destroyed');
+              el.classList.toggle('turret-owned', t.owner === 0);
+              var hpAttr = pct + '%';
               el.setAttribute('data-turret-hp', hpAttr);
               el.style.setProperty('--turret-hp', hpAttr);
             }
           }
-        } else {
+        } else if (tc.turret !== '') {
+          tc.turret = '';
           el.classList.remove('turret-destroyed', 'turret-owned');
           if (el.hasAttribute('data-turret-hp')) el.removeAttribute('data-turret-hp');
         }
@@ -4284,6 +4382,7 @@
   var _cellElCache = [];
   var _lastCellSize = 0;
   var _lastBoardKey = ''; // v32.50 棋盘样式签名（列x行@格子尺寸），未变化时跳过 DOM 写入
+  var _pLayerPos = null;  // v1.0.4 pieces-layer 相对棋盘的原点缓存（避免每帧 offsetLeft 强制同步布局）
   var _boardSettleTimer = null; // v32.53 布局稳定后校准定时器
 
   // ============ v32.89 战斗 UI 布局缓存 ============
@@ -4299,6 +4398,7 @@
   function invalidateBoardLayout() {
     _chromeDims = null;
     _lastBoardKey = '';
+    _pLayerPos = null; // v1.0.4 布局失效同步作废棋子层原点缓存
     // v34.31：布局失效时同步作废旧棋盘 rect 缓存，避免普攻特效按旧原点偏移到左上角
     if (typeof clearBoardRectCache === 'function') clearBoardRectCache();
   }
@@ -4456,6 +4556,7 @@
         c.style.height = cellSize + 'px';
       });
     }
+    var _cellsResized = (cellSize !== _lastCellSize);
     _lastCellSize = cellSize;
 
     // v32.53 → v32.89：浮层内容渲染完成会改变高度，首次计算可能拿到偏小旧值。
@@ -4474,8 +4575,16 @@
     try {
       var _pLayer = $('pieces-layer');
       if (_pLayer) {
-        var _pl = (board.offsetLeft + (board.clientLeft || 0)) + 'px';
-        var _pt = (board.offsetTop + (board.clientTop || 0)) + 'px';
+        // v1.0.4 性能：offsetLeft/offsetTop 读取会强制同步布局（前面刚写完棋子/格子样式）。
+        // 布局未失效（棋盘尺寸/列数/格子大小没变）时复用缓存值，热路径零强制回流。
+        if (!_pLayerPos || _boardStyleDirty || _cellsResized) {
+          _pLayerPos = {
+            left: (board.offsetLeft + (board.clientLeft || 0)) + 'px',
+            top: (board.offsetTop + (board.clientTop || 0)) + 'px'
+          };
+        }
+        var _pl = _pLayerPos.left;
+        var _pt = _pLayerPos.top;
         // v32.89：只在值变化时写，避免每次刷新让整层布局失效（read-after-write 抖动）
         if (_pLayer.style.left !== _pl) _pLayer.style.left = _pl;
         if (_pLayer.style.top !== _pt) _pLayer.style.top = _pt;
@@ -4498,13 +4607,20 @@
       }
     }
     
-    renderPieces();
-    renderBuildings();
-    renderGroundTraps();
-    renderConductiveCells();
-    renderTerrainStates(); // v32.30：燃烧地块/迷雾驱散/地形同步
-    renderPlantedTnts(); // v34.25：已放置 TNT 标记
-    renderCloneThreads();
+    // v1.0.4 性能：整条渲染链共用一次视野帧缓存（观察点/逐格可见性/射线遮挡只算一遍，
+    // 原先 renderTerrainStates + renderPieces + renderPlayers + 侧栏 各自重复全量计算）
+    var _vfPrev = visionFrameBegin();
+    try {
+      renderPieces();
+      renderBuildings();
+      renderGroundTraps();
+      renderConductiveCells();
+      renderTerrainStates(); // v32.30：燃烧地块/迷雾驱散/地形同步
+      renderPlantedTnts(); // v34.25：已放置 TNT 标记
+      renderCloneThreads();
+    } finally {
+      visionFrameEnd(_vfPrev);
+    }
   }
   window.renderBoard = renderBoard; // v34.18 测试/调试入口
   window.renderPieces = renderPieces; // v34.28 测试/调试入口
@@ -4620,11 +4736,15 @@
         layer.appendChild(piece);
       }
       
-      // 更新位置和尺寸
-      piece.style.left = (p.position.x * offset) + 'px';
-      piece.style.top = (p.position.y * offset) + 'px';
-      piece.style.width = cellSize + 'px';
-      piece.style.height = cellSize + 'px';
+      // 更新位置和尺寸（v1.0.4 性能：坐标/尺寸未变不写 style，避免每帧让棋子样式失效）
+      var _posSig = p.position.x + ',' + p.position.y + ',' + cellSize;
+      if (piece._posSig !== _posSig) {
+        piece._posSig = _posSig;
+        piece.style.left = (p.position.x * offset) + 'px';
+        piece.style.top = (p.position.y * offset) + 'px';
+        piece.style.width = cellSize + 'px';
+        piece.style.height = cellSize + 'px';
+      }
 
       // v32.39 视角锁定：每次渲染都把镜头锁定在玩家控制角色上（用户操作镜头3秒内不打断；缩放中不还原）
       if (!State._prevPiecePos) State._prevPiecePos = {};
@@ -4670,8 +4790,11 @@
       const charImg = p.characterImage ? p.characterImage.replace(/^\/?public\/images\//, 'images/') : '';
       
       // 检查是否需要重建innerHTML（仅首次创建或从迷雾恢复时）
-      if (!piece.querySelector('.piece-hp-bar') || piece.dataset.needRebuild) {
+      if (!piece._hasBar || piece.dataset.needRebuild) {
         delete piece.dataset.needRebuild;
+        piece._hasBar = true;
+        piece._refs = null; // v1.0.4：重建后子节点引用失效，下次增量更新重新获取
+        piece._mk = null;   // v1.0.4：标记节点引用同步失效
         // S5：贴图渲染重构——统一样式走 .piece-img 类（cover填满+抗锯齿），inline只留图片地址
         const pieceBodyHTML = charImg
           ? `<div class="piece-body piece-img" style="background-image:url('${charImg}')"></div>`
@@ -4694,9 +4817,20 @@
           ${(p.silentNightStacks || 0) > 0 ? silentNightMarkHtml(p.silentNightStacks) : ''}
         `;
       } else {
+        // v1.0.4 性能：子节点引用缓存（此前每帧每棋子 5 次 querySelector），文本/宽度未变不写 DOM
+        var _refs = piece._refs;
+        if (!_refs) {
+          _refs = piece._refs = {
+            hpFill: piece.querySelector('.piece-hp-fill'),
+            shield: piece.querySelector('.piece-shield-bar'),
+            charge: piece.querySelector('.piece-charge')
+          };
+        }
         // 仅更新变化的属性
-        const hpFill = piece.querySelector('.piece-hp-fill');
-        if (hpFill) hpFill.style.width = hpPercent + '%';
+        if (_refs.hpFill) {
+          var _hpW = hpPercent + '%';
+          if (_refs.hpFill._w !== _hpW) { _refs.hpFill._w = _hpW; _refs.hpFill.style.width = _hpW; }
+        }
 
         // 实体303形态切换：贴图变化时更新棋子背景（虚化⇄实体换贴图）
         if (charImg && piece.dataset.charImg !== charImg) {
@@ -4706,36 +4840,45 @@
         }
         
         // 护盾
-        const oldShield = piece.querySelector('.piece-shield-bar');
+        const oldShield = _refs.shield;
         if (p.shield > 0) {
           const shieldPct = Math.min(100, (p.shield / p.maxHp) * 100);
           if (oldShield) {
-            oldShield.querySelector('.piece-shield-fill').style.width = shieldPct + '%';
-            oldShield.querySelector('.piece-shield-text').textContent = '🛡️' + p.shield;
+            if (!oldShield._fill) oldShield._fill = oldShield.querySelector('.piece-shield-fill');
+            if (!oldShield._text) oldShield._text = oldShield.querySelector('.piece-shield-text');
+            var _shW = shieldPct + '%';
+            if (oldShield._fill && oldShield._fill._w !== _shW) { oldShield._fill._w = _shW; oldShield._fill.style.width = _shW; }
+            var _shT = '🛡️' + p.shield;
+            if (oldShield._text && oldShield._text.textContent !== _shT) oldShield._text.textContent = _shT;
           } else {
             const shieldEl = document.createElement('div');
             shieldEl.className = 'piece-shield-bar';
             shieldEl.title = '护盾: ' + p.shield;
             shieldEl.innerHTML = `<div class="piece-shield-fill" style="width:${shieldPct}%"></div><span class="piece-shield-text">🛡️${p.shield}</span>`;
-            piece.insertBefore(shieldEl, piece.querySelector('.piece-charge'));
+            piece.insertBefore(shieldEl, _refs.charge);
+            _refs.shield = shieldEl;
           }
         } else if (oldShield) {
           oldShield.remove();
+          _refs.shield = null;
         }
         
         // 蓄力
-        const chargeEl = piece.querySelector('.piece-charge');
+        const chargeEl = _refs.charge;
         if (chargeEl) {
+          var _chargeActive, _chargeTxt;
           if (p.characterId === 'sha' && p.rage > 0) {
-            chargeEl.classList.add('active');
-            chargeEl.textContent = '💜' + p.rage; // v32.17：刹的怒气层数
+            _chargeActive = true;
+            _chargeTxt = '💜' + p.rage; // v32.17：刹的怒气层数
           } else if (p.chargeLevel > 0) {
-            chargeEl.classList.add('active');
-            chargeEl.textContent = '⚡' + p.chargeLevel; // v32.16：显示蓄力层数
+            _chargeActive = true;
+            _chargeTxt = '⚡' + p.chargeLevel; // v32.16：显示蓄力层数
           } else {
-            chargeEl.classList.remove('active');
-            chargeEl.textContent = '⚡';
+            _chargeActive = false;
+            _chargeTxt = '⚡';
           }
+          chargeEl.classList.toggle('active', _chargeActive);
+          if (chargeEl.textContent !== _chargeTxt) chargeEl.textContent = _chargeTxt;
         }
       }
     });
@@ -4780,57 +4923,75 @@
     });
 
     // v33.17：骨刺标记 / 审判形态特效增量同步（层数变化即时刷新，无需整块重建）
+    // v1.0.4 性能：标记节点引用缓存到 el._mk（重建 innerHTML 后 parentNode 失效自动重取），稳态零 querySelector
     activeIds.forEach(id => {
       const el = $('piece-' + id);
       if (!el) return;
       const st = _playerById[id];
       if (!st) return;
-      var bm = el.querySelector('.piece-bone-mark');
+      var _mk = el._mk || (el._mk = { bm: null, je: null, cm: null, sn: null, bar: null });
+      if (_mk.bm && _mk.bm.parentNode !== el) _mk.bm = null;
+      if (_mk.je && _mk.je.parentNode !== el) _mk.je = null;
+      if (_mk.cm && _mk.cm.parentNode !== el) _mk.cm = null;
+      if (_mk.sn && _mk.sn.parentNode !== el) _mk.sn = null;
+      var bm = _mk.bm;
       var wantBm = st.boneMarks || 0;
       if (wantBm > 0) {
         if (!bm || Number(bm.dataset.stacks) !== wantBm) {
-          if (bm) bm.remove();
+          if (bm) { bm.remove(); _mk.bm = null; }
           el.insertAdjacentHTML('beforeend', boneMarkHtml(wantBm));
+          _mk.bm = el.querySelector('.piece-bone-mark');
         }
       } else if (bm) {
         bm.remove();
+        _mk.bm = null;
       }
-      var je = el.querySelector('.piece-judgement-eye');
+      var je = _mk.je;
       if ((st.judgementTurns || 0) > 0 && !je) {
         el.insertAdjacentHTML('beforeend', '<div class="piece-judgement-eye" title="审判形态">👁️</div>');
+        _mk.je = el.querySelector('.piece-judgement-eye');
       } else if ((st.judgementTurns || 0) <= 0 && je) {
         je.remove();
+        _mk.je = null;
       }
       // v33.30 Chara 红白刀标记增量同步：层数变化即时刷新，0层时移除
-      var cm = el.querySelector('.piece-chara-marks');
+      var cm = _mk.cm;
       var wr = st.charaRedMarks || 0, ww = st.charaWhiteMarks || 0;
       if (wr > 0 || ww > 0) {
         if (!cm || Number(cm.dataset.red) !== wr || Number(cm.dataset.white) !== ww) {
-          if (cm) cm.remove();
+          if (cm) { cm.remove(); _mk.cm = null; }
           el.insertAdjacentHTML('beforeend', charaBladeMarkHtml(wr, ww));
+          var cm = el.querySelector('.piece-chara-marks');
+          _mk.cm = cm;
         }
       } else if (cm) {
         cm.remove();
+        _mk.cm = null;
       }
       // v33.50 寂夜层数增量同步
-      var sn = el.querySelector('.piece-silent-night');
+      var sn = _mk.sn;
       var wantSn = st.silentNightStacks || 0;
       if (wantSn > 0) {
         if (!sn || Number(sn.dataset.stacks) !== wantSn) {
-          if (sn) sn.remove();
+          if (sn) { sn.remove(); _mk.sn = null; }
           el.insertAdjacentHTML('beforeend', silentNightMarkHtml(wantSn));
+          _mk.sn = el.querySelector('.piece-silent-night');
         }
       } else if (sn) {
         sn.remove();
+        _mk.sn = null;
       }
     });
 
     // v32.27：低血量红脉冲（所有在场棋子统一刷新）
+    // v1.0.4 性能：血条节点缓存 + 复用 _playerById（此前每帧每棋子一次 querySelector + players.find 的 O(n²)）
     activeIds.forEach(id => {
       const el = $('piece-' + id);
       if (!el) return;
-      const st = (State.game.players || []).find(p => p.id === id);
-      const hpBar = el.querySelector('.piece-hp-bar');
+      const st = _playerById[id] || null;
+      var _mk2 = el._mk || (el._mk = { bm: null, je: null, cm: null, sn: null, bar: null });
+      if (!_mk2.bar || _mk2.bar.parentNode !== el) _mk2.bar = el.querySelector('.piece-hp-bar');
+      var hpBar = _mk2.bar;
       if (hpBar && st && st.maxHp > 0) {
         hpBar.classList.toggle('hp-low', st.alive && (st.hp / st.maxHp) < 0.3);
       }
@@ -5042,6 +5203,28 @@
             if (hpFill) hpFill.style.width = hpPercent + '%';
             if (hpText) hpText.textContent = s.hp + '/' + s.maxHp;
           }
+        } else if (s.type === 'vv_tree') {
+          // v1.0.3 薇薇安·方向树：贴图图腾 + 绿色血条（可被攻击摧毁）
+          if (summon.className !== 'piece summon vv-tree-unit') {
+            summon.className = 'piece summon vv-tree-unit';
+            summon.style.zIndex = '5';
+            summon.innerHTML = `<div class="vex-hp-bar"><div class="vex-hp-fill" style="width:${hpPercent}%;background:#5adc9c;"></div><div class="vex-hp-text">${s.hp}/${s.maxHp}</div></div><div class="piece-body piece-img" style="background-image:url('${s.image || 'images/vv_tree.jpg'}');filter:drop-shadow(0 0 6px rgba(110,240,180,.75));"></div><div class="piece-nickname">${s.name}</div>`;
+          } else {
+            const hpFill = summon.querySelector('.vex-hp-fill');
+            const hpText = summon.querySelector('.vex-hp-text');
+            if (hpFill) hpFill.style.width = hpPercent + '%';
+            if (hpText) hpText.textContent = s.hp + '/' + s.maxHp;
+          }
+        } else if (s.type === 'vv_clone') {
+          // v1.0.3 薇薇安大招分身：与本体一模一样（同贴图同名，不显示血条以保持迷惑性）
+          const wantCloneImg = s.image || 'images/vivian.jpg';
+          if (summon.className !== 'piece summon vv-clone-unit' || summon.dataset.vvImg !== wantCloneImg || summon.dataset.vvName !== s.name) {
+            summon.className = 'piece summon vv-clone-unit';
+            summon.style.zIndex = '5';
+            summon.dataset.vvImg = wantCloneImg;
+            summon.dataset.vvName = s.name;
+            summon.innerHTML = `<div class="piece-body piece-img" style="background-image:url('${wantCloneImg}');"></div><div class="piece-nickname">${s.name}</div>`;
+          }
         }
       });
     }
@@ -5058,6 +5241,9 @@
     // v32.58：重绘会覆盖棋子/召唤物的 className，把选择态高亮抹掉。
     // 选目标期间每次状态同步后自动补回高亮，保证「看到能打的就是能打」。
     scheduleTargetHighlightRefresh();
+
+    // v1.0.3 左侧状态栏：随棋子重绘同步刷新（血量/护盾/回合/死亡态）
+    try { renderHpSidePanel(); } catch (e) {}
   }
 
   // v32.58 目标高亮恢复（30ms 合帧，避免连续广播时反复重算）
@@ -5427,6 +5613,124 @@
 
   // ============ 渲染玩家信息栏（增量更新） ============
   // v32.44 横屏布局：面板归属容器（自己=顶部左 self-slot，Boss=顶部中 boss-slot，其余=左栏 players-bar）
+  // ============ v1.0.3 左侧状态栏：所有角色血条状态汇总贴屏幕左缘竖排 ============
+  // BOSS 顶部血条独立展示（isBoss 跳过）；地狱单挑角色由地狱 UI 单独展示（inHellDuel 跳过）；
+  // 视野外敌人显示 ??? 隐藏态；死亡置灰；当前回合高亮。棋子上的血条保留（水平居中对齐角色）。
+  // v1.0.4 性能：行节点 Map + 排序签名 + 数值签名缓存。
+  // 此前每帧每个角色都要面板 querySelector + 无条件 appendChild（移动既有节点也算 DOM 变更）+ 变更即重建 innerHTML。
+  var _hspRows = Object.create(null);
+  var _hspOrderSig = '';
+  function renderHpSidePanel() {
+    var g = State.game;
+    if (!g || !g.players || !g.players.length) return;
+    var panel = $('hp-side-panel');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'hp-side-panel';
+      document.body.appendChild(panel);
+      _hspRows = Object.create(null);
+      _hspOrderSig = '';
+    }
+    var me = g.players.find(function (x) { return String(x.id) === String(g.myId); }) || null;
+    var rows = g.players.filter(function (p) { return p && !p.isBoss && !p.inHellDuel; });
+    // 友军在前敌军在后（保持 players 原有顺序稳定）
+    rows.sort(function (a, b) {
+      var ra = me && feSameTeam(a, me) ? 0 : 1;
+      var rb = me && feSameTeam(b, me) ? 0 : 1;
+      return ra - rb;
+    });
+    var activeIds = Object.create(null);
+    var order = [];
+    var _needOrder = false;
+    rows.forEach(function (p) {
+      var psid = String(p.id);
+      activeIds[psid] = true;
+      var row = _hspRows[psid];
+      if (!row || row.parentNode !== panel) {
+        row = panel.querySelector('.hsp-row[data-pid="' + psid.replace(/"/g, '') + '"]');
+        if (!row) {
+          row = document.createElement('div');
+          row.className = 'hsp-row';
+          row.dataset.pid = psid;
+        }
+        _hspRows[psid] = row;
+        _needOrder = true;
+      }
+      order.push(row);
+      var isSelf = !!(me && String(p.id) === String(me.id));
+      var isAlly = !isSelf && !!(me && feSameTeam(p, me));
+      row.classList.toggle('hsp-self', isSelf);
+      row.classList.toggle('hsp-ally', isAlly);
+      row.classList.toggle('hsp-enemy', !isSelf && !isAlly);
+      row.classList.toggle('hsp-turn', p.id === g.currentPlayerId);
+      row.classList.toggle('hsp-dead', p.alive === false);
+      // 视野门禁：视野外敌人显示 ??? 隐藏态（与信息面板口径一致）
+      var hiddenEnemy = !isSelf && !isAlly && (p.fogHidden || !isPlayerInMyVision(p));
+      var nameTxt = p.name || '???';
+      var img = p.characterImage ? String(p.characterImage).replace(/^\/?public\/images\//, 'images/') : '';
+      var aliveKey = p.alive === false ? 0 : 1;
+      var structSig = (hiddenEnemy ? 1 : 0) + '|' + aliveKey + '|' + nameTxt + '|' + img;
+      var valSig = Math.round(p.hp) + '|' + p.maxHp + '|' + (p.shield || 0);
+      if (row._hspStruct !== structSig) {
+        row._hspStruct = structSig;
+        row._hspVal = valSig;
+        if (hiddenEnemy) {
+          row._hspP = null;
+          row.innerHTML = '<div class="hsp-ava">🌫️</div><div class="hsp-info"><div class="hsp-name">???</div><div class="hsp-hpline"><div class="hsp-hp-fill" style="width:100%"></div></div><div class="hsp-text">隐藏中</div></div>';
+          return;
+        }
+        var hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
+        var shPct = (p.shield > 0 && p.maxHp > 0) ? Math.min(100, (p.shield / p.maxHp) * 100) : 0;
+        var ava = img
+          ? '<div class="hsp-ava"><div class="hsp-ava-img" style="background-image:url(\'' + img + '\')"></div></div>'
+          : '<div class="hsp-ava">' + getPieceIcon(p) + '</div>';
+        var low = p.alive !== false && p.maxHp > 0 && (p.hp / p.maxHp) < 0.3 ? ' hsp-low' : '';
+        row.innerHTML = ava
+          + '<div class="hsp-info">'
+          + '<div class="hsp-name">' + esc(nameTxt) + '</div>'
+          + '<div class="hsp-hpline' + low + '">'
+          + '<div class="hsp-hp-fill" style="width:' + hpPct + '%"></div>'
+          + '<div class="hsp-shield-fill" style="width:' + shPct + '%"></div>'
+          + '</div>'
+          + '<div class="hsp-text">' + Math.round(p.hp) + '/' + p.maxHp + ((p.shield || 0) > 0 ? ' 🛡️' + p.shield : '') + '</div>'
+          + '</div>';
+        row._hspP = {
+          fill: row.querySelector('.hsp-hp-fill'),
+          shFill: row.querySelector('.hsp-shield-fill'),
+          text: row.querySelector('.hsp-text'),
+          line: row.querySelector('.hsp-hpline')
+        };
+      } else if (!hiddenEnemy && row._hspVal !== valSig && row._hspP) {
+        // 仅血量/护盾数值变化：原地改宽度与文本，不重建 innerHTML（保留头像节点与过渡动画）
+        row._hspVal = valSig;
+        var rp = row._hspP;
+        var hpPct2 = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
+        var shPct2 = (p.shield > 0 && p.maxHp > 0) ? Math.min(100, (p.shield / p.maxHp) * 100) : 0;
+        if (rp.fill) rp.fill.style.width = hpPct2 + '%';
+        if (rp.shFill) rp.shFill.style.width = shPct2 + '%';
+        var txt = Math.round(p.hp) + '/' + p.maxHp + ((p.shield || 0) > 0 ? ' 🛡️' + p.shield : '');
+        if (rp.text && rp.text.textContent !== txt) rp.text.textContent = txt;
+        if (rp.line) rp.line.classList.toggle('hsp-low', p.alive !== false && p.maxHp > 0 && (p.hp / p.maxHp) < 0.3);
+      }
+    });
+    // 顺序未变则不碰 DOM（此前每帧 10+ 次 appendChild 移动既有节点）
+    var orderSig = '';
+    for (var oi = 0; oi < order.length; oi++) orderSig += (oi ? ',' : '') + order[oi].dataset.pid;
+    if (_needOrder || orderSig !== _hspOrderSig) {
+      _hspOrderSig = orderSig;
+      for (var oj = 0; oj < order.length; oj++) panel.appendChild(order[oj]);
+    }
+    // 移除已离场角色的行
+    for (var pidKey in _hspRows) {
+      if (!activeIds[pidKey]) {
+        var stale = _hspRows[pidKey];
+        if (stale && stale.parentNode) stale.remove();
+        delete _hspRows[pidKey];
+      }
+    }
+  }
+  window.renderHpSidePanel = renderHpSidePanel;
+
   function playerPanelContainer(p, fallback) {
     const selfSlot = $('self-slot');
     const bossSlot = $('boss-slot');
@@ -5487,6 +5791,8 @@
               <div class="player-hp-bar"><span class="player-hp-text">隐藏中</span></div>
             </div>
           `;
+          panel._refs = null;
+          panel._statusBar = null;
         }
       } else {
         const hpPercent = Math.min(100, (p.hp / p.maxHp) * 100); // v32.20：觉醒可使 hp>maxHp，血条封顶100%
@@ -5495,11 +5801,20 @@
         if (panel.classList.contains('fog-hidden-panel')) {
           panel.classList.remove('fog-hidden-panel');
           panel.innerHTML = '';
+          panel._refs = null;
+          panel._statusBar = null;
         }
         
+        // v1.0.4 性能：面板子节点引用缓存（此前每帧每玩家 7~9 次 querySelector）
+        let _pr = panel._refs;
+        if (!_pr) {
+          _pr = panel._refs = {
+            hpFill: panel.querySelector('.player-hp-fill'),
+            hpText: null, charge: null, infoMini: null, shield: null
+          };
+        }
         // 检查是否需要初始化内容
-        let hpFill = panel.querySelector('.player-hp-fill');
-        if (!hpFill) {
+        if (!_pr.hpFill) {
           panel.innerHTML = `
             <div class="player-avatar-small">${getPieceIcon(p)}</div>
             <div class="player-info-mini">
@@ -5511,37 +5826,58 @@
             </div>
             <div class="charge-indicator ${(p.chargeLevel > 0 || (p.characterId === 'sha' && p.rage > 0)) ? 'active' : ''}">${(p.characterId === 'sha' && p.rage > 0) ? '💜' + p.rage : (p.chargeLevel > 0 ? '⚡' + p.chargeLevel : '⚡')}</div>
           `;
+          _pr.hpFill = panel.querySelector('.player-hp-fill');
+          _pr.hpText = panel.querySelector('.player-hp-text');
+          _pr.charge = panel.querySelector('.charge-indicator');
+          _pr.infoMini = panel.querySelector('.player-info-mini');
+          _pr.shield = panel.querySelector('.player-shield-bar');
+          _pr.hpW = hpPercent + '%';
+          _pr.hpTxt = p.hp + '/' + p.maxHp;
+          _pr.chargeTxt = _pr.charge ? _pr.charge.textContent : '';
+          panel._statusBar = null;
         } else {
-          // 增量更新
-          hpFill.style.width = hpPercent + '%';
-          panel.querySelector('.player-hp-text').textContent = p.hp + '/' + p.maxHp;
+          // 增量更新（值没变不写 DOM，避免无谓样式失效）
+          var _hpW = hpPercent + '%';
+          if (_pr.hpW !== _hpW) { _pr.hpW = _hpW; _pr.hpFill.style.width = _hpW; }
+          var _hpTxt = p.hp + '/' + p.maxHp;
+          if (_pr.hpText && _pr.hpTxt !== _hpTxt) { _pr.hpTxt = _hpTxt; _pr.hpText.textContent = _hpTxt; }
           
           // 蓄力 / 刹的怒气
-          const chargeEl = panel.querySelector('.charge-indicator');
+          if (!_pr.charge) _pr.charge = panel.querySelector('.charge-indicator');
+          const chargeEl = _pr.charge;
           if (chargeEl) {
             const isShaPanel = p.characterId === 'sha';
             const rage = p.rage || 0;
-            chargeEl.classList.toggle('active', isShaPanel ? rage > 0 : p.chargeLevel > 0);
-            chargeEl.textContent = isShaPanel ? (rage > 0 ? '💜' + rage : '💜') : (p.chargeLevel > 0 ? '⚡' + p.chargeLevel : '⚡');
+            var _chargeActive = isShaPanel ? rage > 0 : p.chargeLevel > 0;
+            var _chargeTxt = isShaPanel ? (rage > 0 ? '💜' + rage : '💜') : (p.chargeLevel > 0 ? '⚡' + p.chargeLevel : '⚡');
+            chargeEl.classList.toggle('active', _chargeActive);
+            if (_pr.chargeTxt !== _chargeTxt) { _pr.chargeTxt = _chargeTxt; chargeEl.textContent = _chargeTxt; }
           }
         }
         
         // 护盾增量更新
-        const oldShield = panel.querySelector('.player-shield-bar');
+        let oldShield = _pr.shield;
+        if (oldShield && oldShield.parentNode !== panel) oldShield = _pr.shield = null;
         if (p.shield > 0) {
           const shieldPct = Math.min(100, (p.shield / p.maxHp) * 100);
           if (oldShield) {
-            oldShield.querySelector('.player-shield-fill').style.width = shieldPct + '%';
-            oldShield.querySelector('.player-shield-text').textContent = '🛡️' + p.shield;
+            if (!oldShield._fill) oldShield._fill = oldShield.querySelector('.player-shield-fill');
+            if (!oldShield._text) oldShield._text = oldShield.querySelector('.player-shield-text');
+            var _psW = shieldPct + '%';
+            if (oldShield._fill && oldShield._fill._w !== _psW) { oldShield._fill._w = _psW; oldShield._fill.style.width = _psW; }
+            var _psT = '🛡️' + p.shield;
+            if (oldShield._text && oldShield._text.textContent !== _psT) oldShield._text.textContent = _psT;
           } else {
             const shieldEl = document.createElement('div');
             shieldEl.className = 'player-shield-bar';
             shieldEl.innerHTML = `<div class="player-shield-fill" style="width:${shieldPct}%"></div><span class="player-shield-text">🛡️${p.shield}</span>`;
-            const infoMini = panel.querySelector('.player-info-mini');
-            infoMini.appendChild(shieldEl);
+            if (!_pr.infoMini || _pr.infoMini.parentNode !== panel) _pr.infoMini = panel.querySelector('.player-info-mini');
+            _pr.infoMini.appendChild(shieldEl);
+            _pr.shield = shieldEl;
           }
         } else if (oldShield) {
           oldShield.remove();
+          _pr.shield = null;
         }
 
         // V26 状态栏：角色栏下方显示状态效果
@@ -5792,9 +6128,15 @@
 
   function updatePanelStatusBar(panel, p) {
     var chips = buildStatusChips(p);
-    var bar = panel.querySelector('.panel-status-bar');
+    // v1.0.4 性能：状态条节点缓存（此前每帧每玩家一次 querySelector）
+    var bar = panel._statusBar;
+    if (bar && bar.parentNode !== panel) { bar = null; panel._statusBar = null; }
+    if (!bar) {
+      bar = panel.querySelector('.panel-status-bar');
+      if (bar) panel._statusBar = bar;
+    }
     if (chips.length === 0) {
-      if (bar) bar.remove();
+      if (bar) { bar.remove(); panel._statusBar = null; }
       return;
     }
     // 内容hash：仅在变化时重建DOM（性能）
@@ -5804,6 +6146,7 @@
       bar = document.createElement('div');
       bar.className = 'panel-status-bar';
       panel.appendChild(bar);
+      panel._statusBar = bar;
     }
     bar.dataset.hash = hash;
     bar.innerHTML = chips.map(c =>
@@ -5813,6 +6156,7 @@
 
   // ============ 渲染手牌（仅在内容变化时重建） ============
   var _handHash = '';
+  var _handSelSig = ''; // v1.0.4 手牌选中/禁用态签名（未变则跳过每帧遍历）
   var _prevHandUids = [];
   var _handDealInit = false;
   function renderHand() {
@@ -5840,7 +6184,10 @@
     if (craftables.length) hash += '|craft' + craftables.map(c => c.resultId).join(',');
     
     if (hash === _handHash) {
-      // 内容没变，仅更新选中状态
+      // 内容没变，仅更新选中状态（v1.0.4：选中/禁用态签名未变时彻底跳过遍历）
+      var _selSig = (State.selectedCardUid || '') + '|' + (isMyTurn ? '1' : '0');
+      if (_selSig === _handSelSig) return;
+      _handSelSig = _selSig;
       handArea.querySelectorAll('.card').forEach(el => {
         el.classList.toggle('selected', el.dataset.uid === State.selectedCardUid);
         el.classList.toggle('disabled', !isMyTurn);
@@ -5983,6 +6330,7 @@
       };
       handArea.appendChild(craftBtn);
     });
+    _handSelSig = (State.selectedCardUid || '') + '|' + (isMyTurn ? '1' : '0');
   }
 
   function getCardIcon(card) {
@@ -7134,6 +7482,7 @@
     him_anim: { main:'#7cd8ff', glow:'rgba(235,250,255,.95)', rgb:'120,215,255', family:'storm', sigil:'bolt' },
     herobrine_blood: { main:'#a45cff', glow:'rgba(120,40,220,.92)', rgb:'164,92,255', family:'illusion', sigil:'eye' },
     pillager_king: { main:'#7ce0d0', glow:'rgba(110,235,215,.9)', rgb:'124,224,208', family:'frost', sigil:'axe' },
+    vivian: { main:'#ffb3d1', glow:'rgba(255,150,200,.9)', rgb:'255,179,209', family:'holy', sigil:'heart' },
     ice_mage:       { main:'#a8ecff', glow:'rgba(130,225,255,.85)',rgb:'170,235,255', family:'frost',   sigil:'snow' },
     druid:          { main:'#9be870', glow:'rgba(120,225,90,.85)', rgb:'155,230,115', family:'nature',  sigil:'leaf' },
     wanderer:       { main:'#d9c9a3', glow:'rgba(220,200,150,.8)', rgb:'220,205,165', family:'adventure', sigil:'cloak' },
@@ -8039,17 +8388,23 @@
   }
 
   // ============ 更新UI ============
+  // v1.0.4 性能：文本未变化不写 DOM（textContent 赋同值也会重建文本节点，触发样式/布局失效）
+  function setNodeText(el, txt) {
+    if (el && el.textContent !== txt) el.textContent = txt;
+  }
   function updateTurnInfo() {
-    $('turn-number').textContent = `第 ${State.game.turn} 回合`;
+    setNodeText($('turn-number'), `第 ${State.game.turn} 回合`);
     const current = State.game.players.find(p => p.id === State.game.currentPlayerId);
     if (current) {
       var ctEl = $('current-turn-name');
-      ctEl.textContent = current.name + ' 的回合';
-      ctEl.className = 'current-turn-name name-' + feRelation(current.id, current.team);
+      setNodeText(ctEl, current.name + ' 的回合');
+      var _ctCls = 'current-turn-name name-' + feRelation(current.id, current.team);
+      if (ctEl && ctEl.className !== _ctCls) ctEl.className = _ctCls;
     }
     
     const isMyTurn = State.game.currentPlayerId === State.game.myId;
-    $('end-turn-btn').disabled = !isMyTurn;
+    var _endBtn = $('end-turn-btn');
+    if (_endBtn && _endBtn.disabled !== !isMyTurn) _endBtn.disabled = !isMyTurn;
     
     // 更新回合计时器显示
     updateTurnTimer();
@@ -8164,8 +8519,9 @@
     const attackBtn = $('btn-attack');
     const chargeBtn = $('btn-charge');
     updateShopButton(); // v32.16：终极进化商店按钮同步（提前同步，避免下方early-return跳过）
-    const moveLabel = moveBtn.querySelector('.action-label');
-    const attackLabel = attackBtn.querySelector('.action-label');
+    // v1.0.4 性能：按钮文字节点缓存
+    const moveLabel = moveBtn._labelEl || (moveBtn._labelEl = moveBtn.querySelector('.action-label'));
+    const attackLabel = attackBtn._labelEl || (attackBtn._labelEl = attackBtn.querySelector('.action-label'));
     
     [moveBtn, attackBtn, chargeBtn].forEach(btn => btn.classList.remove('active'));
 
@@ -8176,8 +8532,8 @@
         cloneControlId = null; State.cloneSkillMode = null; State.actionMode = null;
         setCloneModeChrome(false);
       } else {
-        if (moveLabel) moveLabel.textContent = '移动分身';
-        if (attackLabel) attackLabel.textContent = '分身攻击';
+        if (moveLabel) setNodeText(moveLabel, '移动分身');
+        if (attackLabel) setNodeText(attackLabel, '分身攻击');
         moveBtn.disabled = !isMyTurn || !!clone.moveUsed;
         attackBtn.disabled = !isMyTurn || !!clone.attackUsed;
         chargeBtn.disabled = true; // 分身无法蓄力
@@ -8186,21 +8542,21 @@
         return;
       }
     }
-    if (moveLabel) moveLabel.textContent = '移动';
+    if (moveLabel) setNodeText(moveLabel, '移动');
     // v32.17 刹·三连击：普攻按钮显示剩余次数
     const isShaMe = myPlayer && myPlayer.characterId === 'sha';
     // v32.83 李蝶二号分身·嗜血：每回合2次普攻，按钮显示剩余次数
     const isLidie2Me = myPlayer && myPlayer.characterId === 'lidie2';
     if (attackLabel && isShaMe) {
       const shaLeft = typeof myPlayer.shaAttacksLeft === 'number' ? myPlayer.shaAttacksLeft : 3;
-      attackLabel.textContent = shaLeft >= 3 ? '普攻×3' : ('普攻×' + Math.max(0, shaLeft));
+      setNodeText(attackLabel, shaLeft >= 3 ? '普攻×3' : ('普攻×' + Math.max(0, shaLeft)));
     } else if (attackLabel && isLidie2Me) {
       const l2Left = typeof myPlayer.lidie2AttacksLeft === 'number' ? myPlayer.lidie2AttacksLeft : 2;
       // v32.84 李蝶二号分身：剑气附魔激活时，普攻按钮显示 🌪️ 提示
       const aura = myPlayer.lidie2BladeAura ? ' 🌪️剑气' : '';
-      attackLabel.textContent = '普攻×' + Math.max(0, l2Left) + aura;
+      setNodeText(attackLabel, '普攻×' + Math.max(0, l2Left) + aura);
     } else if (attackLabel) {
-      attackLabel.textContent = '普攻';
+      setNodeText(attackLabel, '普攻');
     }
     // v32.84 李蝶二号分身：剑气附魔激活时，普攻按钮加紫色描边（技能按钮在 updateSkillBar 中加 .l2-aura）
     if (attackBtn) {
@@ -8209,10 +8565,10 @@
     }
 
     // v32.20：蓄力按钮显示当前叠层（x/4）
-    const chargeLabel = chargeBtn.querySelector('.action-label');
+    const chargeLabel = chargeBtn._labelEl || (chargeBtn._labelEl = chargeBtn.querySelector('.action-label'));
     if (chargeLabel) {
       const chLvl = myPlayer ? (myPlayer.chargeLevel || 0) : 0;
-      chargeLabel.textContent = chLvl > 0 ? ('蓄力 ' + chLvl + '/' + CHARGE_MAX_LEVEL_CLIENT) : '蓄力';
+      setNodeText(chargeLabel, chLvl > 0 ? ('蓄力 ' + chLvl + '/' + CHARGE_MAX_LEVEL_CLIENT) : '蓄力');
     }
 
     if (!isMyTurn || !myPlayer) {
@@ -8371,14 +8727,15 @@
     if (!btn || !State.game) return;
     const isEvolution = State.game.mode === 'evolution';
     const isBrawl = State.game.mode === 'brawl';
-    btn.style.display = (isEvolution || isBrawl) ? '' : 'none';
+    const _disp = (isEvolution || isBrawl) ? '' : 'none';
+    if (btn.style.display !== _disp) btn.style.display = _disp;
     if (!isEvolution && !isBrawl) return;
     const me = State.game.players.find(p => p.id === State.game.myId);
     const gold = me ? (me.gold || 0) : 0;
-    const label = $('shop-gold-label');
-    if (label) label.textContent = '商店 🪙' + gold;
+    setNodeText($('shop-gold-label'), '商店 🪙' + gold);
     const isMyTurn = State.game.currentPlayerId === State.game.myId;
-    btn.disabled = !isMyTurn || !(me && me.alive);
+    const _dis = !isMyTurn || !(me && me.alive);
+    if (btn.disabled !== _dis) btn.disabled = _dis;
   }
 
   window.openEvolutionShop = function() {
@@ -8843,6 +9200,19 @@
     syncUltSlotSafeArea();
   }
 
+  // v1.0.4 性能：技能按钮子节点引用缓存（此前每帧每按钮 2~4 次 querySelector，技能栏重建后自动失效重取）
+  var _yamatoTpEl = null;
+  function _skillBtnRefs(btn) {
+    var r = btn._srefs;
+    if (!r || !r.nameEl || r.nameEl.parentNode !== btn) {
+      r = btn._srefs = {
+        nameEl: btn.querySelector('.skill-name'),
+        cd: btn.querySelector('.skill-cd'),
+        icon: btn.querySelector('.skill-icon')
+      };
+    }
+    return r;
+  }
   function updateSkillBar() {
     const bar = $('skills-bar');
 
@@ -8875,10 +9245,13 @@
     
     // 更新每个按钮的CD状态
     const buttons = bar.querySelectorAll('.skill-btn');
+    const _abilitiesNow = myPlayer.characterAbilities || [];
+    const _ultimateNow = myPlayer.characterUltimate;
     buttons.forEach(btn => {
-      const skillName = btn.querySelector('.skill-name').textContent;
-      const abilities = myPlayer.characterAbilities || [];
-      const ultimate = myPlayer.characterUltimate;
+      const _sr = _skillBtnRefs(btn);
+      const skillName = _sr.nameEl ? _sr.nameEl.textContent : '';
+      const abilities = _abilitiesNow;
+      const ultimate = _ultimateNow;
 
       let ability = abilities.find(a => a.name === skillName);
       // A营双形态：按钮显示「破防」或「猛击」都对应 form_strike
@@ -8902,8 +9275,8 @@
       if (myPlayer.characterId === 'entity303' && ability === ultimate) {
         const wantName = myPlayer.formState === 'tachi' ? '实体' : '虚化';
         const wantIcon = myPlayer.formState === 'tachi' ? '⬛' : '🔄';
-        const nameSpan = btn.querySelector('.skill-name');
-        const iconSpan = btn.querySelector('.skill-icon');
+        const nameSpan = _sr.nameEl;
+        const iconSpan = _sr.icon;
         if (nameSpan && nameSpan.textContent !== wantName) nameSpan.textContent = wantName;
         if (iconSpan && iconSpan.dataset.glyphIcon !== wantIcon) {
           iconSpan.dataset.glyphIcon = wantIcon;
@@ -8916,8 +9289,8 @@
         const isSmash = myPlayer.formState === 'smash';
         const wantName = isSmash ? '猛击' : '破防';
         const wantIcon = isSmash ? '💥' : '⚔️';
-        const nameSpan = btn.querySelector('.skill-name');
-        const iconSpan = btn.querySelector('.skill-icon');
+        const nameSpan = _sr.nameEl;
+        const iconSpan = _sr.icon;
         if (nameSpan && nameSpan.textContent !== wantName) nameSpan.textContent = wantName;
         if (iconSpan && iconSpan.dataset.glyphIcon !== wantIcon) {
           iconSpan.dataset.glyphIcon = wantIcon;
@@ -8930,7 +9303,7 @@
 
       // v32.20：刹·大招【觉醒】按钮实时显示怒气数量（被动技能，任何时候可点击查看）
       if (ability.id === 'awaken') {
-        const cdSpanA = btn.querySelector('.skill-cd');
+        const cdSpanA = _sr.cd;
         if (cdSpanA) { cdSpanA.className = 'skill-cd ready'; cdSpanA.textContent = '💜' + (myPlayer.rage || 0); }
         btn.classList.remove('on-cooldown');
         btn.classList.add('stance-active');
@@ -8942,7 +9315,7 @@
       // v32.20：刹·连斩姿态进行中——按钮高亮并显示剩余回合
       if (ability.id === 'blade_dance') {
         const bdLeft = myPlayer.bladeDanceTurns || 0;
-        const cdSpanB = btn.querySelector('.skill-cd');
+        const cdSpanB = _sr.cd;
         if (bdLeft > 0) {
           btn.classList.add('stance-active');
           btn.classList.remove('on-cooldown');
@@ -8954,7 +9327,7 @@
       }
 
       const cd = (myPlayer.skillCooldowns && myPlayer.skillCooldowns[ability.id]) || 0;
-      const cdSpan = btn.querySelector('.skill-cd');
+      const cdSpan = _sr.cd;
       // v32.95 阎魔刀：每回合各限 1 次，本回合已用则置灰显示「已用」
       const isYamatoSkill = YAMATO_SKILL_IDS_LOCAL.indexOf(ability.id) >= 0;
       const usedThisTurn = isYamatoSkill && !!((myPlayer.yamatoUsedThisTurn || {})[ability.id]);
@@ -8987,10 +9360,14 @@
     var ultUltimate = myPlayer.characterUltimate;
     if (ultUltimate) {
       var ultSlot2 = $('ult-slot');
-      var uBtn = ultSlot2 && ultSlot2.querySelector('.skill-btn');
+      // v1.0.4 性能：大招按钮节点缓存（重建后 parentNode 不匹配自动重取）
+      var uBtn = ultSlot2 ? ultSlot2._ultBtn : null;
+      if (ultSlot2 && (!uBtn || uBtn.parentNode !== ultSlot2)) {
+        uBtn = ultSlot2._ultBtn = ultSlot2.querySelector('.skill-btn');
+      }
       if (uBtn) {
         var ucd = (myPlayer.skillCooldowns && myPlayer.skillCooldowns[ultUltimate.id]) || 0;
-        var cdElU = uBtn.querySelector('.skill-cd');
+        var cdElU = _skillBtnRefs(uBtn).cd;
         if (ultUltimate.id === 'awaken') {
           uBtn.classList.remove('on-cooldown');
           uBtn.disabled = false;
@@ -9013,7 +9390,12 @@
       }
     }
     // v32.95 阎魔刀：实时刷新右侧技力层数徽章（斩/刺/挑/次元斩会改变技力）
-    var tpNumEl = document.querySelector('#ult-slot .yamato-tp-num');
+    // v1.0.4 性能：节点缓存（此前每帧一次 document.querySelector）
+    var tpNumEl = _yamatoTpEl;
+    if (!tpNumEl || !tpNumEl.parentNode) {
+      tpNumEl = document.querySelector('#ult-slot .yamato-tp-num');
+      _yamatoTpEl = tpNumEl;
+    }
     if (tpNumEl && myPlayer.characterAbilities && myPlayer.characterAbilities.some(a => a.id === 'yamato_slash')) {
       var tpNow = '' + (myPlayer.techniquePower || 0);
       if (tpNumEl.textContent !== tpNow) tpNumEl.textContent = tpNow;
@@ -9234,9 +9616,14 @@
     if (skillId === 'pk_axe_extend') showToast('🪓【斧延伸】4格内所有目标5伤害，每击中1个目标回复自身5血', 'info');
     if (skillId === 'pk_vex_synergy') showToast('👻【恼鬼协同】召唤3只恼鬼战斗3回合，并将最近的敌人传送到地图任意位置', 'info');
     if (skillId === 'pk_horse_charge') showToast('🐴【幽灵马冲锋】点击横竖方向地块冲锋（最多4格）：路径敌人15伤+50%法术易伤+推到落点前方，回50血', 'info');
+    // v1.0.3 治愈系女神薇薇安
+    if (skillId === 'vv_song') showToast('🎵【治愈之歌】立即并持续2大回合：每个自身回合为3格内队友恢复10%已损血量', 'info');
+    if (skillId === 'vv_blink') showToast('💫【神出鬼没】点击4格内的队友：传送到TA身边并为其恢复20血量', 'info');
+    if (skillId === 'vv_tree') showToast('🌳【方向树】点击3格内地块：召唤方向树（血25，可被摧毁），每个自身回合为2格内友军回10血', 'info');
+    if (skillId === 'vv_mass_clones') showToast('👥【这世界有那么多人】召唤全体队友的复制体分身（一模一样、不攻击）迷惑对手，被击破时为对应队友回50血', 'info');
 
     // 末影珍珠/赐盾/尖牙/闪现/血袭突刺/A营破防(突刺形态)/凋灵之首/冲撞/303腥风/瞬身刀/火矢/瞬步/爆炸箭/史蒂夫矿车 需要选择目标位置（乱流v30.5改为即时AOE无需选目标）
-    if (skillId === 'ender_pearl' || skillId === 'grant_shield' || skillId === 'fangs' || skillId === 'flash_dash' || skillId === 'blood_assault' || skillId === 'wither_skull' || skillId === 'charge_dash' || skillId === 'gale_dash' || skillId === 'flash_blade' || skillId === 'storm_flight' || skillId === 'fire_arrow' || skillId === 'blink_step' || skillId === 'blink_teleport' || skillId === 'dragon_breath' || skillId === 'illusion_clone' || skillId === 'lightning_rod' || skillId === 'riptide' || skillId === 'ice_chunk_impact' || skillId === 'ice_ult' || skillId === 'poison_arrow' || skillId === 'frost_fall' || skillId === 'creeper_soul_swap' || skillId === 'flame_slash' || skillId === 'fine_snow' || skillId === 'ash_burn' || skillId === 'ender_breath' || skillId === 'dragon_ram' || skillId === 'spit_out' || skillId === 'poke_dash' || skillId === 'blink_strike' || skillId === 'dash_slash' || skillId === 'blade_edge' || skillId === 'minecart' || skillId === 'bone_blaster' || skillId === 'bone_spike' || skillId === 'chara_true_blade' || skillId === 'chara_genocide' || (skillId === 'chara_spin_blade' && (State.charaCastStage || 1) === 2) || (skillId === 'arrow_ult' && State.pendingUltMode === 'explosion') || (skillId === 'form_strike' && (myPlayer.formState || 'break') !== 'smash') || skillId === 'tv_grab' || skillId === 'tv_charged_fist' || skillId === 'tv_suplex' || skillId === 'star_thrust' || skillId === 'midnight_slash' || skillId === 'mustard_slam' || skillId === 'sh_dash' || skillId === 'snot_bullet' || skillId === 'sneeze_cannon' || skillId === 'blackhole_orb' || skillId === 'antimatter_nuke' || skillId === 'wg_whirlwind' || skillId === 'ld1_dash' || skillId === 'ld1_flame_dash' || skillId === 'ld1_edge' || skillId === 'ld1_flower_spear' || skillId === 'ld1_five_thunder' || skillId === 'ld1_fire_ring' || skillId === 'ld1_thunder_thrust' || skillId === 'null_smoke' || skillId === 'dread_orb' || skillId === 'dread_hand' || skillId === 'tt_portal' || skillId === 'wg_thunder_strike' || skillId === 'nk_death_blade' || skillId === 'nk_phantom_charge' || skillId === 'him_thunder_fall' || skillId === 'hb_spike' || skillId === 'hb_pillar' || skillId === 'pk_horse_charge') {
+    if (skillId === 'ender_pearl' || skillId === 'grant_shield' || skillId === 'fangs' || skillId === 'flash_dash' || skillId === 'blood_assault' || skillId === 'wither_skull' || skillId === 'charge_dash' || skillId === 'gale_dash' || skillId === 'flash_blade' || skillId === 'storm_flight' || skillId === 'fire_arrow' || skillId === 'blink_step' || skillId === 'blink_teleport' || skillId === 'dragon_breath' || skillId === 'illusion_clone' || skillId === 'lightning_rod' || skillId === 'riptide' || skillId === 'ice_chunk_impact' || skillId === 'ice_ult' || skillId === 'poison_arrow' || skillId === 'frost_fall' || skillId === 'creeper_soul_swap' || skillId === 'flame_slash' || skillId === 'fine_snow' || skillId === 'ash_burn' || skillId === 'ender_breath' || skillId === 'dragon_ram' || skillId === 'spit_out' || skillId === 'poke_dash' || skillId === 'blink_strike' || skillId === 'dash_slash' || skillId === 'blade_edge' || skillId === 'minecart' || skillId === 'bone_blaster' || skillId === 'bone_spike' || skillId === 'chara_true_blade' || skillId === 'chara_genocide' || (skillId === 'chara_spin_blade' && (State.charaCastStage || 1) === 2) || (skillId === 'arrow_ult' && State.pendingUltMode === 'explosion') || (skillId === 'form_strike' && (myPlayer.formState || 'break') !== 'smash') || skillId === 'tv_grab' || skillId === 'tv_charged_fist' || skillId === 'tv_suplex' || skillId === 'star_thrust' || skillId === 'midnight_slash' || skillId === 'mustard_slam' || skillId === 'sh_dash' || skillId === 'snot_bullet' || skillId === 'sneeze_cannon' || skillId === 'blackhole_orb' || skillId === 'antimatter_nuke' || skillId === 'wg_whirlwind' || skillId === 'ld1_dash' || skillId === 'ld1_flame_dash' || skillId === 'ld1_edge' || skillId === 'ld1_flower_spear' || skillId === 'ld1_five_thunder' || skillId === 'ld1_fire_ring' || skillId === 'ld1_thunder_thrust' || skillId === 'null_smoke' || skillId === 'dread_orb' || skillId === 'dread_hand' || skillId === 'tt_portal' || skillId === 'wg_thunder_strike' || skillId === 'nk_death_blade' || skillId === 'nk_phantom_charge' || skillId === 'him_thunder_fall' || skillId === 'hb_spike' || skillId === 'hb_pillar' || skillId === 'pk_horse_charge' || skillId === 'vv_blink' || skillId === 'vv_tree') {
       // v34.07 自动索敌：仅对"指定敌方位置"的攻击型地块技能自动选敌；位移/方向类不自动
       var AUTO_CELL_ATTACK = { fire_arrow: 1, frost_fall: 1, ice_ult: 1, ld1_five_thunder: 1,
         dragon_breath: 1, ender_breath: 1, poison_arrow: 1, ash_burn: 1, fine_snow: 1,
@@ -9291,6 +9678,8 @@
       else if (skillId === 'hb_spike') hintText = '⬛【黑曜石刺】点击横竖方向的地块选择伸刺方向：前方最多4格地块伸出黑曜石刺，刺上目标15伤害+40%破甲';
       else if (skillId === 'hb_pillar') hintText = '🗿【黑曜石柱】点击4格内地块：击退其上敌人+10伤害，地块化为黑曜石柱（曜石爆发能量来源）';
       else if (skillId === 'pk_horse_charge') hintText = '🐴【幽灵马冲锋】点击横竖方向的地块选择冲锋方向：向前冲锋最多4格，路径敌人15伤+50%法术易伤+推到落点前方1格，自身回50血';
+      else if (skillId === 'vv_blink') hintText = '💫【神出鬼没】点击4格内的队友：传送到TA身边并为其恢复20血量';
+      else if (skillId === 'vv_tree') hintText = '🌳【方向树】点击3格内地块：召唤方向树（血25，可被摧毁），每个自身回合为周围2格内友军回10血';
       else if (skillId === 'blackhole_orb') hintText = '🕳️【黑洞能量体】点击棋盘选择落点（4格内）：每回合吸引周围3格敌人移1格，2回合后爆炸25电磁伤（距离衰减）+10%易伤';
       else if (skillId === 'antimatter_nuke') {
         var nukeFuse = State.pendingUltMode >= 2 && State.pendingUltMode <= 5 ? State.pendingUltMode : 3;
@@ -10046,6 +10435,26 @@
           if (skillId === 'riptide' && State.game.players.some(p => p.alive && p.id !== myPlayer.id && p.position.x === x && p.position.y === y)) continue;
           const enemyHere = State.game.players.some(p => p.alive && p.id !== myPlayer.id && !feSameTeam(p, myPlayer) && p.position.x === x && p.position.y === y);
           highlightCell(x, y, enemyHere && skillId === 'lightning_rod' ? 'danger' : 'move');
+        }
+      }
+    }
+
+    // v1.0.3 薇薇安：神出鬼没(4格内队友格标绿) / 方向树(3格落点，可通行空格)
+    if (skillId === 'vv_blink' || skillId === 'vv_tree') {
+      const vvRange = skillId === 'vv_blink' ? 4 : 3;
+      for (let x = 0; x < boardCols(); x++) {
+        for (let y = 0; y < boardRows(); y++) {
+          const dist = Math.abs(x - px) + Math.abs(y - py);
+          if (dist < 1 || dist > vvRange) continue;
+          if (!(State.game.board[y] && State.game.board[y][x])) continue;
+          if (skillId === 'vv_tree' && (isBuildingAtFE(x, y) || State.game.board[y][x].passable === false)) continue;
+          const allyHere = skillId === 'vv_blink' && State.game.players.some(p => p.alive && p.id !== myPlayer.id && feSameTeam(p, myPlayer) && p.position.x === x && p.position.y === y);
+          const occupiedHere = State.game.players.some(p => p.alive && p.position.x === x && p.position.y === y);
+          if (skillId === 'vv_blink') {
+            if (allyHere) highlightCell(x, y, 'heal');
+          } else {
+            if (!occupiedHere) highlightCell(x, y, 'move');
+          }
         }
       }
     }
@@ -11180,6 +11589,7 @@
       'him_lightning': '⚡', 'him_thunder_fall': '🌩️', 'him_undead_legion': '💀', 'him_god_will': '✨',
       'hb_spike': '⬛', 'hb_pillar': '🗿', 'hb_pierce': '🔺', 'hb_burst': '💥',
       'pk_axe_extend': '🪓', 'pk_silver_axe': '🥈', 'pk_vex_synergy': '👻', 'pk_horse_charge': '🐴',
+      'vv_song': '🎵', 'vv_blink': '💫', 'vv_tree': '🌳', 'vv_mass_clones': '👥',
       'ice_wall': '🧊', 'ice_chunk_impact': '🎯', 'ice_shield': '🛡️', 'ice_ult': '🌨️', 'slow_arrow': '🏹', 'wanderer_cloak': '🧥', 'fine_snow': '🌨️', 'frost_fall': '❄️', 'creeper_copy': '👥', 'creeper_vanish': '👻', 'creeper_blast': '💥', 'creeper_soul_swap': '🌀', 'flame_slash': '🔥', 'ash_burn': '⚔️', 'ember_ghost': '👻', 'jun_yan_armor': '🗡️',
       'poke_dash': '🗡️', 'sword_shield': '🛡️', 'heavy_slam': '🔨', 'empower_blade': '⚡',
       // v33.96 李蝶一号分身（三形态）
@@ -11247,6 +11657,7 @@
     'him_lightning': '闪电', 'him_thunder_fall': '落雷', 'him_undead_legion': '不死军团', 'him_god_will': '神之意志',
     'hb_spike': '黑曜石刺', 'hb_pillar': '黑曜石柱', 'hb_pierce': '穿刺', 'hb_burst': '曜石爆发',
     'pk_axe_extend': '斧延伸', 'pk_silver_axe': '银斧', 'pk_vex_synergy': '恼鬼协同', 'pk_horse_charge': '幽灵马冲锋',
+    'vv_song': '治愈之歌', 'vv_blink': '神出鬼没', 'vv_tree': '方向树', 'vv_mass_clones': '这世界有那么多人',
     'ice_wall': '冰墙', 'ice_chunk_impact': '冰块冲击', 'ice_shield': '冰盾', 'ice_ult': '冰冰冰', 'slow_arrow': '缓慢之箭', 'wanderer_cloak': '流浪斗篷', 'fine_snow': '细雪', 'frost_fall': '落霜', 'creeper_copy': '复制', 'creeper_vanish': '隐匿', 'creeper_blast': '自爆', 'creeper_soul_swap': '魂移', 'flame_slash': '炎斩', 'ash_burn': '焚烬', 'ember_ghost': '余火', 'jun_yan_armor': '崅炎',
     'poke_dash': '戳刺', 'sword_shield': '剑盾', 'heavy_slam': '重击', 'empower_blade': '赋能盾剑',
     'ender_breath': '龙息', 'dragon_ram': '冲撞', 'wing_flap': '振翼', 'roar': '咆哮', 'devour': '吞噬', 'spit_out': '吐出',
@@ -11379,6 +11790,11 @@
       case 'pk_silver_axe': AudioSystem.play('arrowShot'); setTimeout(function(){ AudioSystem.play('hit2'); }, 100); break;
       case 'pk_vex_synergy': AudioSystem.play('magic3'); break;
       case 'pk_horse_charge': AudioSystem.play('whooshFast'); setTimeout(function(){ AudioSystem.play('explosionBig'); }, 140); break;
+      // —— v1.0.3 治愈系女神薇薇安 ——
+      case 'vv_song': AudioSystem.play('heal'); AudioSystem.play('magic2'); break;
+      case 'vv_blink': AudioSystem.play('teleport'); AudioSystem.play('heal'); break;
+      case 'vv_tree': AudioSystem.play('magic3'); AudioSystem.play('magic1'); break;
+      case 'vv_mass_clones': AudioSystem.play('magic2'); setTimeout(function(){ AudioSystem.play('magic3'); }, 120); break;
       // —— v32.32 冰术师 ——
       case 'ice_wall': AudioSystem.play('magic3'); AudioSystem.play('freeze'); break;
       case 'poison_arrow': AudioSystem.play('arrowShot'); AudioSystem.play('hit2'); break;
@@ -13876,6 +14292,12 @@
       case 'pk_vex_teleport': case 'pk_horse_charge': case 'pk_empower':
         playObsidianPillagerFx(event, d);
         break;
+      // ===== v1.0.3 治愈系女神薇薇安 演出 =====
+      case 'vv_song': case 'vv_blink': case 'vv_tree': case 'vv_tree_heal':
+      case 'vv_clone_spawn': case 'vv_clone_heal': case 'vv_mass_clones':
+      case 'glorious_days_open': case 'glorious_days_ally_heal':
+        playVivianHolyFx(event, d);
+        break;
       case 'wg_heavy_chop':
         playWargodHeavyChopFx(d);
         break;
@@ -14436,6 +14858,44 @@
       updateDragonAura();
     });
   }
+  // v1.0.4 性能基准钩子：同步跑一遍完整 UI 渲染链（不含 rAF 合帧），供性能探针/专项测试测量
+  window.__uiRenderChain = function () {
+    renderBoard();
+    renderPlayers();
+    renderHand();
+    updateTurnInfo();
+    updateActionButtons();
+    updateSkillBar();
+    updateLog();
+    renderHellDuel();
+    syncUltSlotSafeArea();
+    syncSubtitleBottom();
+    updateDragonAura();
+  };
+  // v1.0.4 分段计时钩子：返回链上每个函数单次平均耗时（ms），供性能探针定位热点
+  window.__uiRenderTimings = function (n) {
+    n = Math.max(1, n | 0 || 20);
+    var fns = [
+      ['renderBoard', renderBoard], ['renderPlayers', renderPlayers], ['renderHand', renderHand],
+      ['updateTurnInfo', updateTurnInfo], ['updateActionButtons', updateActionButtons],
+      ['updateSkillBar', updateSkillBar], ['updateLog', updateLog], ['renderHellDuel', renderHellDuel],
+      ['syncUltSlotSafeArea', syncUltSlotSafeArea], ['syncSubtitleBottom', syncSubtitleBottom],
+      ['updateDragonAura', updateDragonAura],
+      ['renderPieces', renderPieces], ['renderTerrainStates', renderTerrainStates],
+      ['renderBuildings', renderBuildings], ['renderGroundTraps', renderGroundTraps],
+      ['renderConductiveCells', renderConductiveCells], ['renderPlantedTnts', renderPlantedTnts],
+      ['renderCloneThreads', renderCloneThreads], ['renderHpSidePanel', renderHpSidePanel]
+    ];
+    var out = {};
+    for (var i = 0; i < fns.length; i++) {
+      var fn = fns[i][1];
+      for (var w = 0; w < 3; w++) fn();
+      var t0 = performance.now();
+      for (var k = 0; k < n; k++) fn();
+      out[fns[i][0]] = +(((performance.now() - t0) / n).toFixed(3));
+    }
+    return out;
+  };
 
   // ============ v32.89 大招按钮防遮挡 ============
   // 底栏高度随内容（提示条/确认条/手牌行数）变化，右栏若固定 bottom 会被底栏盖住大招按钮。
@@ -15213,6 +15673,7 @@
     cancelSkillTargeting();
     startTurnTimer();
     removeAIThinkingIndicator();
+    try { renderHpSidePanel(); } catch (e) {} // v1.0.3 左侧状态栏：回合切换高亮同步
     const flash = document.createElement('div');
     flash.className = 'turn-flash';
     $('board-container').appendChild(flash);
@@ -15563,6 +16024,11 @@
         el.classList.remove('tnt-planted-cell');
         el.removeAttribute('data-tnt-turns');
       });
+    } catch (e) {}
+    // v1.0.3 左侧状态栏跨局清场（幂等）
+    try {
+      var hspPanel = $('hp-side-panel');
+      if (hspPanel && hspPanel.parentNode) hspPanel.parentNode.removeChild(hspPanel);
     } catch (e) {}
   }
   window.__resetBattlePresentation = resetBattlePresentation;
@@ -17878,6 +18344,85 @@
           if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(oc.x, oc.y, d.empowered ? 'purple' : 'ice', 16, { speed: 200, sizeMul: 1.05 });
         }
         if (d.playerId) showFloatText(d.playerId, d.empowered ? '🐗强化形态' : '强化结束', d.empowered ? 'shield' : 'damage');
+      }
+    } catch (e) {}
+  }
+  // ============ v1.0.3 治愈系女神薇薇安 / 猪灵祭司圣光强化 演出 ============
+  function playVivianHolyFx(ev, d) {
+    try {
+      var oc = (typeof d.playerId === 'number' || typeof d.playerId === 'string') ? pieceCenterInLayer(d.playerId) : null;
+      var tc = (typeof d.x === 'number' && typeof d.y === 'number') ? (function () { try { return fxCellCenter(d.x, d.y); } catch (e) { return null; } })() : null;
+      if (ev === 'vv_song') {
+        // 治愈之歌：粉色音波涟漪从施法者扩散 + 治疗跳字
+        var sc = oc || tc;
+        if (sc) {
+          bcFxEl('fx-vv-song', sc.x - 40, sc.y - 40, 80, 80, 0, 900);
+          bcFxEl('fx-vv-song-ring', sc.x - 56, sc.y - 56, 112, 112, 120, 900);
+          if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(sc.x, sc.y, 'heal', 14, { speed: 160, sizeMul: 1 });
+        }
+        if (d.playerId && !d.tick) showSkillFloatText(d.playerId, '🎵 治愈之歌!', 'skill-movement');
+        if (d.heal > 0) showFloatText(d.playerId, '+' + d.heal, 'heal');
+      } else if (ev === 'vv_blink') {
+        // 神出鬼没：起点粉光收束、落点绽放，队友治疗跳字
+        if (d.from && d.to) {
+          var vbFrom = null, vbTo = null;
+          try { vbFrom = fxCellCenter(d.from.x, d.from.y); } catch (e) {}
+          try { vbTo = fxCellCenter(d.to.x, d.to.y); } catch (e) {}
+          if (vbFrom) bcFxEl('fx-vv-blink-out', vbFrom.x - 28, vbFrom.y - 28, 56, 56, 0, 500);
+          if (vbTo) {
+            bcFxEl('fx-vv-blink-in', vbTo.x - 34, vbTo.y - 34, 68, 68, 60, 620);
+            if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(vbTo.x, vbTo.y, 'heal', 16, { speed: 200, sizeMul: 1.05 });
+          }
+        }
+        if (d.allyId && d.heal > 0) showFloatText(d.allyId, '+' + d.heal, 'heal');
+        if (d.playerId) showSkillFloatText(d.playerId, '💫 神出鬼没!', 'skill-movement');
+      } else if (ev === 'vv_tree') {
+        // 方向树：金色星光长出
+        if (tc) {
+          bcFxEl('fx-vv-tree-grow', tc.x - 34, tc.y - 44, 68, 70, 0, 760);
+          if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(tc.x, tc.y, 'nature', 16, { speed: 180, sizeMul: 1 });
+        }
+        if (d.playerId) showSkillFloatText(d.playerId, '🌳 方向树!', 'skill-movement');
+      } else if (ev === 'vv_tree_heal') {
+        // 方向树治疗：绿色治疗环
+        if (tc) {
+          bcFxEl('fx-vv-tree-heal', tc.x - 44, tc.y - 44, 88, 88, 0, 700);
+        }
+        if (d.heal > 0 && d.playerId) showFloatText(d.playerId, '+' + d.heal, 'heal');
+      } else if (ev === 'vv_clone_spawn') {
+        // 分身出现：白色星光闪耀
+        if (tc) {
+          bcFxEl('fx-vv-clone-spawn', tc.x - 30, tc.y - 30, 60, 60, 0, 640);
+          if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(tc.x, tc.y, 'white', 12, { speed: 170, sizeMul: 0.95 });
+        }
+      } else if (ev === 'vv_clone_heal') {
+        // 分身被击破 → 本体恢复：粉色治疗脉冲 + 跳字
+        var hc = d.targetId ? pieceCenterInLayer(d.targetId) : null;
+        if (hc) {
+          bcFxEl('fx-vv-clone-heal', hc.x - 40, hc.y - 40, 80, 80, 0, 760);
+          if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(hc.x, hc.y, 'heal', 18, { speed: 210, sizeMul: 1.1 });
+          if (d.heal > 0) showFloatText(d.targetId, '+' + d.heal, 'heal');
+        }
+      } else if (ev === 'vv_mass_clones') {
+        // 大招：全场星光绽放
+        if (oc) {
+          bcFxEl('fx-vv-ult', oc.x - 60, oc.y - 60, 120, 120, 0, 900);
+          if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(oc.x, oc.y, 'white', 22, { speed: 240, sizeMul: 1.2 });
+        }
+        if (d.playerId) showSkillFloatText(d.playerId, '👥 这世界有那么多人!', 'skill-movement');
+      } else if (ev === 'glorious_days_open') {
+        // 猪灵祭司·光辉岁月开启：金色圣光洒落周围4格
+        var gc = oc || tc;
+        if (gc) {
+          bcFxEl('fx-vv-glorious-open', gc.x - 52, gc.y - 52, 104, 104, 0, 860);
+          bcFxEl('fx-vv-glorious-ring', gc.x - 72, gc.y - 72, 144, 144, 100, 860);
+          if (window.FX && typeof window.FX.burst === 'function') window.FX.burst(gc.x, gc.y, 'heal', 20, { speed: 220, sizeMul: 1.15 });
+        }
+        if (d.heal > 0) showFloatText(d.playerId, '+' + d.heal, 'heal');
+        if (d.playerId) showSkillFloatText(d.playerId, '🌞 光辉岁月!', 'skill-movement');
+      } else if (ev === 'glorious_days_ally_heal') {
+        if (oc) bcFxEl('fx-vv-glorious-open', oc.x - 44, oc.y - 44, 88, 88, 0, 700);
+        if (d.heal > 0) showFloatText(d.playerId, '+' + d.heal, 'heal');
       }
     } catch (e) {}
   }

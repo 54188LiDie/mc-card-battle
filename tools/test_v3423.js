@@ -23,14 +23,14 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ===================== A. 静态断言 ===================== */
 report('A1 版本串 bump v34.23',
-  /css\/board\.css\?v=(11[5-9]|12[0-9])/.test(html) &&
+  /css\/board\.css\?v=(11[5-9]|1[23][0-9])/.test(html) &&
   /css\/battle-v3\.css\?v=[4-9][0-9]/.test(html) &&
   /js\/fx-engine\.js\?v=9/.test(html) &&
   /js\/role3d\.js\?v=1/.test(html) &&
-  /js\/game\.js\?v=(21[4-9]|22[0-9])/.test(html) &&
+  /js\/game\.js\?v=(21[4-9]|2[23][0-9])/.test(html) &&
   /mc-card-battle-v1\.3\.2(3[789]|4[0-9])|mc-card-battle-v1\.3\.25[0-9]/.test(sw) &&
   /v34\.(2[3456789]|3[0-9]) · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
-  /versionCode 342[3456789]|versionCode 343[0-9]|versionCode (10[0-2])/.test(gradle) && /versionName "34\.(2[3456789]|3[0-9])"|versionName "1\.0(?:\.\d+)?"/.test(gradle));
+  /versionCode 342[3456789]|versionCode 343[0-9]|versionCode (10[0-9])/.test(gradle) && /versionName "34\.(2[3456789]|3[0-9])"|versionName "1\.0(?:\.\d+)?"/.test(gradle));
 
 report('A2 特效层视角对齐实现',
   /function syncFxLayersToCamera\(\)/.test(gm) &&

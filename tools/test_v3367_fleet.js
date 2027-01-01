@@ -20,11 +20,11 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ================= 版本 ================= */
 report('VER v33.67 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.255') &&
-  html.includes('js/game.js?v=227') && html.includes('js/pve.js?v=61') &&
-  html.includes('js/local-server.js?v=199') &&
+  sw.includes('mc-card-battle-v1.3.258') &&
+  html.includes('js/game.js?v=230') && html.includes('js/pve.js?v=61') &&
+  html.includes('js/local-server.js?v=201') &&
   /^1\.0(?:\.\d+)?$/.test(pkg.version) && /^1\.0(?:\.\d+)?$/.test(cloudPkg.version) &&
-  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-2])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-9])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
 
 /* ================= 五关配置 ================= */
 ['12-6', '12-7', '12-8', '12-9', '12-10'].forEach(function (id, i) {

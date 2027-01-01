@@ -23,8 +23,8 @@ const authorHtml = read('mobile-app/android/app/src/author/assets/public/index.h
 
 report('A1 Android 双 flavor + 1.0 版本',
   /flavorDimensions 'edition'/.test(gradle) &&
-  /player \{[\s\S]*?applicationId 'com\.mccardbattle\.app'[\s\S]*?versionCode (10[0-2])[\s\S]*?versionName '1\.0(?:\.\d+)?'/.test(gradle) &&
-  /author \{[\s\S]*?applicationId 'com\.mccardbattle\.author'[\s\S]*?versionCode (10[0-2])[\s\S]*?versionName '1\.0(?:\.\d+)?'/.test(gradle) &&
+  /player \{[\s\S]*?applicationId 'com\.mccardbattle\.app'[\s\S]*?versionCode (10[0-9])[\s\S]*?versionName '1\.0(?:\.\d+)?'/.test(gradle) &&
+  /author \{[\s\S]*?applicationId 'com\.mccardbattle\.author'[\s\S]*?versionCode (10[0-9])[\s\S]*?versionName '1\.0(?:\.\d+)?'/.test(gradle) &&
   /buildConfigField "String", "BUILD_MODE", "\\"player\\""/.test(gradle) &&
   /buildConfigField "String", "BUILD_MODE", "\\"author\\""/.test(gradle));
 
@@ -36,7 +36,7 @@ report('A2 UpdateBridge 构建模式与作者版禁用热更新覆盖',
 
 report('A3 版本号 1.0 全端落地',
   /v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
-  read('mobile-app/www/sw.js').includes('mc-card-battle-v1.3.255') &&
+  read('mobile-app/www/sw.js').includes('mc-card-battle-v1.3.258') &&
   /^1\.0(?:\.\d+)?$/.test(JSON.parse(read('desktop-app/package.json')).version) &&
   /^1\.0(?:\.\d+)?$/.test(JSON.parse(read('cloud/package.json')).version) &&
   /^1\.0(?:\.\d+)?$/.test(manifest.version) && manifest.native === 2);

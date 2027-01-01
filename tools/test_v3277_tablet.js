@@ -38,7 +38,7 @@ const swSrc = fs.readFileSync(path.join(ROOT, 'mobile-app/www/sw.js'), 'utf8');
 
 /* ============ S 系列：静态 ============ */
 report('S1 版本 bump（mobile-v2.css?v=21 / sw 1.3.25x）',
-  htmlSrc.includes('mobile-v2.css?v=21') && swSrc.includes('1.3.255'));
+  htmlSrc.includes('mobile-v2.css?v=21') && swSrc.includes('1.3.258'));
 
 report('S2 主查询扩展为覆盖触屏平板（pointer/any-pointer: coarse，min-width:769px）',
   /@media \(max-width: 768px\),[\s\S]{0,400}\(min-width: 769px\) and \(pointer: coarse\)/.test(mv2) &&

@@ -20,12 +20,12 @@ const html = fs.readFileSync(path.join(WWW, 'index.html'), 'utf8');
 
 /* ===================== A. 版本串 ===================== */
 report('A1 版本串 bump v34.17（历史断言随版本前移）',
-  /js\/local-server\.js\?v=18[7-9]|js\/local-server\.js\?v=19[0-9]/.test(html) &&
+  /js\/local-server\.js\?v=18[7-9]|js\/local-server\.js\?v=1[89][0-9]|js\/local-server\.js\?v=2[0-9][0-9]/.test(html) &&
   /js\/game\.js\?v=20[89]|js\/game\.js\?v=2[1-9][0-9]/.test(html) &&
   /css\/board\.css\?v=11[3-9]|css\/board\.css\?v=1[2-9][0-9]/.test(html) &&
   /mc-card-battle-v1\.3\.(2[2-9]|3[0-9])/.test(sw) &&
   /v34\.1[7-9] · 点击检查更新|v34\.[2-9][0-9] · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
-  /versionCode 341[7-9]|versionCode 34[2-9][0-9]|versionCode (10[0-2])/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
+  /versionCode 341[7-9]|versionCode 34[2-9][0-9]|versionCode (10[0-9])/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
 
 /* ===================== B. 服务端运行时：经验曲线 ===================== */
 const store = {};
@@ -131,8 +131,9 @@ if (visionMatch && helperMatch) {
   };
   try {
     const manhattanDist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-    const fn = new Function('State', '$', 'window', 'manhattanDist', visionMatch[0] + '\n' + helperMatch[0] + '\nreturn { fxPosInVision, fxUnitInVision, fxEventInVision, fxEventVisPoints, fxClampBoardPoint, isCellInMyVision };');
-    const H = fn(sandbox.State, sandbox.$, sandbox.window, manhattanDist);
+    // v1.0.3 视野段新增 feSameTeam 依赖（队友共享视野）；特效视野测试与队友无关，mock 恒 false
+    const fn = new Function('State', '$', 'window', 'manhattanDist', 'feSameTeam', visionMatch[0] + '\n' + helperMatch[0] + '\nreturn { fxPosInVision, fxUnitInVision, fxEventInVision, fxEventVisPoints, fxClampBoardPoint, isCellInMyVision };');
+    const H = fn(sandbox.State, sandbox.$, sandbox.window, manhattanDist, () => false);
     report('D1 fxPosInVision 正确区分视野内/外格',
       H.fxPosInVision({ x: 5, y: 4 }) === true &&
       H.fxPosInVision({ x: 11, y: 11 }) === false &&

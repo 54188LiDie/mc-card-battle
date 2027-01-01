@@ -22,12 +22,12 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'desktop-app', 'package.j
 
 /* ===== A. 版本串 ===== */
 report('A1 版本串 bump v34.28+',
-  /js\/game\.js\?v=(21[89]|22[0-9])/.test(html) &&
+  /js\/game\.js\?v=(21[89]|2[23][0-9])/.test(html) &&
   /css\/board\.css\?v=1[12][0-9]/.test(html) &&
   /mc-card-battle-v1\.3\.24[2-9]|mc-card-battle-v1\.3\.25[0-9]/.test(sw) &&
   /v34\.(2[89]|3[0-9]) · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
   /^1\.0(?:\.\d+)?$/.test(pkg.version) &&
-  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-2])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-9])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
 
 /* ===== B. 前端棋子周身黑雾 class 链路 ===== */
 report('B1 renderPieces 按 nihil_breath 状态注入黑雾 class',

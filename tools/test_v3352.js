@@ -20,10 +20,10 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ================= 版本 ================= */
 report('VER v33.66 bump',
-  swSrc.includes('mc-card-battle-v1.3.255') &&
-  htmlSrc.includes('js/local-server.js?v=199') && htmlSrc.includes('js/game.js?v=227') &&
+  swSrc.includes('mc-card-battle-v1.3.258') &&
+  htmlSrc.includes('js/local-server.js?v=201') && htmlSrc.includes('js/game.js?v=230') &&
   htmlSrc.includes('js/pve.js?v=61') && /^1\.0(?:\.\d+)?$/.test(pkg.version) &&
-  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-2])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle) &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-9])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle) &&
   /v1\.0(?:\.\d+)? · 点击检查更新/.test(htmlSrc));
 
 /* ================= A. Chara 真刀二段无视障碍 ================= */

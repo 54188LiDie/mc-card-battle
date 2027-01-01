@@ -27,13 +27,13 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 /* ============ D0. 版本 bump ============ */
 report('VER v33.85 bump 全端一致',
-  sw.includes('mc-card-battle-v1.3.255') &&
-  html.includes('js/local-server.js?v=199') && html.includes('js/game.js?v=227') &&
-  html.includes('css/board.css?v=120') && html.includes('css/battle-v3.css?v=50') &&
+  sw.includes('mc-card-battle-v1.3.258') &&
+  html.includes('js/local-server.js?v=201') && html.includes('js/game.js?v=230') &&
+  html.includes('css/board.css?v=123') && html.includes('css/battle-v3.css?v=51') &&
   html.includes('css/style.css?v=27') && html.includes('js/account.js?v=3') &&
   /v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
   /^1\.0(?:\.\d+)?$/.test(pkg.version) && /^1\.0(?:\.\d+)?$/.test(cloudPkg.version) &&
-  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-2])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-9])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle));
 
 /* ============ A. 战神之刃被溺尸王夺取 ============ */
 report('A1 玩家初始化 steveBladeStolen + 两处快照字段',

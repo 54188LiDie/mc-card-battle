@@ -29,7 +29,7 @@ def check(name, cond):
 # --- 版本号 v33.94 ---
 check('VER SW v1.3.247', 'mc-card-battle-v1.3.247' in sw)
 check('VER game?v=222 / role3d?v=1', 'js/game.js?v=222' in idx and 'js/role3d.js?v=1' in idx)
-check('VER local-server?v=194 / battle-v3?v=50', 'js/local-server.js?v=194' in idx and 'css/battle-v3.css?v=50' in idx)
+check('VER local-server?v=194 / battle-v3?v=50', 'js/local-server.js?v=194' in idx and 'css/battle-v3.css?v=51' in idx)
 check('VER pve?v=60 / pve.css?v=43', 'js/pve.js?v=60' in idx and 'css/pve.css?v=43' in idx)
 check('VER board?v=117 style?v=27 audio?v=31 daily?v=5',
       'css/board.css?v=117' in idx and 'css/style.css?v=27' in idx and

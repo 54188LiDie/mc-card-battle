@@ -262,7 +262,7 @@ function getRandomAIName(used = []) {
 
 // ============ v31.2：AI 选人优化 ============
 // AI 角色池（不含BOSS）
-const AI_CHAR_POOL = ['steve', 'banana_cat', 'alex', 'golem_golden', 'evoker', 'piglin_priest', 'blood_abyss', 'a_camp', 'wither', 'entity303', 'lidie4', 'lidie2', 'lidie1', 'twilight_lich', 'illusionist', 'sha', 'baizhou', 'drowned_king', 'drowned_king_wargod', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king', 'sans', 'chara', 'tv_yi', 'puffer_joe', 'mustard', 'snake_him', 'ssr', 'null_lord', 'dread_lord', 'time_traveler', 'necro_knight', 'him_anim', 'herobrine_blood', 'pillager_king'];
+const AI_CHAR_POOL = ['steve', 'banana_cat', 'alex', 'golem_golden', 'evoker', 'piglin_priest', 'blood_abyss', 'a_camp', 'wither', 'entity303', 'lidie4', 'lidie2', 'lidie1', 'twilight_lich', 'illusionist', 'sha', 'baizhou', 'drowned_king', 'drowned_king_wargod', 'ice_mage', 'druid', 'wanderer', 'creeper', 'zui_ye', 'ender_dragon', 'mr_colder', 'villager_king', 'sans', 'chara', 'tv_yi', 'puffer_joe', 'mustard', 'snake_him', 'ssr', 'null_lord', 'dread_lord', 'time_traveler', 'necro_knight', 'him_anim', 'herobrine_blood', 'pillager_king', 'vivian'];
 
 // 为 AI 分配角色：尽量每个 AI 角色都不同，也不会与玩家（或已占用）角色重复
 // forced：玩家指定的角色列表（优先采用，风暴猎人模式可选队友用）
@@ -2301,10 +2301,10 @@ const CHARACTER_DEFINITIONS = {
 
   'piglin_priest': { id: 'piglin_priest', name: '猪灵祭司', rarity: 'rare', icon: '🐗', class: '辅助', image: 'images/piglin_priest.jpg', hp: 43, maxHp: 43, attack: 3, chargedAttack: 4, attackRange: 3, moveRange: 2, armor: 3, skill: '光灵箭', passive: '圣光', description: '来自下界的圣职者。护甲3：受到攻击时减免3点伤害。血量43(v33.93+3)：更持久的辅助续航。被动：圣光 - 受到的魔法伤害减少20%，每次释放技能立即回复自身5点生命。技能兼具治疗与爆发', abilities: [
     { id: 'light_arrow', name: '光灵箭', cd: 4, description: '对3格内所有敌人射出圣光箭，造成15伤害并施加白色圣光标记（被标记敌人受到我方攻击时伤害+10%，持续3回合）', icon: '✨' },
-    { id: 'halo', name: '光环', cd: 3, description: '为周围3格内友军施加光环，每回合获得4点生命恢复，持续4回合', icon: '🌟' },
+    { id: 'halo', name: '光环', cd: 3, description: '为周围3格内友军施加光环，每回合获得20点生命恢复，持续4回合', icon: '🌟' },
     { id: 'flash_dash', name: '闪现', cd: 2, description: '瞬间移动到3格内一个地图块（不刷新攻击）', icon: '💫' }
   ],
-  ultimate: { id: 'glorious_days', name: '光辉岁月', cd: 6, description: '持续3回合：普攻变为2格范围攻击，每次伤害+6并回复自身5血；持续结束后为所有队友恢复10生命', icon: '🌞' } },
+  ultimate: { id: 'glorious_days', name: '光辉岁月', cd: 6, description: '开启时为周围4格内队友恢复30生命；持续3回合：普攻变为2格范围攻击，每次伤害+6并回复自身5血，且每次普攻为攻击范围内所有友军恢复10+20%已损血量；持续结束后为所有队友恢复10生命', icon: '🌞' } },
 
   'blood_abyss': { id: 'blood_abyss', name: 'BloodAbyss', rarity: 'epic', icon: '🩸', class: '刺客', image: 'images/blood_abyss.jpg', hp: 39, maxHp: 39, attack: 5, chargedAttack: 7, attackRange: 2, moveRange: 2, armor: 4, skill: '弹反', passive: '嗜血本能', description: '深渊刺客。护甲4：受到攻击时减免4点伤害。被动：嗜血本能 - 普攻造成伤害或每次成功使用技能，都会为大招【血袭突刺】充能+1。蓄力后攻击为7', abilities: [
     { id: 'parry', name: '弹反', cd: 3, description: '摆出弹反姿态（红色粒子）：下回合受到第一次伤害时免疫，并反弹50%伤害给来源，同时大招充能+2，并获得15点护盾。弹反成功CD降为1，未触发CD为3', icon: '⚔️' },
@@ -2657,7 +2657,19 @@ const CHARACTER_DEFINITIONS = {
       { id: 'pk_silver_axe', name: '银斧', cd: 3, description: '对3格内1个目标投掷银斧，造成7伤害并减速2回合（期间只能移动1格）', icon: '🥈' },
       { id: 'pk_vex_synergy', name: '恼鬼协同', cd: 5, description: '召唤3只恼鬼协同作战3回合（唤魔者同款，攻5血10），并将最近的敌人传送到地图任意位置', icon: '👻' }
     ],
-    ultimate: { id: 'pk_horse_charge', name: '幽灵马冲锋', cd: 4, description: '向前冲锋最多4格，冲撞路径上所有敌人：造成15伤害、附加50%法术易伤（2回合）、自身回复50血，敌人被推到落点前方1格；强化形态下召唤幽灵马一起冲锋，路径2格宽度内的目标一起被拖到落点前方', icon: '🐴' } }
+    ultimate: { id: 'pk_horse_charge', name: '幽灵马冲锋', cd: 4, description: '向前冲锋最多4格，冲撞路径上所有敌人：造成15伤害、附加50%法术易伤（2回合）、自身回复50血，敌人被推到落点前方1格；强化形态下召唤幽灵马一起冲锋，路径2格宽度内的目标一起被拖到落点前方', icon: '🐴' } },
+
+  // === v1.0.3 新角色：治愈系女神薇薇安（辅助） ===
+  'vivian': { id: 'vivian', name: '治愈系女神薇薇安', rarity: 'epic', icon: '💗', class: '辅助', image: 'images/vivian.jpg',
+    hp: 91, maxHp: 91, attack: 3, chargedAttack: 4, attackRange: 2, moveRange: 2, armor: 2,
+    skill: '治愈之歌', passive: '圣愈之体',
+    description: '【治愈系女神薇薇安】温柔的治愈系辅助（攻3血91甲2距2）。被动·圣愈之体：纯愈之力守护——自身受到的一切「回血抑制/诅咒」效果无效，回血效率始终100%。治愈之歌(cd4)：唱起治愈之歌，立即并持续2大回合——每个自身回合为周围3格内所有队友恢复10%已损血量。神出鬼没(cd3)：传送到4格内一名队友身边（落到其周围空位）并为其恢复20血量。方向树(cd5)：在3格内一个地块召唤一棵方向树（血量25，可被敌人攻击摧毁），每个自身回合为周围2格内友军恢复10血量。大招这世界有那么多人(cd6)：召唤所有队友的复制体分身——分身与本体长得一模一样但不会攻击，可以迷惑对手；分身被攻击即消失，消失时为对应的队友恢复50血量',
+    abilities: [
+      { id: 'vv_song', name: '治愈之歌', cd: 4, description: '唱起治愈之歌：立即为周围3格内所有队友（含自身）恢复10%已损血量，之后每个自身回合再次触发，持续2大回合', icon: '🎵' },
+      { id: 'vv_blink', name: '神出鬼没', cd: 3, description: '传送到4格内一名队友身边（落到其周围空位）并恢复其20血量', icon: '💫' },
+      { id: 'vv_tree', name: '方向树', cd: 5, description: '在3格内一个地块召唤一棵方向树（血量25，可被摧毁）：每个自身回合为周围2格内友军恢复10血量', icon: '🌳' }
+    ],
+    ultimate: { id: 'vv_mass_clones', name: '这世界有那么多人', cd: 6, description: '召唤所有队友（含自身）的复制体分身：分身与本体长得一模一样但不会攻击，可以迷惑对手；分身被攻击即消失，消失时为对应的队友恢复50血量', icon: '👥' } }
 };
 
 // ============ v32.94 阎魔刀·装备赋予技能 + 连招特殊技 ============
@@ -2831,8 +2843,8 @@ function createCharacterTemplate(charId) {
       icon: def.icon,
       image: def.image || null,
       // v33.29 Chara 血量特例：定义值即实战值 45；v33.41 TV-壹 定义值即实战值 50；v33.49 香蕉猫定义值即实战值 45；v33.54 河豚乔40/芥末35定义值即实战值；v33.73 SSR 67；v33.78 李蝶三号分身 50，均不受全局 +50% 平衡倍率影响
-      hp: tankHp(Math.round(def.hp * (def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' || def.id === 'snake_him' || def.id === 'ssr' || def.id === 'lidie3' || def.id === 'lidie1' || def.id === 'null_lord' || def.id === 'dread_lord' || def.id === 'time_traveler' || def.id === 'drowned_king_wargod' || def.id === 'necro_knight' || def.id === 'him_anim' || def.id === 'herobrine_blood' || def.id === 'pillager_king' ? 1 : HP_BALANCE_MULT))),
-      maxHp: tankHp(Math.round((def.maxHp || def.hp) * (def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' || def.id === 'snake_him' || def.id === 'ssr' || def.id === 'lidie3' || def.id === 'lidie1' || def.id === 'null_lord' || def.id === 'dread_lord' || def.id === 'time_traveler' || def.id === 'drowned_king_wargod' || def.id === 'necro_knight' || def.id === 'him_anim' || def.id === 'herobrine_blood' || def.id === 'pillager_king' ? 1 : HP_BALANCE_MULT))),
+      hp: tankHp(Math.round(def.hp * (def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' || def.id === 'snake_him' || def.id === 'ssr' || def.id === 'lidie3' || def.id === 'lidie1' || def.id === 'null_lord' || def.id === 'dread_lord' || def.id === 'time_traveler' || def.id === 'drowned_king_wargod' || def.id === 'necro_knight' || def.id === 'him_anim' || def.id === 'herobrine_blood' || def.id === 'pillager_king' || def.id === 'vivian' ? 1 : HP_BALANCE_MULT))),
+      maxHp: tankHp(Math.round((def.maxHp || def.hp) * (def.id === 'chara' || def.id === 'tv_yi' || def.id === 'banana_cat' || def.id === 'puffer_joe' || def.id === 'mustard' || def.id === 'snake_him' || def.id === 'ssr' || def.id === 'lidie3' || def.id === 'lidie1' || def.id === 'null_lord' || def.id === 'dread_lord' || def.id === 'time_traveler' || def.id === 'drowned_king_wargod' || def.id === 'necro_knight' || def.id === 'him_anim' || def.id === 'herobrine_blood' || def.id === 'pillager_king' || def.id === 'vivian' ? 1 : HP_BALANCE_MULT))),
       attack: atk,
       chargedAttack: Math.max(atk, charged),
       attackRange: def.attackRange,
@@ -5661,6 +5673,8 @@ function v297ApplyHealReduce(target, state) {
 // 目标身上的回血效率倍率（读 v297_heal_reduce debuff，多条取最高单条）
 function v297HealMult(target) {
   if (!target || !target.effects) return 1;
+  // v1.0.3 薇薇安·圣愈之体：纯愈之力免疫一切回血抑制/诅咒，回血效率始终100%
+  if (target.characterId === 'vivian') return 1;
   let reduce = 0;
   target.effects.forEach(e => { if (e.type === 'v297_heal_reduce') reduce = Math.max(reduce, e.pct || 0.30); });
   // v33.09 BOSS 诅咒：受诅咒者所有走的统一治疗链路的回血效率减半
@@ -9989,7 +10003,7 @@ function pveCreeperTurn(room, me, def) {
     me.hp = 0;
     if (me.alive) { try { checkDeath(room, state, me, null); } catch (e) {} }
     try { checkGameOver(room); } catch (e) {}
-    setTimeout(function () { if (!state._gameOver) { try { handleEndTurn(room, me); } catch (e) {} } }, pveAiSuggestedDelay(room, me, 750));
+    setTimeout(function () { if (!state._gameOver) { try { handleEndTurn(room, me); } catch (e) {} } }, pveAiSuggestedDelay(room, me, 500));
     return true;
   }
 
@@ -10018,7 +10032,7 @@ function pveCreeperTurn(room, me, def) {
     addLog(state, `💥 ${me.name} 贴到了目标身上，引线已经点燃——下回合引爆！`);
     pveBroadcast(room, { event: 'pve_fuse', playerId: me.id, name: me.name });
   }
-  setTimeout(function () { if (!state._gameOver) { try { handleEndTurn(room, me); } catch (e) {} } }, 650);
+  setTimeout(function () { if (!state._gameOver) { try { handleEndTurn(room, me); } catch (e) {} } }, 450);
   return true;
 }
 
@@ -10355,7 +10369,7 @@ function pveBossTurn(room, me, def) {
   });
 
   try { checkGameOver(room); } catch (e) {}
-  setTimeout(function () { if (!state._gameOver) { try { handleEndTurn(room, me); } catch (e) {} } }, pveAiSuggestedDelay(room, me, 1000));
+  setTimeout(function () { if (!state._gameOver) { try { handleEndTurn(room, me); } catch (e) {} } }, pveAiSuggestedDelay(room, me, 700));
   return true;
 }
 
@@ -10370,7 +10384,7 @@ function pvePatrolGuardTurn(room, me, def) {
       pvePatrolGuardDetect(room, state);
     }
   }
-  setTimeout(function () { if (!state._gameOver) { try { handleEndTurn(room, me); } catch (e) {} } }, pveAiSuggestedDelay(room, me, 500));
+  setTimeout(function () { if (!state._gameOver) { try { handleEndTurn(room, me); } catch (e) {} } }, pveAiSuggestedDelay(room, me, 350));
   return true;
 }
 
@@ -12902,6 +12916,8 @@ function resolveGloriousDaysAOE(room, state, player, originalTarget) {
     let vexKilled = false;
     if (s.hp <= 0) {
       vexKilled = true;
+      // v1.0.3 薇薇安分身被光辉岁月AOE击破同样触发治疗（此路径不走 checkSummonDeath，需单独钩子）
+      vvCloneOnDeath(room, state, s);
       const idx = state.summons.indexOf(s);
       if (idx >= 0) state.summons.splice(idx, 1);
       addLog(state, `${player.name} 【光辉岁月】波及 ${s.name}，造成${vexDmg.damage}点伤害，${s.name}被消灭！`);
@@ -12928,6 +12944,20 @@ function resolveGloriousDaysAOE(room, state, player, originalTarget) {
     });
   });
   if (vexHit > 0) aoeTargets.push({ vexOnly: vexHit });
+
+  // v1.0.3 光辉岁月强化：每次普攻为攻击范围内所有友军恢复 10+20%已损血量
+  let gdAllyHeal = 0;
+  state.players.forEach(t => {
+    if (!t || !t.alive || !t.position || t.id === player.id) return;
+    if (!isSameTeam(state, player, t)) return;
+    if (manhattanDistance(player.position, t.position) > (player.attackRange || 3)) return;
+    const gdMissing = Math.max(0, (t.maxHp || t.hp) - t.hp);
+    gdAllyHeal += himHealUnit(room, t, 10 + Math.round(gdMissing * 0.20), 'glorious_days_ally');
+  });
+  if (gdAllyHeal > 0) {
+    addLog(state, `🌟 ${player.name} 的圣光普攻洒向队友，攻击范围内友军共恢复${gdAllyHeal}点生命`);
+    broadcastFx(room, { event: 'glorious_days_ally_heal', playerId: player.id, heal: gdAllyHeal });
+  }
 
   // 攻击者自身恢复5血
   const selfHeal = Math.min(player.maxHp - player.hp, 5);
@@ -16246,6 +16276,55 @@ function himHealUnit(room, target, amount, source) {
   }
   return real;
 }
+
+// ============ v1.0.3 治愈系女神薇薇安 ============
+// 治愈之歌 tick：为周围3格内所有友军（含自身）恢复10%已损血量
+function vvSongHealTick(room, state, vivian) {
+  if (!vivian || !vivian.position) return 0;
+  let total = 0;
+  (state.players || []).forEach(t => {
+    if (!t || !t.alive || !t.position) return;
+    if (!(t.id === vivian.id || isSameTeam(state, vivian, t))) return;
+    if (manhattanDistance(vivian.position, t.position) > 3) return;
+    const missing = Math.max(0, (t.maxHp || t.hp) - t.hp);
+    if (missing <= 0) return;
+    total += himHealUnit(room, t, Math.max(1, Math.round(missing * 0.10)), 'vv_song');
+  });
+  return total;
+}
+// 薇薇安通用：中心点周围按曼哈顿半径扩散找一个可站立空格（excludeId 不算占位；avoidPos 指定格必须避开，如施法者自己脚下/本体所在格）
+function vvFindFreeCellNear(state, center, excludeId, avoidPos) {
+  if (!center) return null;
+  const occupied = (x, y) => {
+    if (avoidPos && avoidPos.x === x && avoidPos.y === y) return true;
+    if (!state.board[y] || !state.board[y][x]) return true;
+    if (!canMoveTo(state.board, x, y)) return true;
+    if (typeof isBuildingAt === 'function' && isBuildingAt(state, x, y)) return true;
+    if ((state.players || []).some(p => p && p.alive && p.id !== excludeId && p.position && p.position.x === x && p.position.y === y)) return true;
+    if ((state.summons || []).some(s => s && s.hp > 0 && !s.ghost && s.id !== excludeId && s.position && s.position.x === x && s.position.y === y)) return true;
+    return false;
+  };
+  for (let r = 1; r <= 3; r++) {
+    const cands = [];
+    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
+      if (Math.abs(dx) + Math.abs(dy) !== r) continue;
+      const x = center.x + dx, y = center.y + dy;
+      if (!occupied(x, y)) cands.push({ x, y });
+    }
+    if (cands.length) return cands[Math.floor(Math.random() * cands.length)];
+  }
+  return null;
+}
+// 薇薇安·分身被攻击消失：为对应的本体队友恢复50血量（幂等，供 checkSummonDeath 与 AOE splice 路径共用）
+function vvCloneOnDeath(room, state, summon) {
+  if (!summon || !summon.vvClone || summon._vvCloneHealed) return;
+  summon._vvCloneHealed = true;
+  const orig = (state.players || []).find(p => p && p.id === summon.copyOfId);
+  if (!orig || !orig.alive) return;
+  const healed = himHealUnit(room, orig, 50, 'vv_clone');
+  addLog(state, `✨ ${summon.name}的分身被击破，${orig.name} 恢复了${healed}点生命`);
+  broadcastFx(room, { event: 'vv_clone_heal', targetId: orig.id, heal: healed, x: orig.position ? orig.position.x : null, y: orig.position ? orig.position.y : null });
+}
 // 拾取/召回触发的被动攻击：周围2格各10伤，每命中1个目标回复5血
 function nkPassiveAttack(room, state, player, bladeKey) {
   if (bladeKey && state.undeadBlades) {
@@ -19293,7 +19372,7 @@ if (room) broadcastFx(room, {
       break;
 
     case 'halo':
-      // 光环：为周围3格内友军（2v2队友 / GOS 小队队友）及自身施加每回合4点回血，持续4回合
+      // 光环：为周围3格内友军（2v2队友 / GOS 小队队友）及自身施加每回合20点回血，持续4回合
       var haloCount = 0;
       state.players.forEach(target => {
         if (!target.alive || target.id === player.id) return;
@@ -19305,10 +19384,10 @@ if (room) broadcastFx(room, {
           const existingHalo = target.effects.find(e => e.type === 'halo');
           if (existingHalo) {
             existingHalo.duration = 4;
-            existingHalo.heal = 4;
+            existingHalo.heal = 20;
             existingHalo.sourceId = player.id;
           } else {
-            target.effects.push({ type: 'halo', heal: 4, duration: 4, sourceId: player.id });
+            target.effects.push({ type: 'halo', heal: 20, duration: 4, sourceId: player.id });
           }
           targets.push({ id: target.id, damage: 0 });
           haloCount++;
@@ -19319,10 +19398,10 @@ if (room) broadcastFx(room, {
       const selfHalo = player.effects.find(e => e.type === 'halo');
       if (selfHalo) {
         selfHalo.duration = 4;
-        selfHalo.heal = 4;
+        selfHalo.heal = 20;
         selfHalo.sourceId = player.id;
       } else {
-        player.effects.push({ type: 'halo', heal: 4, duration: 4, sourceId: player.id });
+        player.effects.push({ type: 'halo', heal: 20, duration: 4, sourceId: player.id });
       }
       addLog(state, `${player.name} 释放【光环】，为周围友军施加4回合治疗效果`);
       success = true;
@@ -20447,8 +20526,17 @@ if (room) broadcastFx(room, {
     case 'glorious_days':
       // 大招：光辉岁月 - 持续3回合攻击强化，结束后为队友恢复
       player.gloriousDaysActive = 3;
+      // v1.0.3 光辉岁月开启：圣光洒向周围4格内的队友，立即恢复30血量（含自身）
+      let gdOpenHeal = 0;
+      state.players.forEach(t => {
+        if (!t || !t.alive || !t.position) return;
+        if (!(t.id === player.id || isSameTeam(state, player, t))) return;
+        if (manhattanDistance(player.position, t.position) > 4) return;
+        gdOpenHeal += himHealUnit(room, t, 30, 'glorious_days_open');
+      });
+      addLog(state, `${player.name} 开启大招【光辉岁月】！未来3回合普攻变为2格范围攻击(+6伤害)，每次攻击回血5并为攻击范围内友军恢复10+20%已损血量，结束后为所有队友恢复10生命${gdOpenHeal > 0 ? `；圣光降临，周围4格队友共恢复${gdOpenHeal}点生命` : ''}`);
+      broadcastFx(room, { event: 'glorious_days_open', playerId: player.id, x: player.position.x, y: player.position.y, heal: gdOpenHeal });
       targets.push({ id: player.id, damage: 0 });
-      addLog(state, `${player.name} 开启大招【光辉岁月】！未来3回合普攻变为2格范围攻击(+6伤害)，每次攻击回血5，结束后为所有队友恢复10生命`);
       // v32.81 潜能满级·猪灵祭司：大招后小技能冷却全部 -1
       if (potMax(player)) {
         const gdAbilities = (player.character && player.character.abilities) || [];
@@ -21735,6 +21823,109 @@ if (room) broadcastFx(room, {
       if (!hcRes.ok) { send(ws, 'error', { message: hcRes.reason || '冲锋路径被阻挡' }); return; }
       targets.push({ id: player.id, damage: 0 });
       pkEmpowerStart(room, state, player);
+      success = true;
+      break;
+    }
+
+    // ============ v1.0.3 治愈系女神薇薇安 ============
+    case 'vv_song': {
+      // 治愈之歌：立即触发一次 tick，之后每个自身回合开始再次触发（持续2大回合）
+      player.vvSongTurns = 2;
+      const songHealed = vvSongHealTick(room, state, player);
+      addLog(state, `🎵 ${player.name} 唱起【治愈之歌】，为周围3格的队友恢复${songHealed}点生命（歌声将持续2大回合）`);
+      broadcastFx(room, { event: 'vv_song', playerId: player.id, x: player.position.x, y: player.position.y, heal: songHealed });
+      targets.push({ id: player.id, damage: 0 });
+      success = true;
+      break;
+    }
+    case 'vv_blink': {
+      // 神出鬼没：传送到4格内一名队友身边并为其恢复20血量
+      const vbX = data.targetX, vbY = data.targetY;
+      if (typeof vbX !== 'number' || typeof vbY !== 'number') { send(ws, 'error', { message: '请点击要传送到哪位队友身边' }); return; }
+      if (!state.board[vbY] || !state.board[vbY][vbX]) { send(ws, 'error', { message: '目标无效' }); return; }
+      const vbAlly = (state.players || []).find(p => p.alive && p.id !== player.id && isSameTeam(state, player, p) && p.position && p.position.x === vbX && p.position.y === vbY);
+      if (!vbAlly) { send(ws, 'error', { message: '目标地块上没有队友' }); return; }
+      const vbDist = manhattanDistance(player.position, vbAlly.position);
+      if (vbDist < 1 || vbDist > 4) { send(ws, 'error', { message: '神出鬼没只能传送到4格内的队友身边' }); return; }
+      const vbSpot = vvFindFreeCellNear(state, vbAlly.position, player.id, player.position);
+      if (!vbSpot) { send(ws, 'error', { message: '队友周围没有可落脚的空位' }); return; }
+      const vbFrom = { x: player.position.x, y: player.position.y };
+      player.position = { x: vbSpot.x, y: vbSpot.y };
+      const vbHealed = himHealUnit(room, vbAlly, 20, 'vv_blink');
+      addLog(state, `💫 ${player.name} 发动【神出鬼没】传送到 ${vbAlly.name} 身边(${vbSpot.x + 1},${vbSpot.y + 1})${vbHealed > 0 ? '，为其恢复' + vbHealed + '点生命' : ''}`);
+      broadcastGameState(room, { event: 'vv_blink', playerId: player.id, from: vbFrom, to: { x: vbSpot.x, y: vbSpot.y }, allyId: vbAlly.id, heal: vbHealed });
+      broadcastFx(room, { event: 'vv_blink', playerId: player.id, from: vbFrom, to: { x: vbSpot.x, y: vbSpot.y }, allyId: vbAlly.id });
+      targets.push({ id: vbAlly.id, damage: 0 });
+      success = true;
+      break;
+    }
+    case 'vv_tree': {
+      // 方向树：3格内一个地块召唤可被摧毁的治疗图腾
+      const vtX = data.targetX, vtY = data.targetY;
+      if (typeof vtX !== 'number' || typeof vtY !== 'number') { send(ws, 'error', { message: '请选择方向树的召唤地块' }); return; }
+      if (!state.board[vtY] || !state.board[vtY][vtX]) { send(ws, 'error', { message: '落点无效' }); return; }
+      const vtDist = manhattanDistance(player.position, { x: vtX, y: vtY });
+      if (vtDist < 0 || vtDist > 3) { send(ws, 'error', { message: '方向树只能召唤在3格内地块' }); return; }
+      if (!canMoveTo(state.board, vtX, vtY) || isBuildingAt(state, vtX, vtY)) { send(ws, 'error', { message: '该地块无法站立' }); return; }
+      const vtOcc = (state.players || []).some(p => p.alive && p.position && p.position.x === vtX && p.position.y === vtY)
+        || (state.summons || []).some(s => s && s.hp > 0 && !s.ghost && s.position && s.position.x === vtX && s.position.y === vtY);
+      if (vtOcc) { send(ws, 'error', { message: '落点已被占用' }); return; }
+      state.summons.push({
+        id: 'summon_' + summonIdCounter++,
+        ownerId: player.id,
+        type: 'vv_tree',
+        name: '方向树',
+        position: { x: vtX, y: vtY },
+        hp: 25, maxHp: 25,
+        attack: 0, range: 0,
+        direction: { x: 0, y: 0 },
+        movesLeft: 0, trail: [],
+        isCurrentTurn: false,
+        vvTree: true,
+        image: 'images/vv_tree.jpg'
+      });
+      addLog(state, `🌳 ${player.name} 在(${vtX + 1},${vtY + 1})召唤了一棵【方向树】（每个自身回合为周围2格内友军恢复10血量）`);
+      broadcastFx(room, { event: 'vv_tree', x: vtX, y: vtY, playerId: player.id });
+      targets.push({ id: player.id, damage: 0, tree: { x: vtX, y: vtY } });
+      success = true;
+      break;
+    }
+    case 'vv_mass_clones': {
+      // 大招：召唤所有队友（含自身）的复制体分身——不会攻击、被攻击消失并为对应队友回50血
+      const oldClones = (state.summons || []).filter(s => s && s.vvClone);
+      oldClones.forEach(s => {
+        s.hp = 0;
+        broadcastGameState(room, { event: 'summon_despawn', summonId: s.id });
+      });
+      if (oldClones.length) state.summons = state.summons.filter(s => !(s && s.vvClone));
+      const vvAllies = (state.players || []).filter(p => p.alive && (p.id === player.id || isSameTeam(state, player, p)));
+      let vvSpawned = 0;
+      vvAllies.forEach(q => {
+        const spot = vvFindFreeCellNear(state, q.position, null, q.position);
+        if (!spot) return;
+        const qDef = CHARACTER_DEFINITIONS[q.characterId] || {};
+        state.summons.push({
+          id: 'summon_' + summonIdCounter++,
+          ownerId: player.id,
+          type: 'vv_clone',
+          name: q.name,
+          position: { x: spot.x, y: spot.y },
+          hp: 1, maxHp: 1,
+          attack: 0, range: 0, moveRange: 0,
+          direction: { x: 0, y: 0 },
+          movesLeft: 0, trail: [],
+          isCurrentTurn: false,
+          vvClone: true,
+          copyOfId: q.id,
+          image: qDef.image || 'images/vivian.jpg'
+        });
+        vvSpawned++;
+        broadcastFx(room, { event: 'vv_clone_spawn', x: spot.x, y: spot.y, sourceId: q.id });
+      });
+      if (vvSpawned === 0) { send(ws, 'error', { message: '没有空间召唤分身' }); return; }
+      addLog(state, `👥 ${player.name} 发动大招【这世界有那么多人】，召唤了${vvSpawned}个与队友一模一样的分身迷惑对手！（分身被击破时为对应队友恢复50血量）`);
+      broadcastFx(room, { event: 'vv_mass_clones', playerId: player.id, spawned: vvSpawned });
+      targets.push({ id: player.id, damage: 0 });
       success = true;
       break;
     }
@@ -23863,6 +24054,8 @@ function checkSummonDeath(room, state, summon, killer) {
   if (!summon || summon.hp > 0) return false;
   if (!state || !Array.isArray(state.summons) || state.summons.indexOf(summon) < 0) return false;
   summon.__isSummonUnit = true;
+  // v1.0.3 薇薇安·这世界有那么多人：分身被攻击消失 → 为对应本体队友恢复50血量
+  if (summon.vvClone) vvCloneOnDeath(room, state, summon);
   // v33.54 芥末：傀儡阵亡时大招【傀儡召唤】冷却重置为7回合
   if (summon.mustardPuppet) {
     var mpOwner = (state.players || []).find(function (p) { return p && p.id === summon.ownerId; });
@@ -23888,6 +24081,13 @@ function sweepDeadSummons(room, state) {
 }
 
 function processSummonsAtTurnStart(room, state, player) {
+  // v1.0.3 薇薇安·治愈之歌：每个自身回合开始再次为周围3格队友恢复10%已损血量（持续2大回合）
+  if (player && player.vvSongTurns > 0 && player.alive && player.position) {
+    player.vvSongTurns--;
+    const vvSongHeal = vvSongHealTick(room, state, player);
+    addLog(state, `🎵 治愈之歌萦绕：${player.name} 为周围3格的队友恢复了${vvSongHeal}点生命${player.vvSongTurns <= 0 ? '（歌声缓缓消散）' : ''}`);
+    broadcastFx(room, { event: 'vv_song', playerId: player.id, x: player.position.x, y: player.position.y, heal: vvSongHeal, tick: true });
+  }
   // v33.25 审判环绕龙骨炮：每个小回合检查蓄力，满一个大回合后炮台齐射
   processPendingSansBlasters(room, state);
   // v33.26 Chara：旋刀红刀拉回 / 屠杀蓄力斩击，均按一个大回合判定
@@ -23965,6 +24165,23 @@ function processSummonsAtTurnStart(room, state, player) {
     if (summon.hp <= 0) return;
     const sOwner = state.players.find(p => p.id === summon.ownerId);
     if (!sOwner) return;
+    // v1.0.3 薇薇安·方向树：不移动不攻击；主人回合开始时为周围2格内友军恢复10血量
+    if (summon.type === 'vv_tree') {
+      if (player && sOwner.id === player.id) {
+        let treeHeal = 0;
+        (state.players || []).forEach(t => {
+          if (!t || !t.alive || !t.position) return;
+          if (!(t.id === sOwner.id || isSameTeam(state, sOwner, t))) return;
+          if (manhattanDistance(summon.position, t.position) > 2) return;
+          treeHeal += himHealUnit(room, t, 10, 'vv_tree');
+        });
+        if (treeHeal > 0) {
+          addLog(state, `🌳 ${summon.name} 为周围2格内的友军恢复了${treeHeal}点生命`);
+          broadcastFx(room, { event: 'vv_tree_heal', x: summon.position.x, y: summon.position.y, heal: treeHeal });
+        }
+      }
+      return;
+    }
     if (summon.type === 'bone_spike') {
       // v33.17 骨刺：每小回合向前移动1格，每个地图停留2回合；对所在格敌人7伤+1层标记
       var bmKey = summon.position.x + ',' + summon.position.y;
@@ -28134,6 +28351,8 @@ function tryUseSkill(room, aiPlayer, skill, nearestEnemy, weakestEnemy, enemies,
       // v1.0.2 血眼Herobrine / 掠夺者之王
       'hb_spike': 4, 'hb_pillar': 4, 'hb_pierce': 5, 'hb_burst': 0,
       'pk_axe_extend': 0, 'pk_silver_axe': 3, 'pk_vex_synergy': 0, 'pk_horse_charge': 8,
+      // v1.0.3 治愈系女神薇薇安：AI 技能射程
+      'vv_song': 3, 'vv_blink': 4, 'vv_tree': 3, 'vv_mass_clones': 0,
       'ender_breath': 5, 'dragon_ram': 3, 'wing_flap': 2, 'devour': 3,
       // v33.34 Sans 联动：AI 射线/审判技能射程（此前缺失导致回退3格，够不到敌人）
       'bone_blaster': 6, 'bone_spike': 4, 'judgement': 6,
@@ -28674,6 +28893,58 @@ function tryUseSkill(room, aiPlayer, skill, nearestEnemy, weakestEnemy, enemies,
         return true;
       }
       break;
+
+    // ============ v1.0.3 治愈系女神薇薇安 AI ============
+    case 'vv_song': {
+      // 治愈之歌：3格内有人缺血就开（含自身）
+      const vvSongNeed = state.players.filter(p => p.alive && (p.id === aiPlayer.id || p.team === aiPlayer.team) && p.hp < p.maxHp * 0.9 && manhattanDistance(aiPlayer.position, p.position) <= 3);
+      if (vvSongNeed.length >= 1) {
+        handleUseSkill(room, aiPlayer, { skillId });
+        return true;
+      }
+      break;
+    }
+    case 'vv_blink': {
+      // 神出鬼没：优先急救最残血的4格内队友；被围攻时传送到最安全的队友身边
+      const vvHurt = state.players.filter(p => p.alive && p.id !== aiPlayer.id && p.team === aiPlayer.team && p.hp < p.maxHp * 0.7 && manhattanDistance(aiPlayer.position, p.position) <= 4)
+        .sort((a, b) => a.hp - b.hp);
+      if (vvHurt.length) {
+        const vvT = vvHurt[0];
+        handleUseSkill(room, aiPlayer, { skillId, targetX: vvT.position.x, targetY: vvT.position.y });
+        return true;
+      }
+      const vvDanger = enemies.filter(e => manhattanDistance(aiPlayer.position, e.position) <= 2).length >= 2;
+      if (vvDanger) {
+        const vvSafe = state.players.filter(p => p.alive && p.id !== aiPlayer.id && p.team === aiPlayer.team && manhattanDistance(aiPlayer.position, p.position) <= 4)
+          .sort((a, b) => enemies.filter(e => manhattanDistance(b.position, e.position) <= 2).length - enemies.filter(e => manhattanDistance(a.position, e.position) <= 2).length)[0];
+        if (vvSafe) {
+          handleUseSkill(room, aiPlayer, { skillId, targetX: vvSafe.position.x, targetY: vvSafe.position.y });
+          return true;
+        }
+      }
+      break;
+    }
+    case 'vv_tree': {
+      // 方向树：有队友在3格内时布场（落在自身周围空位）
+      const vvTeamNear = state.players.some(p => p.alive && p.id !== aiPlayer.id && p.team === aiPlayer.team && manhattanDistance(aiPlayer.position, p.position) <= 3);
+      if (vvTeamNear) {
+        const vvSpot = vvFindFreeCellNear(state, aiPlayer.position, aiPlayer.id, aiPlayer.position);
+        if (vvSpot) {
+          handleUseSkill(room, aiPlayer, { skillId, targetX: vvSpot.x, targetY: vvSpot.y });
+          return true;
+        }
+      }
+      break;
+    }
+    case 'vv_mass_clones': {
+      // 大招：2v2/5v5 队伍成型时开（1v1 也可用自身分身迷惑，但不急）
+      const vvTeamAlive = state.players.filter(p => p.alive && p.team === aiPlayer.team).length;
+      if (vvTeamAlive >= 2 || aiPlayer.hp < aiPlayer.maxHp * 0.5) {
+        handleUseSkill(room, aiPlayer, { skillId });
+        return true;
+      }
+      break;
+    }
 
     // ============ 李蝶4号分身（射手）AI ============
     case 'fire_arrow': {
@@ -30074,7 +30345,7 @@ function aiTakeTurnCore(room, aiPlayer) {
       });
       if (atkB && atkD <= aiAtkRangeNow) {
         handleAttack(room, aiPlayer, { targetId: atkB.id });
-        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
         return;
       }
     }
@@ -30095,7 +30366,7 @@ function aiTakeTurnCore(room, aiPlayer) {
     const hasAttackDisable = aiPlayer.effects && aiPlayer.effects.some(e => e.type === 'disable_attack');
     if (!(cell && cell.effect && cell.effect.type === 'no_attack') && !hasAttackDisable) {
       handleAttack(room, aiPlayer, { targetId: killableNow.id });
-      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
       return;
     }
   }
@@ -30108,7 +30379,7 @@ function aiTakeTurnCore(room, aiPlayer) {
     const hasAttackDisable = aiPlayer.effects && aiPlayer.effects.some(e => e.type === 'disable_attack');
     if (!(cell && cell.effect && cell.effect.type === 'no_attack') && !hasAttackDisable) {
       handleAttack(room, aiPlayer, { targetId: weakestEnemy.id });
-      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
       return;
     }
   }
@@ -30127,7 +30398,7 @@ function aiTakeTurnCore(room, aiPlayer) {
       const bfCd = aiPlayer.skillCooldowns[bfId];
       if (bfCd && bfCd > 0) continue;
       if (tryUseSkill(room, aiPlayer, bfSkill, nearestEnemy, weakestEnemy, enemies, state)) {
-        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
+        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 400));
         return;
       }
     }
@@ -30156,7 +30427,7 @@ function aiTakeTurnCore(room, aiPlayer) {
         if (fangsReady || vexesReady) {
           const skillUsed = tryUseSkill(room, aiPlayer, empowerSkill, nearestEnemy, weakestEnemy, enemies, state);
           if (skillUsed) {
-            setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
+            setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 400));
             return;
           }
         }
@@ -30166,7 +30437,7 @@ function aiTakeTurnCore(room, aiPlayer) {
       if (fangsSkill) {
         const skillUsed = tryUseSkill(room, aiPlayer, fangsSkill, nearestEnemy, weakestEnemy, enemies, state);
         if (skillUsed) {
-          setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
+          setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 400));
           return;
         }
       }
@@ -30175,7 +30446,7 @@ function aiTakeTurnCore(room, aiPlayer) {
       if (vexesSkill) {
         const skillUsed = tryUseSkill(room, aiPlayer, vexesSkill, nearestEnemy, weakestEnemy, enemies, state);
         if (skillUsed) {
-          setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
+          setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 400));
           return;
         }
       }
@@ -30219,6 +30490,8 @@ function aiTakeTurnCore(room, aiPlayer) {
       'hb_burst': 1, 'hb_pillar': 2, 'hb_spike': 2, 'hb_pierce': 3,
       // v1.0.2 掠夺者之王：幽灵马冲锋开团 > 斧延伸AOE吸血 > 恼鬼协同 > 银斧收尾
       'pk_horse_charge': 1, 'pk_axe_extend': 1, 'pk_vex_synergy': 2, 'pk_silver_axe': 3,
+      // v1.0.3 治愈系女神薇薇安：大招分身 > 治愈之歌 > 神出鬼没急救 > 方向树布场
+      'vv_mass_clones': 1, 'vv_song': 2, 'vv_blink': 2, 'vv_tree': 3,
       // v32.32 冰术师：冰块冲击控制最优先，大招冰块巡航次之，冰墙地形封锁，冰盾保命
       'ice_chunk_impact': 1, 'ice_ult': 2, 'ice_wall': 3, 'ice_shield': 4, 'poison_arrow': 1, 'summon_spirits': 2, 'growth': 3, 'nature_blessing': 4, 'slow_arrow': 1, 'fine_snow': 2, 'frost_fall': 3, 'wanderer_cloak': 4, 'creeper_copy': 2, 'creeper_blast': 1, 'creeper_vanish': 3, 'creeper_soul_swap': 4,       'flame_slash': 1, 'ash_burn': 2, 'ember_ghost': 4, 'jun_yan_armor': 2,
       // v32.83 李蝶二号分身（刺客）：一闪突进 > 突刺位移 > 刀锋剑气
@@ -30248,7 +30521,7 @@ function aiTakeTurnCore(room, aiPlayer) {
       if (_aiDiff.skillMissRate > 0 && Math.random() < _aiDiff.skillMissRate * 0.25) continue;
       const skillUsed = tryUseSkill(room, aiPlayer, skill, nearestEnemy, weakestEnemy, enemies, state);
       if (skillUsed) {
-        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
+        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 400));
         return;
       }
     }
@@ -30264,13 +30537,13 @@ function aiTakeTurnCore(room, aiPlayer) {
           const lowHp = enemies.filter(e => e.maxHp > 0 && e.hp / e.maxHp < 0.10);
           if (lowHp.length > 0 || aiPlayer.hp < aiPlayer.maxHp * 0.8) {
             handleUseSkill(room, aiPlayer, { skillId: ult.id });
-            setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
+            setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 400));
             return;
           }
         } else {
           const ultUsed = tryUseSkill(room, aiPlayer, ult, nearestEnemy, weakestEnemy, enemies, state);
           if (ultUsed) {
-            setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
+            setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 400));
             return;
           }
         }
@@ -30292,7 +30565,7 @@ function aiTakeTurnCore(room, aiPlayer) {
         if (cd && cd > 0) continue;
         if (manhattanDistance(aiPlayer.position, nearestEnemy.position) > (sbRange[sb] || 3)) continue;
         if (tryUseSkill(room, aiPlayer, ab, nearestEnemy, weakestEnemy, enemies, state)) {
-          setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 700));
+          setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 450));
           return;
         }
       }
@@ -30312,7 +30585,7 @@ function aiTakeTurnCore(room, aiPlayer) {
         if (e.hp < atkTarget0.hp && manhattanDistance(aiPlayer.position, e.position) <= aiAtkRangeNow && !isPlayerInFog(state.board, e)) atkTarget0 = e;
       });
       handleAttack(room, aiPlayer, { targetId: atkTarget0.id });
-      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 700));
+      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 450));
       return;
     }
   }
@@ -30336,7 +30609,7 @@ function aiTakeTurnCore(room, aiPlayer) {
     const goldCard = aiPlayer.hand.find(c => c.id === 'gold_ingot');
     if (goldCard && state.mode === 'evolution') {
       handleUseCard(room, aiPlayer, { cardUid: goldCard.uid, targetId: aiPlayer.id });
-      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 700));
+      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 450));
       return;
     }
 
@@ -30349,7 +30622,7 @@ function aiTakeTurnCore(room, aiPlayer) {
           targetId: aiPlayer.id
         });
         aiPlayer._aiCardsUsed = (aiPlayer._aiCardsUsed || 0) + 1;
-        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
         return;
       }
     }
@@ -30363,7 +30636,7 @@ function aiTakeTurnCore(room, aiPlayer) {
         targetId: target.id
       });
       aiPlayer._aiCardsUsed = (aiPlayer._aiCardsUsed || 0) + 1;
-      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
       return;
     }
     
@@ -30377,7 +30650,7 @@ function aiTakeTurnCore(room, aiPlayer) {
           targetId: epicBest.id
         });
         aiPlayer._aiCardsUsed = (aiPlayer._aiCardsUsed || 0) + 1;
-        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
         return;
       }
       // DOT卡退回最近目标逻辑
@@ -30387,7 +30660,7 @@ function aiTakeTurnCore(room, aiPlayer) {
           targetId: nearestEnemy.id
         });
         aiPlayer._aiCardsUsed = (aiPlayer._aiCardsUsed || 0) + 1;
-        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
         return;
       }
     }
@@ -30400,7 +30673,7 @@ function aiTakeTurnCore(room, aiPlayer) {
         targetId: aiPlayer.id
       });
       aiPlayer._aiCardsUsed = (aiPlayer._aiCardsUsed || 0) + 1;
-      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
       return;
     }
     
@@ -30412,7 +30685,7 @@ function aiTakeTurnCore(room, aiPlayer) {
         targetId: nearestEnemy.id
       });
       aiPlayer._aiCardsUsed = (aiPlayer._aiCardsUsed || 0) + 1;
-      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
       return;
     }
     
@@ -30426,7 +30699,7 @@ function aiTakeTurnCore(room, aiPlayer) {
           targetId: cardTarget.id
         });
         aiPlayer._aiCardsUsed = (aiPlayer._aiCardsUsed || 0) + 1;
-        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
         return;
       }
     }
@@ -30439,7 +30712,7 @@ function aiTakeTurnCore(room, aiPlayer) {
         targetId: nearestEnemy.id
       });
       aiPlayer._aiCardsUsed = (aiPlayer._aiCardsUsed || 0) + 1;
-      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
       return;
     }
     
@@ -30452,7 +30725,7 @@ function aiTakeTurnCore(room, aiPlayer) {
           targetId: aiPlayer.id
         });
         aiPlayer._aiCardsUsed = (aiPlayer._aiCardsUsed || 0) + 1;
-        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
         return;
       }
     }
@@ -30465,7 +30738,7 @@ function aiTakeTurnCore(room, aiPlayer) {
         targetId: aiPlayer.id
       });
       aiPlayer._aiCardsUsed = (aiPlayer._aiCardsUsed || 0) + 1;
-      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
       return;
     }
 
@@ -30489,7 +30762,7 @@ function aiTakeTurnCore(room, aiPlayer) {
       ).sort((a, b) => a.hp - b.hp)[0];
       if (lawInRange) {
         handleAttack(room, aiPlayer, { targetId: lawInRange.id });
-        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
         return;
       }
       // 优先击杀范围内残血恼鬼（召唤物），否则攻击最近敌人（v32.4：不打队友的召唤物）
@@ -30500,12 +30773,12 @@ function aiTakeTurnCore(room, aiPlayer) {
       const killableVex = vexInRange && vexInRange.hp <= aiPlayer.attack;
       if (killableVex) {
         handleAttack(room, aiPlayer, { targetId: killableVex.id });
-        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
         return;
       }
       // v32.25：没有主目标就退而打范围内那个可见敌人
       handleAttack(room, aiPlayer, { targetId: (meleeTarget || nearestEnemy).id });
-      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
       return;
     }
   }
@@ -30522,7 +30795,7 @@ function aiTakeTurnCore(room, aiPlayer) {
       ).sort((a, b) => a.hp - b.hp)[0];
       if (lawTarget) {
         handleAttack(room, aiPlayer, { targetId: lawTarget.id });
-        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
         return;
       }
       const vexTarget = (state.summons || []).filter(s =>
@@ -30531,7 +30804,7 @@ function aiTakeTurnCore(room, aiPlayer) {
       ).sort((a, b) => a.hp - b.hp)[0];
       if (vexTarget) {
         handleAttack(room, aiPlayer, { targetId: vexTarget.id });
-        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 900));
+        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
         return;
       }
     }
@@ -30550,7 +30823,7 @@ function aiTakeTurnCore(room, aiPlayer) {
       minDist <= aiMoveRangeNow + 1) {
     const retreatMove = findRetreatMove(state.board, aiPlayer, enemies, state);
     if (retreatMove && tryAIMove(room, aiPlayer, retreatMove)) {
-      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
+      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 400));
       return;
     }
   }
@@ -30563,7 +30836,7 @@ function aiTakeTurnCore(room, aiPlayer) {
     if (_aiDiff.useEnv > 0.01 && Math.random() < _aiDiff.useEnv && !_isPveAlly) {
       const envMove = findWeatherAwareMove(state, aiPlayer, enemies, state);
       if (envMove && tryAIMove(room, aiPlayer, envMove)) {
-        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
+        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 400));
         return;
       }
     }
@@ -30575,7 +30848,7 @@ function aiTakeTurnCore(room, aiPlayer) {
         let lawMove = findPathStep(state.board, aiPlayer, nearestLaw.position, state);
         if (!lawMove) lawMove = findBestMove(state.board, aiPlayer, nearestLaw, state);
         if (lawMove && tryAIMove(room, aiPlayer, lawMove)) {
-          setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
+          setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 400));
           return;
         }
       }
@@ -30609,7 +30882,7 @@ function aiTakeTurnCore(room, aiPlayer) {
       }
     }
     if (bestMove && tryAIMove(room, aiPlayer, bestMove)) {
-      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 600));
+      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 400));
       return;
     }
   }
@@ -30618,14 +30891,14 @@ function aiTakeTurnCore(room, aiPlayer) {
   // v32.25：用真实步数判定——"下回合能走到"才值得蓄力，隔着墙干蓄力等于白给一回合
   if (!state.actionUsed.charge && !aiMoveLock && (aiPlayer.chargeLevel || 0) < CHARGE_MAX_LEVEL && minDist > aiMoveRangeNow && minDist <= aiMoveRangeNow + aiPlayer.attackRange && !aiTimeTight) {
     handleCharge(room, aiPlayer);
-    setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 500));
+    setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 350));
     return;
   }
   
   // 4.5 走不到人但能打到（远程角色），继续蓄力叠层
   if (!state.actionUsed.charge && (aiPlayer.chargeLevel || 0) < CHARGE_MAX_LEVEL && nearestDistM <= aiPlayer.attackRange) {
     handleCharge(room, aiPlayer);
-    setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 500));
+    setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 350));
     return;
   }
 
@@ -30633,7 +30906,7 @@ function aiTakeTurnCore(room, aiPlayer) {
   if (!state.actionUsed.move && !aiMoveLock) {
     const wander = findWanderMove(state.board, aiPlayer, state);
     if (wander && tryAIMove(room, aiPlayer, wander)) {
-      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 500));
+      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 350));
       return;
     }
   }
@@ -30652,7 +30925,7 @@ function aiTakeTurnCore(room, aiPlayer) {
       const cardTargetId = (anyCard.type === 'heal' || enemyInFog) ? aiPlayer.id : nearestEnemy.id;
       handleUseCard(room, aiPlayer, { cardUid: anyCard.uid, targetId: cardTargetId });
       aiPlayer._aiCardsUsed = (aiPlayer._aiCardsUsed || 0) + 1;
-      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 700));
+      setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 450));
       return;
     }
     // v34.25 AI 放置 TNT：2格内挑离最近敌人最近的空地块
@@ -30674,7 +30947,7 @@ function aiTakeTurnCore(room, aiPlayer) {
       if (bestPos) {
         handleUseCard(room, aiPlayer, { cardUid: tntCard.uid, targetPos: bestPos });
         aiPlayer._aiCardsUsed = (aiPlayer._aiCardsUsed || 0) + 1;
-        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 700));
+        setTimeout(() => aiTakeTurn(room, aiPlayer), pveAiSuggestedDelay(room, aiPlayer, 450));
         return;
       }
     }
@@ -31924,7 +32197,8 @@ function getShopCharacters(player) {
     { id: 'necro_knight', name: '死灵骑士', rarity: 'epic', icon: '🩸', price: 300, owned: player.ownedCharacters.includes('necro_knight'), class: '刺客/战士', hp: 55, attack: 4, attackRange: 1, description: '【死灵骑士】血红黑亡灵骑士(攻4血55甲3距1)。亡灵之刃(cd2)：1格地块投刃标记，格上敌人7伤。幽灵冲锋(cd2)：位移3格，落点前方1格投刃7伤。回魂引(cd2)：召回最近亡灵之刃，路径3+15%已损血量伤害并触发一次被动。大招灵魂解放(cd6)：4回合基础攻+3(可增伤)/移速+1；被动踏入刃格拾取，周围2格各10伤、每命中回5血；解放时普攻4格冲刺路径2倍普攻伤，经刃格落点15伤+8回血' },
     { id: 'him_anim', name: 'Him（动画人生）', rarity: 'epic', icon: '⚡', price: 300, owned: player.ownedCharacters.includes('him_anim'), class: '法师', hp: 60, attack: 5, attackRange: 3, description: '【Him（动画人生）】蓝色雷电法师(攻5血60甲2距3)。闪电(cd3)：4格内所有敌人8电磁伤+50%法术脆弱(2回合)。落雷(cd5)：4格内1地块20电磁伤。不死军团(cd7)：随机召唤303/NULL/恐惧魔王/死灵骑士助战2回合。大招神之意志(无CD)：阵亡后附身队友+20%基础数值；若附身不死军团召唤物，其退场时Him以20%血量复活' },
     { id: 'herobrine_blood', name: '血眼Herobrine', rarity: 'epic', icon: '🧿', price: 300, owned: player.ownedCharacters.includes('herobrine_blood'), class: '刺客/法师', hp: 57, attack: 4, attackRange: 2, description: '【血眼Herobrine】黑曜石支配者(攻4血57甲3距2)。被动血瞳强化：普攻命中后下一个技能+10%暗属性伤害。黑曜石刺(cd3)：横竖方向4格15伤+40%破甲。黑曜石柱(cd2)：4格内落柱击退+10伤，地块化为黑曜石柱(不可通行)。穿刺(cd4)：5格20伤并清空护甲。大招曜石爆发(cd7)：每根黑曜石柱对周围3格最近目标15真实伤害' },
-    { id: 'pillager_king', name: '掠夺者之王', rarity: 'epic', icon: '🪓', price: 300, owned: player.ownedCharacters.includes('pillager_king'), class: '坦克', hp: 65, attack: 6, attackRange: 2, description: '【掠夺者之王】劫掠军团统帅(攻6血65甲5距2)。被动掠夺强化：每次用技能进入2回合强化形态(+2攻击距离/+3伤害/+4护甲)。斧延伸(cd2)：4格AOE 5伤，每中1人回5血。银斧(cd3)：3格7伤+减速2回合。恼鬼协同(cd5)：召唤3只恼鬼战斗3回合，并传送最近敌人到随机位置。大招幽灵马冲锋(cd4)：冲锋4格，路径敌人15伤+50%法术易伤+推到落点前1格，回50血；强化形态召唤幽灵马，路径2格宽度目标一起拖到落点前' }
+    { id: 'pillager_king', name: '掠夺者之王', rarity: 'epic', icon: '🪓', price: 300, owned: player.ownedCharacters.includes('pillager_king'), class: '坦克', hp: 65, attack: 6, attackRange: 2, description: '【掠夺者之王】劫掠军团统帅(攻6血65甲5距2)。被动掠夺强化：每次用技能进入2回合强化形态(+2攻击距离/+3伤害/+4护甲)。斧延伸(cd2)：4格AOE 5伤，每中1人回5血。银斧(cd3)：3格7伤+减速2回合。恼鬼协同(cd5)：召唤3只恼鬼战斗3回合，并传送最近敌人到随机位置。大招幽灵马冲锋(cd4)：冲锋4格，路径敌人15伤+50%法术易伤+推到落点前1格，回50血；强化形态召唤幽灵马，路径2格宽度目标一起拖到落点前' },
+    { id: 'vivian', name: '治愈系女神薇薇安', rarity: 'epic', icon: '💗', price: 300, owned: player.ownedCharacters.includes('vivian'), class: '辅助', hp: 91, attack: 3, attackRange: 2, description: '【治愈系女神薇薇安】温柔治愈辅助(攻3血91甲2距2)。被动圣愈之体：免疫一切回血抑制/诅咒。治愈之歌(cd4)：立即+每个自身回合为3格内队友恢复10%已损血量，持续2大回合。神出鬼没(cd3)：传送到4格内队友身边并为其恢复20血量。方向树(cd5)：3格内召唤血25的可摧毁图腾，每个自身回合为2格内友军回10血。大招这世界有那么多人(cd6)：召唤全体队友的复制体分身（一模一样、不攻击），被击破时为对应队友恢复50血量' }
   ];
   
   return shopList;
@@ -33032,6 +33306,9 @@ function handleEquipSkin(ws, player, data) {
       despawnHimLegion: despawnHimLegion, cleanupDeadLegions: cleanupDeadLegions,
       // v1.0.2 血眼Herobrine / 掠夺者之王
       hbPillarCells: hbPillarCells, hbDarkMul: hbDarkMul, hbPlacePillarTerrain: hbPlacePillarTerrain,
+      // v1.0.3 薇薇安测试钩子
+      vvSongHealTick: vvSongHealTick, vvFindFreeCellNear: vvFindFreeCellNear, vvCloneOnDeath: vvCloneOnDeath,
+      applySummonDamage: applySummonDamage, himHealUnit: himHealUnit, v297HealMult: v297HealMult,
       pkEmpowerStart: pkEmpowerStart, pkSkillDamage: pkSkillDamage, pkSummonVexes: pkSummonVexes, pkHorseCharge: pkHorseCharge,
       himPossessOnDeath: himPossessOnDeath, himOnHostLeave: himOnHostLeave,
       HIM_LEGION_IDS: HIM_LEGION_IDS,

@@ -31,7 +31,7 @@ report('A1 版本串 bump v34.34 全端一致',
   /mc-card-battle-v1\.3\.25[0-9]/.test(sw) &&
   /v34\.34 · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
   /^1\.0(?:\.\d+)?$/.test(pkg.version) &&
-  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-2])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle) &&
+  /versionCode (343[0-9]|344[0-9]|3[5-9][0-9]{2}|[1-9][0-9]{2,})\b|versionCode (10[0-9])/.test(gradle) && /versionName "(34\.3[0-9]|1\.0(?:\.\d+)?)"/.test(gradle) &&
   ['mobile-app/android/app/src/main/assets/public', 'desktop-app/www', 'cloud/www', 'public']
     .every(d => fs.readFileSync(path.join(ROOT, d, 'js', 'local-server.js'), 'utf8') === ls));
 

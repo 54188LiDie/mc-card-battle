@@ -20,11 +20,11 @@ const gradle = fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', '
 
 report('A1 版本串 bump v34.17',
   /js\/game\.js\?v=20[89]|js\/game\.js\?v=2[1-9][0-9]/.test(html) &&
-  /js\/local-server\.js\?v=18[7-9]|js\/local-server\.js\?v=19[0-9]/.test(html) &&
+  /js\/local-server\.js\?v=18[7-9]|js\/local-server\.js\?v=1[89][0-9]|js\/local-server\.js\?v=2[0-9][0-9]/.test(html) &&
   /css\/board\.css\?v=11[3-9]|css\/board\.css\?v=1[2-9][0-9]/.test(html) &&
   /mc-card-battle-v1\.3\.(2[2-9]|3[0-9])/.test(sw) &&
   /v34\.1[7-9] · 点击检查更新|v34\.[2-9][0-9] · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
-  /versionCode 341[7-9]|versionCode 34[2-9][0-9]|versionCode (10[0-2])/.test(gradle));
+  /versionCode 341[7-9]|versionCode 34[2-9][0-9]|versionCode (10[0-9])/.test(gradle));
 
 report('B1 fxClampBoardPoint 不再硬夹 [2, clientWidth-2]（左上角回归根因）',
   /function fxClampBoardPoint\(p\)[\s\S]{0,260}return \{ x: p\.x, y: p\.y \};/.test(gm) &&

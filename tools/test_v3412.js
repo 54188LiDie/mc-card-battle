@@ -75,7 +75,7 @@ report('A6 版本串 bump 到 v34.12+',
   /js\/game\.js\?v=20[4-9]|js\/game\.js\?v=2[1-9][0-9]/.test(html) &&
   /v34\.1[2-9] · 点击检查更新|v34\.[2-9][0-9] · 点击检查更新|v1\.0(?:\.\d+)? · 点击检查更新/.test(html) &&
   /mc-card-battle-v1\.3\.(2[2-9]|3[0-9])/.test(sw) &&
-  /versionCode 34[1-9][0-9]|versionCode (10[0-2])/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
+  /versionCode 34[1-9][0-9]|versionCode (10[0-9])/.test(fs.readFileSync(path.join(ROOT, 'mobile-app', 'android', 'app', 'build.gradle'), 'utf8')));
 
 /* ===================== B. 浏览器运行时 ===================== */
 let playwright;
